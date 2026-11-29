@@ -81,6 +81,12 @@ public static class AnimationRecords
     const string QueenMesh = "hive_queen.mesh";
 
     /// <summary>
+    /// The folder fitted bodies sit in, in any mod: races fitted onto the game's human skeletons (Kenshi Races' convention, read from the data
+    /// only: Bathhouse does not depend on Kenshi Races).
+    /// </summary>
+    const string FittedBodies = "/items/races/";
+
+    /// <summary>
     /// The clips' techniques and the animation file.
     /// </summary>
     public static IEnumerable<FcsRecord> Build()
@@ -108,20 +114,24 @@ public static class AnimationRecords
     }
 
     /// <summary>
-    /// Adds the animation file to the <c>animation files</c> of every humanoid race (<see cref="Humanoid"/>).
+    /// Adds the animation file to the <c>animation files</c> of every race on the human skeletons loaded before Bathhouse
+    /// (<see cref="OnHumanSkeleton"/>); returns how many. A race a mod below Bathhouse in the mod list adds does not get it.
     /// </summary>
-    public static void LinkRaces(ModDataContext context)
+    public static int LinkRaces(ModDataContext context)
     {
-        foreach (var race in context.Data.OfType(FcsRecordType.Race).Where(Humanoid))
-            context.Edit(race.StringId).References["animation files"] = [new FcsReference(Ids.Animations, 0, 0, 0)];
+        var races = context.Data.OfType(FcsRecordType.Race).Where(r => OnHumanSkeleton(r.GetPath("male mesh"))).ToList();
+        foreach (var race in races) context.Edit(race.StringId).References["animation files"] = [new FcsReference(Ids.Animations, 0, 0, 0)];
+        return races.Count;
     }
 
     /// <summary>
-    /// Whether a race's body is one of the game's human meshes, so the clips' bones fit it.
+    /// Whether a race whose <c>male mesh</c> is <paramref name="maleMesh"/> is on the game's human skeletons, so the clips' bones fit it: one of the
+    /// game's human meshes (not the Hive Queen's), or a fitted body in some mod's <see cref="FittedBodies"/>.
     /// </summary>
-    static bool Humanoid(GameRecord race)
+    public static bool OnHumanSkeleton(string maleMesh)
     {
-        string mesh = race.GetPath("male mesh").Replace('\\', '/').TrimStart('.', '/').ToLowerInvariant();
-        return mesh.StartsWith(HumanoidMeshes, StringComparison.Ordinal) && !mesh.EndsWith(QueenMesh, StringComparison.Ordinal);
+        string mesh = maleMesh.Replace('\\', '/').TrimStart('.', '/').ToLowerInvariant();
+        bool human = mesh.StartsWith(HumanoidMeshes, StringComparison.Ordinal) && !mesh.EndsWith(QueenMesh, StringComparison.Ordinal);
+        return human || mesh.Contains(FittedBodies, StringComparison.Ordinal);
     }
 }

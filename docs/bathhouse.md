@@ -310,8 +310,11 @@ model's depth) scales with it.
 ## Animations
 
 `items/animations/bathhouse_male.skeleton` / `bathhouse_female.skeleton` hold the mod's clips on male_skeleton / female_skeleton bones. The data
-phase adds an ANIMATION_FILE (`96-`) naming them and links it to every race whose `male mesh` is under `data/character/meshes/` (humans, shek,
-hivers, skeletons, fishmen; not the Hive Queen), and a disabled COMBAT_TECHNIQUE per clip, so no fight picks it (`AnimationRecords`).
+phase adds an ANIMATION_FILE (`96-`) naming them and links it to every race on the human skeletons (`AnimationRecords.OnHumanSkeleton`): a
+`male mesh` under `data/character/meshes/` (humans, shek, hivers, skeletons, fishmen; not the Hive Queen) or a fitted body in any mod's
+`items/races/` (Kenshi Races' convention), and a disabled COMBAT_TECHNIQUE per clip, so no fight picks it. It logs how many races it linked.
+Only races loaded before Bathhouse get the clips: Kenshi Races makes its races in its own data phase, so Bathhouse goes below Kenshi Races and
+its race packs in the mod list, or their characters scrub, bathe and sit at tea standing still.
 - `bathhouse_tea_sit` (`95-`, 2.5 s loop): a customer sitting at a tea table plays it as a mod combat move (`BathhouseMod.TeaSitMove`, from the
   sitters `Clientele` publishes each step), cross-legged facing the table. Meshy's Sit_Cross_Legged_on_Floor retargeted onto both skeletons
   with the Motion Lab (Meitou-Modding-Ecosystem/PZAKenshiMotionLab, `rig --reference`, then `motionlab.kenshi_export`), played in place.
@@ -346,7 +349,7 @@ game (sidecar version 9, which saves each used tub's uses (older sidecars' dirty
 
 `Bathhouse.Tests/RecordTests` applies the records to the installed game (`KENSHI_PATH`; skipped without one) and checks links, machine data,
 research, the goals' lists, the customer kinds' squads and factions and that each bather template makes its size at any Squad size.
-`BathingTests` checks the heat rule, the bath and floor scrub clips' timing, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
+`BathingTests` checks the heat rule, the bath and floor scrub clips' timing, which races get the clips, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
 `GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit.
 `CustomerTests` checks price acceptance, the group size cap, the price steps, quality and pay, the complaints' cap, demand and the barks.
 `WorkSpotTests` checks every worked piece's front against its model. `StaffTests` checks tub clean uses (a party filling a fresh tub, the scrub, old saves), the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
