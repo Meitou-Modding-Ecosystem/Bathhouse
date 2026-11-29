@@ -3,6 +3,7 @@ using Bathhouse.Records;
 using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Simulation.Factions;
@@ -105,6 +106,12 @@ public sealed class RecordTests
         Assert.Equal([Ids.Teaware, Ids.GreenfruitTea, "1914-gamedata.base"],
             game.Find(Ids.TeaSet)!.GetReferences("ingredients").Select(l => l.TargetStringId));
     }
+
+    [Theory]
+    [InlineData(Ids.TeaDryer)]
+    [InlineData(Ids.TeaBench)]
+    [InlineData(Ids.WashingMachine)]
+    public void Tea_and_washing_train_cooking(string machine) => Assert.Equal((int)StatsEnumerated.Cooking, Machine(machine).Stat);
 
     [Fact]
     public void The_boiler_is_a_consumer_that_needs_no_operator()
