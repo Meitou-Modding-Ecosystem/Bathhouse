@@ -1,6 +1,7 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
+using Meitou.Simulation;
 
 namespace Bathhouse.Records;
 
@@ -26,6 +27,30 @@ public static class AnimationRecords
     /// The lengths in seconds of <see cref="BathEnterClip"/> and <see cref="BathWashClip"/>.
     /// </summary>
     public const float BathEnterSeconds = 1.3f, BathWashSeconds = 6.3667f;
+
+    /// <summary>
+    /// The clip a tub scrubber kneels and scrubs the floor in while it cleans a tub (a loop: its last 0.5 s eases into its first pose).
+    /// </summary>
+    public const string FloorScrubClip = "bathhouse_floor_scrub";
+
+    /// <summary>
+    /// The length in seconds of <see cref="FloorScrubClip"/>.
+    /// </summary>
+    public const float FloorScrubSeconds = 4.9667f;
+
+    /// <summary>
+    /// How far through <see cref="FloorScrubClip"/> (0 to 1) a scrubber is <paramref name="seconds"/> after it started scrubbing.
+    /// </summary>
+    public static float ScrubFrame(float seconds) => Math.Max(0, seconds) % FloorScrubSeconds / FloorScrubSeconds;
+
+    /// <summary>
+    /// <paramref name="hours"/> of scrubbing rounded up to whole <see cref="FloorScrubClip"/> loops, at least one: a scrub never ends mid-stroke.
+    /// </summary>
+    public static double WholeScrubs(double hours)
+    {
+        double loop = FloorScrubSeconds / World.SecondsPerGameHour;
+        return Math.Max(1, Math.Ceiling(hours / loop - 1e-9)) * loop;
+    }
 
     /// <summary>
     /// Which bath clip plays <paramref name="seconds"/> after the bather sat down, and how far through it (0 to 1): the kneel once, then the wash
@@ -63,6 +88,7 @@ public static class AnimationRecords
         yield return Technique(Ids.TeaSitMove, "Bathhouse tea sit", TeaSitClip);
         yield return Technique(Ids.BathEnterMove, "Bathhouse bath enter", BathEnterClip);
         yield return Technique(Ids.BathWashMove, "Bathhouse bath wash", BathWashClip);
+        yield return Technique(Ids.FloorScrubMove, "Bathhouse floor scrub", FloorScrubClip);
 
         var file = RecordKit.New(Ids.Animations, FcsRecordType.AnimationFile, "Bathhouse animations");
         file.Filenames["male animation"] = MaleFile;

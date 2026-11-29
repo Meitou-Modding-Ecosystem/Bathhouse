@@ -42,6 +42,12 @@ public sealed class BathhouseMod : IMod, IModDataPhase
     CombatTechnique? _bathEnter, _bathWash;
 
     /// <summary>
+    /// The tub scrubber's floor scrub COMBAT_TECHNIQUE (<see cref="AnimationRecords"/>); null when the data phase did not add it (scrubbers then
+    /// stand as the game idles).
+    /// </summary>
+    CombatTechnique? _floorScrub;
+
+    /// <summary>
     /// Adds the mod's items, machines, furniture, research and bath goal to the merged game data.
     /// </summary>
     public void EditData(ModDataContext context)
@@ -73,6 +79,8 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         _bathEnter = context.Data.Find(Ids.BathEnterMove) is { } enter ? CombatTechnique.From(enter) : null;
         _bathWash = context.Data.Find(Ids.BathWashMove) is { } wash ? CombatTechnique.From(wash) : null;
         context.AddCombatMove(BathMove);
+        _floorScrub = context.Data.Find(Ids.FloorScrubMove) is { } scrub ? CombatTechnique.From(scrub) : null;
+        context.AddCombatMove(ScrubMove);
         context.AddSystem("bathhouse", build => _latest = new BathhouseSystem(purpose, build.Data), SystemAnchor.End);
         ConditionBars.System = () => _latest;
         context.Harmony.PatchAll(typeof(BathhouseMod).Assembly);
@@ -102,6 +110,16 @@ public sealed class BathhouseMod : IMod, IModDataPhase
 
         var (enter, progress) = AnimationRecords.BathFrame((tick - since) * world.TickSeconds);
         return new CombatMove(enter ? _bathEnter : _bathWash, progress);
+    }
+
+    /// <summary>
+    /// The floor scrub, looping from the tick a tub scrubber started scrubbing (a mod combat move: read-only, from the last serial step's view).
+    /// </summary>
+    CombatMove? ScrubMove(World world, CharacterId id, long tick)
+    {
+        if (_floorScrub is null || _latest?.ScrubbingSince(id) is not { } since) return null;
+
+        return new CombatMove(_floorScrub, AnimationRecords.ScrubFrame((tick - since) * world.TickSeconds));
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Bathhouse.Bathing;
 using Meitou.Data.Gameplay.Ai;
@@ -38,6 +39,11 @@ public sealed class Errand(StaffRole role, int job, Queue<Leg> legs)
     /// The game hour the work at the current stop ends; NaN while walking.
     /// </summary>
     public double WorkUntil { get; set; } = double.NaN;
+
+    /// <summary>
+    /// The tick the work at the current stop started; meaningless while walking.
+    /// </summary>
+    public long WorkSince { get; set; }
 }
 
 /// <summary>
@@ -57,9 +63,20 @@ public sealed class Staff(Plans plans) : IJobSource
     readonly Dictionary<CharacterId, Errand> _errands = [];
 
     /// <summary>
+    /// The tub scrubbers at work and the tick each started, published after each serial step for <see cref="ScrubbingSince"/> (read from the
+    /// animation's parallel step).
+    /// </summary>
+    volatile FrozenDictionary<CharacterId, long> _scrubbers = FrozenDictionary<CharacterId, long>.Empty;
+
+    /// <summary>
     /// The errands under way, for the debug row.
     /// </summary>
     public int Busy => _errands.Count;
+
+    /// <summary>
+    /// The tick a tub scrubber started scrubbing, as of the last serial step; null when it is not scrubbing. Its floor scrub clip runs from then.
+    /// </summary>
+    public long? ScrubbingSince(CharacterId id) => _scrubbers.TryGetValue(id, out long tick) ? tick : null;
 
     #region Chooser
 
@@ -125,7 +142,17 @@ public sealed class Staff(Plans plans) : IJobSource
 
             StepOne(world, slot, who, errand);
         }
+
+        PublishScrubbers();
     }
+
+    /// <summary>
+    /// Publishes the tub scrubbers at work for <see cref="ScrubbingSince"/>.
+    /// </summary>
+    void PublishScrubbers() =>
+        _scrubbers = _errands
+            .Where(e => e.Value.Role == StaffRole.Scrubber && !double.IsNaN(e.Value.WorkUntil))
+            .ToFrozenDictionary(e => e.Key, e => e.Value.WorkSince);
 
     /// <summary>
     /// One errand: start the work on arrival, end it when its time is up.
@@ -138,6 +165,7 @@ public sealed class Staff(Plans plans) : IJobSource
             if (!Arrived(world, slot, leg.Point)) return;
 
             errand.WorkUntil = world.GameHours + leg.Hours;
+            errand.WorkSince = world.Tick;
             Work(world, slot, errand);
         }
 

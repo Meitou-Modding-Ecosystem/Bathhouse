@@ -206,5 +206,10 @@ public static class Ids
     /// </summary>
     public const string BathEnterMove = "97-" + FileName, BathWashMove = "98-" + FileName;
 
+    /// <summary>
+    /// The tub scrubber's floor scrubbing <c>COMBAT_TECHNIQUE</c> (<see cref="AnimationRecords"/>).
+    /// </summary>
+    public const string FloorScrubMove = "99-" + FileName;
+
     #endregion
 }

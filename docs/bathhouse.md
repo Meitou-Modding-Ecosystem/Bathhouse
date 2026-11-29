@@ -251,7 +251,8 @@ saved: a loaded staff member plans again.
 - **Massage attendant** (massage station): stands at the station's work spot, 0.1 h at a time, while someone lies on a bed paired with it and it
   holds a Towel; otherwise it has no work and the next job in the list runs. Only the attendant running the job at that station counts for it
   (an attendant at the next station within reach does not).
-- **Tub scrubber** (a tub): scrubs the tub its job is at once it is dirty and nobody soaks in it, 0.5 h (the blood bath 1.5 h). A tub gets dirty
+- **Tub scrubber** (a tub): scrubs the tub its job is at once it is dirty and nobody soaks in it, 0.5 h (the blood bath 1.5 h), rounded up to
+  whole loops of the floor scrub clip (Animations), which it plays meanwhile. A tub gets dirty
   when a soak in it ends (`TubCare`, saved). Check-in seats customers in a clean tub first, else in a dirty tub nobody holds the scrubber job at
   (the visit is worse); a dirty tub with a scrubber is left to empty and be scrubbed (customers wait at the counter, which then reads
   "needs: a tub scrubbed"). The tub's Scrubber bar says what the scrubber is doing: scrubbing, next (scrubbing another tub), waits (bathers
@@ -313,6 +314,10 @@ hivers, skeletons, fishmen; not the Hive Queen), and a disabled COMBAT_TECHNIQUE
   (Bip001 bones renamed to Mixamo roles, retargeted like the tea sit): the kneel is 0 to 1.3 s, the wash 1.3 to 7.67 s, the pair whose
   poses match best after the kneel; its last 0.5 s blends into the frames before 1.3 s, so its last key is its first pose and the kneel's
   last key is the wash's first.
+- `bathhouse_floor_scrub` (`99-`, 4.97 s loop): a tub scrubber at work (`Staff.ScrubbingSince`, published each serial step) kneels and scrubs
+  the floor from the tick it started (`BathhouseMod.ScrubMove`, `AnimationRecords.ScrubFrame`); a scrub lasts whole loops
+  (`AnimationRecords.WholeScrubs`), so it never ends mid-stroke. From the cat lady rig's `Floorscrubbing`, retargeted like the tea sit, its last
+  0.5 s eased into its first pose. No soap in the hand: the code-mod API has no held prop for an animation.
 
 ## Research
 
@@ -334,7 +339,7 @@ game (sidecar version 8, which adds the closed pieces and tea before the bath; 7
 
 `Bathhouse.Tests/RecordTests` applies the records to the installed game (`KENSHI_PATH`; skipped without one) and checks links, machine data,
 research, the goals' lists, the customer kinds' squads and factions and that each bather template makes its size at any Squad size.
-`BathingTests` checks the heat rule, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
+`BathingTests` checks the heat rule, the bath and floor scrub clips' timing, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
 `GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit.
 `CustomerTests` checks price acceptance, the group size cap, the price steps, quality and pay, the complaints' cap, demand and the barks.
 `StaffTests` checks dirty tubs, the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`

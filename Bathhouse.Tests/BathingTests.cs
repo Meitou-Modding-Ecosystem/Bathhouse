@@ -1,6 +1,7 @@
 using Bathhouse.Customers;
 using Bathhouse.Bathing;
 using Bathhouse.Records;
+using Bathhouse.Staffing;
 using System.Text;
 using Meitou.Data;
 using Meitou.Data.Fcs;
@@ -184,10 +185,35 @@ public sealed class BathingTests
     }
 
     [Fact]
+    public void A_scrubber_scrubs_the_floor_on_a_loop()
+    {
+        Assert.Equal(0, AnimationRecords.ScrubFrame(0));
+        Assert.Equal(0.5f, AnimationRecords.ScrubFrame(AnimationRecords.FloorScrubSeconds / 2), 3);
+        Assert.Equal(0, AnimationRecords.ScrubFrame(4 * AnimationRecords.FloorScrubSeconds) % 1, 2);
+        Assert.InRange(AnimationRecords.ScrubFrame(1000), 0, 1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.0001)]
+    [InlineData(TubCare.ScrubHours)]
+    [InlineData(TubCare.MopHours)]
+    public void A_scrub_lasts_whole_loops_of_the_floor_scrub_and_never_less_than_asked_or_one_loop(double hours)
+    {
+        double loop = AnimationRecords.FloorScrubSeconds / World.SecondsPerGameHour;
+        double scrub = AnimationRecords.WholeScrubs(hours);
+
+        Assert.True(scrub >= hours);
+        Assert.True(scrub >= loop - 1e-12);
+        Assert.True(scrub < Math.Max(hours, loop) + loop);
+        Assert.Equal(Math.Round(scrub / loop), scrub / loop, 6);
+    }
+
+    [Fact]
     public void Each_clip_has_a_disabled_technique_and_is_in_both_skeleton_files()
     {
         var techniques = AnimationRecords.Build().Where(r => r.RecordType == FcsRecordType.CombatTechnique).ToList();
-        string[] clips = [AnimationRecords.TeaSitClip, AnimationRecords.BathEnterClip, AnimationRecords.BathWashClip];
+        string[] clips = [AnimationRecords.TeaSitClip, AnimationRecords.BathEnterClip, AnimationRecords.BathWashClip, AnimationRecords.FloorScrubClip];
 
         Assert.Equal(clips, techniques.Select(t => t.Strings["anim name"]));
         Assert.All(techniques, t => Assert.True(t.Bools["disabled"]));
