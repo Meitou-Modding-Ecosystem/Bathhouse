@@ -20,7 +20,8 @@ public sealed record CustomerType(string Key, string Name, string Template, stri
 
 /// <summary>
 /// The customer kinds. Only factions not hostile to the player are sent until the guest truce lands; skeletons, crab raiders, nobles and cannibals
-/// have lines and tolerances but no source until their factions are added.
+/// have lines and tolerances but no source until their factions are added. Townsfolk are never sent: they are Fiefdom's residents, who walk in
+/// (<see cref="Residents"/>).
 /// </summary>
 public static class CustomerTypes
 {
@@ -42,6 +43,7 @@ public static class CustomerTypes
         new("crabs", "Crab raiders", "", "", 1.0f, true, 3),
         new("nobles", "Nobles", "", "", 2.0f, false, 3),
         new("cannibals", "Cannibals", "", "", 1.5f, true, 3),
+        new(Residents.Kind, "Townsfolk", "", "", 1.0f, false, 1),
     ];
 
     /// <summary>

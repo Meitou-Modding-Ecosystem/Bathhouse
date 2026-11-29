@@ -36,6 +36,11 @@ public enum BarkEvent
     /// Picking a fight.
     /// </summary>
     Fight,
+
+    /// <summary>
+    /// A resident coming in after work (townsfolk only).
+    /// </summary>
+    Relax,
 }
 
 /// <summary>
@@ -50,7 +55,7 @@ public static class Barks
     const ulong Salt = 0xBA2C_5A75;
 
     /// <summary>
-    /// Every kind's lines by event, in <see cref="BarkEvent"/> order.
+    /// Every kind's lines by event, in <see cref="BarkEvent"/> order; only townsfolk have <see cref="BarkEvent.Relax"/>.
     /// </summary>
     static readonly Dictionary<string, string[][]> Lines = new()
     {
@@ -126,6 +131,16 @@ public static class Barks
             ["Too much. Eat instead.", "Coins? Meat."],
             ["Meat!", "Feast time!"],
         ],
+        [Residents.Kind] =
+        [
+            ["Ahh. That's the day washed off.", "My back has been waiting for this all shift."],
+            ["Cold? After the day I've had?", "I get colder water at home."],
+            ["I work all day for this? No.", "Not spending my wages on that."],
+            ["Worth the wages. See you tomorrow.", "I feel human again."],
+            ["That's half a day's pay!", "I'll wash at the well, thanks."],
+            ["Don't push me, I've had a long day!", "That's it, I'm done being polite!"],
+            ["Long day. Time to relax with a hot bath.", "Shift's over. I've earned a good soak."],
+        ],
     };
 
     /// <summary>
@@ -133,7 +148,7 @@ public static class Barks
     /// </summary>
     public static void Say(World world, CharacterId who, string kind, BarkEvent what, RngPurpose purpose)
     {
-        if (!Lines.TryGetValue(kind, out var lines)) return;
+        if (!Lines.TryGetValue(kind, out var lines) || (int)what >= lines.Length) return;
 
         var choices = lines[(int)what];
         float roll = Rng.Float(Rng.Hash(world.Seed, Rng.Key(who), purpose, Salt ^ (ulong)world.Tick));
@@ -141,9 +156,13 @@ public static class Barks
     }
 
     /// <summary>
-    /// Whether every kind has lines for every event (for the tests).
+    /// Whether every kind has lines for every event up to <see cref="BarkEvent.Fight"/>, and townsfolk for every event (for the tests).
     /// </summary>
     public static bool Complete() =>
-        CustomerTypes.All.All(t => Lines.TryGetValue(t.Key, out var l) && l.Length == Enum.GetValues<BarkEvent>().Length
-            && l.All(e => e.Length > 0));
+        CustomerTypes.All.All(t => Lines.TryGetValue(t.Key, out var l) && l.Length == Events(t.Key) && l.All(e => e.Length > 0));
+
+    /// <summary>
+    /// How many events a kind has lines for.
+    /// </summary>
+    static int Events(string kind) => kind == Residents.Kind ? Enum.GetValues<BarkEvent>().Length : (int)BarkEvent.Fight + 1;
 }
