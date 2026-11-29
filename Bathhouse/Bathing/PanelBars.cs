@@ -79,11 +79,11 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     #region Tubs and heat
 
     /// <summary>
-    /// A tub's bars: Clean or Dirty, its water's heat with the seats taken, and who scrubs it.
+    /// A tub's bars: its clean uses left, its water's heat with the seats taken, and who scrubs it.
     /// </summary>
     IEnumerable<Bar> TubBars(World world, Tub tub, int taken)
     {
-        foreach (var bar in TubBars(heating.Of(tub.Building), taken, tub.Seats, care.IsDirty(tub.Site.Id))) yield return bar;
+        foreach (var bar in TubBars(heating.Of(tub.Building), taken, tub.Seats, care.Left(tub))) yield return bar;
 
         yield return Scrubber(world, tub, taken);
     }
@@ -95,16 +95,16 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     {
         string id = tub.Site.Id;
         if (StaffRoles.HolderAt(world, id, StaffRole.Scrubber) is not { } slot || world.Characters.Cold(slot) is not { } cold)
-            return new Bar("Scrubber: none", 0, "", "Nobody holds the Tub scrubber job at this tub, so it stays dirty after each soak.");
+            return new Bar("Scrubber: none", 0, "", "Nobody holds the Tub scrubber job at this tub, so its clean uses are not given back.");
 
-        if (!care.IsDirty(id)) return new Bar($"Scrubber: {cold.Name}", 1, "", $"{cold.Name} holds the Tub scrubber job here.");
+        if (!care.NeedsScrub(id)) return new Bar($"Scrubber: {cold.Name}", 1, "", $"{cold.Name} holds the Tub scrubber job here.");
 
         var (value, why) = ScrubState(cold, id, taken);
         return new Bar($"Scrubber: {cold.Name}", 0.5f, value, why);
     }
 
     /// <summary>
-    /// What a dirty tub's scrubber is doing about it, as a short value and its tip.
+    /// What a used tub's scrubber is doing about it, as a short value and its tip.
     /// </summary>
     static (string Value, string Tip) ScrubState(CharacterCold cold, string tub, int taken)
     {
@@ -120,13 +120,12 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     }
 
     /// <summary>
-    /// A tub's state bars: Clean or Dirty, then its water's heat with the seats taken.
+    /// A tub's state bars: Clean with its clean uses <paramref name="left"/> over its seats, or Dirty with none, then its water's heat with the seats
+    /// taken.
     /// </summary>
-    public static IEnumerable<Bar> TubBars(BuildingHeat heat, int taken, int seats, bool dirty)
+    public static IEnumerable<Bar> TubBars(BuildingHeat heat, int taken, int seats, int left)
     {
-        yield return dirty
-            ? new Bar("Dirty", 0, "", "Used since it was last scrubbed. A Tub scrubber cleans it; a dirty tub makes a worse soak.")
-            : new Bar("Clean", 1, "", "Scrubbed since it was last used.");
+        yield return Cleanliness(seats, left);
 
         float warmth = heat.Heat switch
         {
@@ -137,6 +136,18 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
         string water = heat.Warm ? heat.Heat == Heat.Hot ? "Water: hot" : "Water: lukewarm" : "Water: cold";
         string why = BathhouseSystem.Describe(heat.Heat);
         yield return new Bar(water, warmth, $"{taken}/{seats}", char.ToUpperInvariant(why[0]) + why[1..] + ". Seats taken over seats.");
+    }
+
+    /// <summary>
+    /// A tub's cleanliness bar: its clean uses left over its seats (one use per seat; each soak that ends uses one).
+    /// </summary>
+    static Bar Cleanliness(int seats, int left)
+    {
+        const string tip = "Clean uses left: one per seat, and each soak that ends uses one. With none left the tub is dirty and makes a worse soak. "
+            + "A Tub scrubber scrubs a used tub once it is empty, which gives every use back.";
+        float fraction = seats == 0 ? 0 : (float)left / seats;
+
+        return new Bar(left == 0 ? "Dirty" : "Clean", fraction, $"{left}/{seats}", tip);
     }
 
     /// <summary>

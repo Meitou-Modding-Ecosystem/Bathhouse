@@ -82,12 +82,12 @@ public sealed class Plans(Soaks soaks, TubCare care)
         Massage.Busy(world, station) ? [new Leg(WorkSpots.Front(station), AttendSpell, (_, _) => true)] : null;
 
     /// <summary>
-    /// The scrubber scrubs the tub its job is at once it is dirty and nobody soaks in it.
+    /// The scrubber scrubs the tub its job is at once it was used and nobody soaks in it, which gives back every clean use.
     /// </summary>
     Leg[]? Scrub(World world, BuildSite piece)
     {
         var tub = Tubs.All(world).FirstOrDefault(t => t.Site.Id == piece.Id);
-        if (tub is null || !care.IsDirty(tub.Site.Id) || !Empty(tub)) return null;
+        if (tub is null || !care.NeedsScrub(tub.Site.Id) || !Empty(tub)) return null;
 
         string id = tub.Site.Id;
         return [new Leg(Tubs.ApproachOf(tub), AnimationRecords.WholeScrubs(TubCare.HoursFor(tub.Kind)), (_, _) => Scrubbed(id))];

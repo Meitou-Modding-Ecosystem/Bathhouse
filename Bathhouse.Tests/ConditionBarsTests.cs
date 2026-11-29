@@ -22,8 +22,8 @@ public sealed class ConditionBarsTests
     {
         var hot = new BuildingHeat(Heat.Hot, 1, 1, 1, 2, 4, 10);
 
-        var dirty = PanelBars.TubBars(hot, 1, 2, dirty: true).ToList();
-        var clean = PanelBars.TubBars(hot, 0, 2, dirty: false).ToList();
+        var dirty = PanelBars.TubBars(hot, 1, 2, left: 0).ToList();
+        var clean = PanelBars.TubBars(hot, 0, 2, left: 2).ToList();
 
         Assert.Equal(("Dirty", 0f), (dirty[0].Name, dirty[0].Fraction));
         Assert.Equal(("Clean", 1f), (clean[0].Name, clean[0].Fraction));

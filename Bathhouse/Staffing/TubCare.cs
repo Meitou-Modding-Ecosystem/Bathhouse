@@ -3,8 +3,9 @@ using Bathhouse.Bathing;
 namespace Bathhouse.Staffing;
 
 /// <summary>
-/// Dirty tubs (docs/bathhouse.md "Staff"): a tub gets dirty when a soak in it ends and stays so until a scrubber scrubs it; the blood bath takes
-/// longer to mop. A customer put in a dirty tub has a worse visit. Saved and hashed.
+/// Tub cleanliness (docs/bathhouse.md "Staff"): a tub has one clean use per seat; each soak in it that ends uses one, and it is dirty once none is
+/// left. A scrubber scrubs a used tub once nobody soaks in it, which gives back every use; the blood bath takes longer to mop. A customer put in a
+/// tub with no clean use left for it has a worse visit. Saved and hashed.
 /// </summary>
 public sealed class TubCare
 {
@@ -19,37 +20,66 @@ public sealed class TubCare
     public const double MopHours = 1.5;
 
     /// <summary>
-    /// The dirty tubs' site ids.
+    /// The uses a tub read as dirty from a save before uses were counted (layout 8 and older) is given: more than any tub has seats.
     /// </summary>
-    readonly SortedSet<string> _dirty = new(StringComparer.Ordinal);
+    public const int FullyUsed = 100;
 
     /// <summary>
-    /// The dirty tubs, for saving, hashing and the views.
+    /// The used tubs' site ids, each with the soaks in it that ended since it was last scrubbed.
     /// </summary>
-    public IReadOnlyCollection<string> Dirty => _dirty;
+    readonly SortedDictionary<string, int> _uses = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Whether a tub is dirty.
+    /// The used tubs and their uses, for saving, hashing and the views.
     /// </summary>
-    public bool IsDirty(string tub) => _dirty.Contains(tub);
+    public IReadOnlyDictionary<string, int> Uses => _uses;
+
+    /// <summary>
+    /// The soaks in the tub that ended since it was last scrubbed.
+    /// </summary>
+    public int UsesOf(string tub) => _uses.GetValueOrDefault(tub);
+
+    /// <summary>
+    /// The clean uses the tub has left: one per seat, less its uses.
+    /// </summary>
+    public int Left(Tub tub) => Math.Max(0, tub.Seats - UsesOf(tub.Site.Id));
+
+    /// <summary>
+    /// Whether the tub has no clean use left.
+    /// </summary>
+    public bool IsDirty(Tub tub) => Left(tub) == 0;
+
+    /// <summary>
+    /// Whether a bather getting into the tub beside the <paramref name="soaking"/> already in it finds it dirty: each of those will use one of
+    /// its clean uses, so the newcomer has one only when more are left than they.
+    /// </summary>
+    public bool DirtyFor(Tub tub, int soaking) => Left(tub) <= soaking;
+
+    /// <summary>
+    /// Whether the tub was used since it was last scrubbed, so a scrubber has work at it.
+    /// </summary>
+    public bool NeedsScrub(string tub) => UsesOf(tub) > 0;
 
     /// <summary>
     /// A soak in the tub ended.
     /// </summary>
-    public void Used(string tub) => _dirty.Add(tub);
+    public void Used(string tub) => _uses[tub] = Math.Min(FullyUsed, UsesOf(tub) + 1);
 
     /// <summary>
     /// A scrubber finished the tub.
     /// </summary>
-    public void Scrubbed(string tub) => _dirty.Remove(tub);
+    public void Scrubbed(string tub) => _uses.Remove(tub);
 
     /// <summary>
-    /// Puts back the dirty tubs read from a save.
+    /// Puts back the used tubs read from a save.
     /// </summary>
-    public void Restore(IEnumerable<string> tubs)
+    public void Restore(IEnumerable<KeyValuePair<string, int>> tubs)
     {
-        _dirty.Clear();
-        _dirty.UnionWith(tubs);
+        _uses.Clear();
+        foreach (var (tub, uses) in tubs)
+        {
+            if (uses > 0) _uses[tub] = Math.Min(FullyUsed, uses);
+        }
     }
 
     /// <summary>

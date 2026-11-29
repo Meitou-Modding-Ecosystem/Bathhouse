@@ -625,13 +625,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
             return true;
         }
 
+        bool dirty = DirtyFor(tub);
         if (!soaks.Send(world, slot, tub, player: false)) return false;
 
         Stock.Hand(world, slot, stock);
         visit.Towel = towel;
         visit.Soap = soap;
         visit.Price = price;
-        visit.DirtyTub = care.IsDirty(tub.Site.Id);
+        visit.DirtyTub = dirty;
         visit.Phase = VisitPhase.Soaking;
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
         return true;
@@ -649,16 +650,23 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// The first clean tub with a free seat and warm water in the counter's building, else the first dirty one nobody holds the scrubber job at. A
-    /// dirty tub with a scrubber is left to empty and be scrubbed (customers wait for it). Null for none.
+    /// The first tub with a free seat, warm water and a clean use left for one more bather in the counter's building (<see cref="DirtyFor"/>), else
+    /// the first dirty one nobody holds the scrubber job at. A dirty tub with a scrubber is left to empty and be scrubbed (customers wait for it).
+    /// Null for none.
     /// </summary>
     Tub? FreeTub(World world, BuildSite counter, IReadOnlyList<Tub> tubs)
     {
         var free = WarmSeats(counter, tubs).ToList();
-        if (free.FirstOrDefault(t => !care.IsDirty(t.Site.Id)) is { } clean) return clean;
+        if (free.FirstOrDefault(t => !DirtyFor(t)) is { } clean) return clean;
 
         return free.FirstOrDefault(t => !StaffRoles.StaffsPiece(world, t.Site.Id, StaffRole.Scrubber));
     }
+
+    /// <summary>
+    /// Whether one more bather getting into the tub finds it dirty: no clean use left beyond those the bathers in it now will use
+    /// (<see cref="TubCare.DirtyFor"/>).
+    /// </summary>
+    bool DirtyFor(Tub tub) => care.DirtyFor(tub, soaks.All.Count(s => s.Tub == tub.Site.Id));
 
     /// <summary>
     /// The tubs with a free seat and warm water in the counter's building, clean or dirty.
