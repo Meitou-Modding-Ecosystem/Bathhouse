@@ -260,6 +260,22 @@ public sealed class RecordTests
         Assert.All(buildings, b => Assert.Contains(b, unlocked));
     }
 
+    [Theory]
+    [InlineData(Ids.WashingMachine)]
+    [InlineData(Ids.TeaBench)]
+    public void A_research_enables_every_craft_of_the_bench_so_it_lists_its_recipes(string bench)
+    {
+        var enabled = ResearchData.LoadAll(Game())
+            .SelectMany(r => r.EnableCrafts)
+            .Select(e => (e.Kind, e.Id))
+            .ToHashSet();
+
+        var options = Machine(bench).Craft!.Options;
+
+        Assert.NotEmpty(options);
+        Assert.All(options, o => Assert.Contains((o.Kind, o.Item), enabled));
+    }
+
     /// <summary>
     /// The machine data the game builds for one of the mod's buildings.
     /// </summary>

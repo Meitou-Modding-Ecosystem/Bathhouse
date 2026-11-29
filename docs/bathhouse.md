@@ -299,6 +299,9 @@ hivers, skeletons, fishmen; not the Hive Queen), and a disabled COMBAT_TECHNIQUE
 All in the Crafting list, no cost: Bathhouse Basics (level 1; loom, press, washer, boiler, water tank, water cistern, small tub, counter, lockers, hamper,
 rack, robe hamper, soap shelf, robe), then Hot Baths (medium and large tubs, review board, decorations), Massage, Tea Service (dryer, kiln, bench, tea table, tea shelf, teaware shelf, tea set cabinet, used tea rack, display)
 and Oil Baths (level 2), and Blood Baths after Hot Baths (level 3).
+Bathhouse Basics also enables the Towel and Bathhouse Robe washes, Tea Service the Tea Set (`enable item`): a bench lists and makes only
+the crafts a finished research has enabled (MeitouClient `ProductionSystem.CanCraft`, the original's bench too), so without it the washing
+machine and the tea bench show no recipe.
 
 ## Settings
 
