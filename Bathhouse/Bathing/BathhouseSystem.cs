@@ -405,6 +405,11 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     public long? BathingSince(CharacterId id) => _soaks.SeatedSince(id);
 
     /// <summary>
+    /// The tick a tub scrubber started scrubbing (<see cref="Staff.ScrubbingSince"/>); null when it is not scrubbing.
+    /// </summary>
+    public long? ScrubbingSince(CharacterId id) => _staff.ScrubbingSince(id);
+
+    /// <summary>
     /// The latest guest list (written in the tick, read on the host's thread).
     /// </summary>
     volatile GuestsNow _guests = new([], []);
