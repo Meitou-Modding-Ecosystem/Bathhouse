@@ -242,6 +242,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         StaffRoles.TakeClickedJobs(world);
         _staff.Step(world);
         _privateBeds.Step(world);
+        PrivateBeds.Evict(world, _clientele.Visiting);
         _bedHealing.Step(world);
         Publish(world, tubs, settings);
     }

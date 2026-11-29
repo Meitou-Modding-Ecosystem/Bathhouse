@@ -153,7 +153,7 @@ following the water's heat needs an engine hook.
 - **Kinds** (`CustomerTypes`): key, squad template, faction, price tolerance, rowdy, reputation needed. Drifters (3950-gamedata.base, Drifters,
   1.0), traders (1161, Traders Guild, 1.0), bounty hunters (5337, 1.0, reputation 2), Shek (51336-rebirth.mod wandering duelists, 1.0, rowdy,
   reputation 2). Skeletons (1.2), crab raiders (rowdy), nobles (2.0) and cannibals (1.5, rowdy) have lines but no source yet. Reputation is 1
-  until milestone 5, so drifters and traders come. Demand (the least quality a kind leaves without complaining) is tolerance / 4.
+  until milestone 5, so drifters and traders come. Townsfolk (1.0) are never sent: they are Fiefdom's residents ([Fiefdom](#fiefdom)). Demand (the least quality a kind leaves without complaining) is tolerance / 4.
 - **Groups** (`Spawner`): while the bathhouse is open, every hours-between-customers setting, from 6:00 to 22:00, at most 2 groups at once, when
   a finished counter stands in a building with a warm tub. A kind whose faction is not hostile to the player's either way is picked with
   `Rng.Hash`, sized (below), spawned with `SpawnPlatoon` 800 to 1500 units from the counter (homed at the nearest town), tagged `Platoon.ModTag`
@@ -172,7 +172,7 @@ following the water's heat needs an engine hook.
   who had tea pays for it), a closed table or bed is not offered.
 - **Check-in**: the visit goal (desire 0.7) walks the customer to the counter's front and stands it there; on its first arrival there it is
   offered tea (below), and comes back to the counter after. It checks in when one of the player's
-  people stands within 80 units of the counter and a tub in the building is warm with a free seat. It gets a Towel and a Soap when each is found
+  people (not a customer) stands within 80 units of the counter and a tub in the building is warm with a free seat. It gets a Towel and a Soap when each is found
   in the counter, else in a store in its building (`Stock`; they may come from different stores), and bathes without one that is not. It takes
   the price (below: the bath plus the towel and soap it gets), a Soap is used up and a Towel goes into its inventory (it dries with it), and it
   is sent to soak. After waiting 2 hours it leaves with a complaint; closing the bathhouse sends arriving customers away.
@@ -208,13 +208,15 @@ following the water's heat needs an engine hook.
   the searcher's faction, so each massage bed is marked unreachable for every faction (`MarkUnreachable`, until the end of the next 24-hour
   period, renewed each period and after a load). A use-bed or put-in-bed order naming the bed, and the customers' `EnterBed`, do not ask.
   Not covered: the engine's `SquadAutonomy.HomeBed`, which gives a code-mod-autonomous player squad the beds of its assigned home in creation
-  order without asking. The bed heals as the game's Bed (its stand-in's `output rate`, 8); while someone works its station (`BedHealing`) the mod adds 3 times what
+  order without asking. Fiefdom orders its inn guests and guards into a building's free beds by id, passing over the marks, so each check gets
+  anyone in a Fiefdom-tagged squad out of a massage bed unless they are a customer (`PrivateBeds.Evict`). The bed heals as the game's Bed (its stand-in's `output rate`, 8); while someone works its station (`BedHealing`) the mod adds 3 times what
   the game healed of each part since the last check, out of the part's treated damage, so it heals 4 times as fast. No chair
   of the mod has the Chair function (17) or a chair spot, so "Sit when idle" never picks one.
 - **Complaints** (`Complaints`): a quality under the kind's demand (or a long wait) pays nothing; the customer's faction loses relation per
   complaint towards the player's (`PlayerRelations.Add`), at most the daily cap per faction. With the fight chance (twice for rowdy kinds) it
   picks a fight: its squad gets a TEMP_ENEMY tag for each of the player's people within 300 units, never the faction.
-- **Barks** (`Barks`): two lines per kind for getting into a tub, cold water, a complaint, leaving happy, the price and a fight. English only (the
+- **Barks** (`Barks`): two lines per kind for getting into a tub, cold water, a complaint, leaving happy, the price and a fight; townsfolk also
+  for coming in after work. English only (the
   engine has no translation catalog for mods).
 - **Panels**: the counter has its clerk button, a check-in line ("ready" with the towel and soap it has, or the first of clerk, warm tub, scrubbed tub it lacks;
   tooltip: the fix) and the ledger button; the counter, tea table and massage bed their open switch; the tea table and the massage station have their price line; the review board shows guests of the
@@ -265,6 +267,24 @@ saved: a loaded staff member plans again.
 - **Water carrier** (water cistern): while the cistern has room, draws up to 10 Water from the nearest of the player's wells within 3000
   units that holds some (a machine whose output is Water; never a storage, so it does not undo the haulers filling tanks from the cistern) and
   pours it in.
+
+## Fiefdom
+
+Compatibility with [Fiefdom](https://github.com/teppuM/meitou-fiefdom) (0.3.1), which needs no reference to it: its residents are
+player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"` and gives their own purse (`OwnPurse`, `Squad.Money`).
+
+- **Work**: its Work tab lists the staff jobs from `AddJobOffer` and gives them with the game's job list, so a resident works them as a player
+  character does. A resident holds its post's job only on shift (day 7:00, night 19:00). Tubs have no functionality and the massage bed is a
+  Bed, not a machine, so neither is one of its work posts.
+- **Patrons** (`Residents`, `Clientele.Invite`): from 19:00 to 23:00, while the bathhouse is open, each check invites at most one resident to an
+  open counter that is staffed and has a warm free tub, while no other resident is still walking in. The resident must be alive and up, hold
+  no job (off shift), stand within 3000 units of the counter, have that tub's visit price in its household's purse and not have come in the
+  last 24 game hours (not saved). It says a "relax after a hard day's work" line, gets a visit in a group of its own (`bathhouse.residents.<n>`,
+  kind `residents`, no platoon; outside the 2-group cap) and goes through the visit as any customer. It pays from its household's purse (as much
+  as is in it) into the player's money; an unhappy one leaves without paying but costs no relation and never fights. A resident on a visit
+  does not staff the counter.
+- **Beds**: Fiefdom counts any bed in a Home building as a resident's bed, the massage bed included; a bathhouse building should not be marked
+  Home or Guests. Its own people are got out of massage beds (Private beds, above).
 
 ## Water cistern
 
@@ -317,5 +337,6 @@ research, the goals' lists, the customer kinds' squads and factions and that eac
 `BathingTests` checks the heat rule, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
 `GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit.
 `CustomerTests` checks price acceptance, the group size cap, the price steps, quality and pay, the complaints' cap, demand and the barks.
-`StaffTests` checks dirty tubs, the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `BathingTests`
+`StaffTests` checks dirty tubs, the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
+checks who is a resident, the evening, who is invited and the purse payment. `BathingTests`
 also reads a version 2 sidecar.
