@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 
 namespace Bathhouse.Records;
 
@@ -77,6 +78,7 @@ static class MachineRecords
         record.Floats["use range"] = WorkSpots.OperatorReach;
         RecordKit.Links(record, "consumes", [.. spec.Consumes.Select(f => (f.Item, f.Holds, f.Rate))]);
         RecordKit.Links(record, "produces", [.. spec.Produces.Select(f => (f.Item, f.Holds, 0))]);
+        if (spec.Id == Ids.TeaDryer) record.Ints["stat used"] = (int)StatsEnumerated.Cooking;
         return record;
     }
 
