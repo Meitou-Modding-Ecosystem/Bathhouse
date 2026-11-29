@@ -53,7 +53,8 @@ public sealed class BathhouseMod : IMod, IModDataPhase
     public void EditData(ModDataContext context)
     {
         foreach (var record in BathhouseData.Records(context.Data)) context.Apply(record);
-        AnimationRecords.LinkRaces(context);
+        int linked = AnimationRecords.LinkRaces(context);
+        context.Log($"bathhouse: animations linked to {linked} races on the human skeletons");
     }
 
     /// <summary>
