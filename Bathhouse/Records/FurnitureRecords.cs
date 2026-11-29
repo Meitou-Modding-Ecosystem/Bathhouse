@@ -154,7 +154,8 @@ static class FurnitureRecords
     /// How to use a tub, the end of every tub's description.
     /// </summary>
     const string TubUse = "Build it in a building with a steam boiler that is switched on, powered and has Water. Select your people and press"
-        + " Take a bath on its panel, or let checked-in customers use it. A Tub scrubber (panel button) cleans it after each soak.";
+        + " Take a bath on its panel, or let checked-in customers use it. It stays clean for one soak per seat; with none left it is dirty and makes"
+        + " a worse soak, and customers pick a tub that is still clean first. A Tub scrubber (panel button) scrubs a used tub once nobody is in it.";
 
     /// <summary>
     /// Every piece, in id order.
@@ -254,45 +255,9 @@ static class FurnitureRecords
     /// The building the structure import made from the piece's own model (docs/structures.md), when the data has it; null to copy the game's
     /// stand-in (tests and tools that read the game without the deployed mod).
     /// </summary>
-    internal static GameRecord? OwnLook(GameDatabase game, string piece)
-    {
-        string? look = piece switch
-        {
-            Ids.SmallTub => Ids.SmallTubLook,
-            Ids.MediumTub => Ids.MediumTubLook,
-            Ids.LargeTub => Ids.LargeTubLook,
-            Ids.OilBath => Ids.OilBathLook,
-            Ids.BloodBath => Ids.BloodBathLook,
-            Ids.MassageBed => Ids.MassageBedLook,
-            Ids.MassageStation => Ids.MassageStationLook,
-            Ids.Boiler => Ids.BoilerLook,
-            Ids.Counter => Ids.CounterLook,
-            Ids.Hamper => Ids.HamperLook,
-            Ids.Lockers => Ids.LockersLook,
-            Ids.TowelRack => Ids.TowelRackLook,
-            Ids.TeaTable => Ids.TeaTableLook,
-            Ids.SoapPress => Ids.SoapPressLook,
-            Ids.TeaBench => Ids.TeaBenchLook,
-            Ids.TowelLoom => Ids.TowelLoomLook,
-            Ids.WashingMachine => Ids.WashingMachineLook,
-            Ids.TeaDryer => Ids.TeaDryerLook,
-            Ids.Kiln => Ids.KilnLook,
-            Ids.ReviewBoard => Ids.ReviewBoardLook,
-            Ids.Statue => Ids.StatueLook,
-            Ids.ZenGarden => Ids.ZenGardenLook,
-            Ids.TeaDisplay => Ids.TeaDisplayLook,
-            Ids.TeaShelf => Ids.TeaShelfLook,
-            Ids.RobeHamper => Ids.RobeHamperLook,
-            Ids.SoapShelf => Ids.SoapShelfLook,
-            Ids.TeawareShelf => Ids.TeawareShelfLook,
-            Ids.TeaSetCabinet => Ids.TeaSetCabinetLook,
-            Ids.UsedTeaRack => Ids.UsedTeaRackLook,
-            Ids.Cistern => Ids.CisternLook,
-            _ => null,
-        };
+    internal static GameRecord? OwnLook(GameDatabase game, string piece) =>
+        Ids.LookOf(piece) is { } look && game.Find(look) is { Type: FcsRecordType.Building } building ? building : null;
 
-        return look is not null && game.Find(look) is { Type: FcsRecordType.Building } building ? building : null;
-    }
 
     /// <summary>
     /// A piece that works as its stand-in (the massage bed lies a customer down as the game's bed, the counter sells as the game's shop counter)

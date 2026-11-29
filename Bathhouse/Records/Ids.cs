@@ -212,4 +212,46 @@ public static class Ids
     public const string FloorScrubMove = "99-" + FileName;
 
     #endregion
+
+    #region Looks
+
+    /// <summary>
+    /// The record id of the piece's own look (its structure model's building), null for a piece without one.
+    /// </summary>
+    public static string? LookOf(string piece) => piece switch
+    {
+        SmallTub => SmallTubLook,
+        MediumTub => MediumTubLook,
+        LargeTub => LargeTubLook,
+        OilBath => OilBathLook,
+        BloodBath => BloodBathLook,
+        MassageBed => MassageBedLook,
+        MassageStation => MassageStationLook,
+        Boiler => BoilerLook,
+        Counter => CounterLook,
+        Hamper => HamperLook,
+        Lockers => LockersLook,
+        TowelRack => TowelRackLook,
+        TeaTable => TeaTableLook,
+        SoapPress => SoapPressLook,
+        TeaBench => TeaBenchLook,
+        TowelLoom => TowelLoomLook,
+        WashingMachine => WashingMachineLook,
+        TeaDryer => TeaDryerLook,
+        Kiln => KilnLook,
+        ReviewBoard => ReviewBoardLook,
+        Statue => StatueLook,
+        ZenGarden => ZenGardenLook,
+        TeaDisplay => TeaDisplayLook,
+        TeaShelf => TeaShelfLook,
+        RobeHamper => RobeHamperLook,
+        SoapShelf => SoapShelfLook,
+        TeawareShelf => TeawareShelfLook,
+        TeaSetCabinet => TeaSetCabinetLook,
+        UsedTeaRack => UsedTeaRackLook,
+        Cistern => CisternLook,
+        _ => null,
+    };
+
+    #endregion
 }

@@ -5,6 +5,7 @@ using Bathhouse.Staffing;
 using System.Numerics;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Modding;
+using Meitou.Simulation.Construction;
 
 namespace Bathhouse.Tests;
 
@@ -15,16 +16,84 @@ namespace Bathhouse.Tests;
 public sealed class StaffTests
 {
     [Fact]
-    public void A_tub_is_dirty_from_its_soak_until_scrubbed()
+    public void A_tub_has_one_clean_use_per_seat_until_scrubbed()
     {
         var care = new TubCare();
+        var large = LargeTub("tub-1");
+
+        for (int use = 0; use < 3; use++) care.Used("tub-1");
+        Assert.Equal(1, care.Left(large));
+        Assert.False(care.IsDirty(large));
+        Assert.True(care.NeedsScrub("tub-1"));
+
         care.Used("tub-1");
-        Assert.True(care.IsDirty("tub-1"));
-        Assert.False(care.IsDirty("tub-2"));
+        Assert.True(care.IsDirty(large));
 
         care.Scrubbed("tub-1");
-        Assert.Empty(care.Dirty);
+        Assert.Equal(4, care.Left(large));
+        Assert.False(care.NeedsScrub("tub-1"));
+        Assert.Empty(care.Uses);
     }
+
+    [Fact]
+    public void A_party_filling_a_fresh_tub_all_get_a_clean_soak()
+    {
+        var care = new TubCare();
+        var large = LargeTub("tub-1");
+
+        for (int soaking = 0; soaking < large.Seats; soaking++) Assert.False(care.DirtyFor(large, soaking), $"bather {soaking + 1}");
+
+        care.Used("tub-1");
+        Assert.True(care.DirtyFor(large, 3));
+        Assert.False(care.DirtyFor(large, 2));
+    }
+
+    [Fact]
+    public void A_one_seat_tub_is_dirty_after_one_soak()
+    {
+        var care = new TubCare();
+        var small = new Tub(new BuildSite { Id = "tub-s", Record = Ids.SmallTub, Materials = [] }, TubKind.Small);
+
+        Assert.False(care.DirtyFor(small, 0));
+        care.Used("tub-s");
+        Assert.True(care.IsDirty(small));
+    }
+
+    [Fact]
+    public void An_old_sidecars_dirty_tub_comes_back_with_no_clean_use_left()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(1);
+            w.Write("tub-1");
+        }
+
+        stream.Position = 0;
+        var care = new TubCare();
+        care.Restore(ClienteleSave.ReadTubUses(new BinaryReader(stream), version: 8));
+
+        Assert.True(care.IsDirty(LargeTub("tub-1")));
+    }
+
+    [Fact]
+    public void The_tub_bar_shows_clean_uses_over_seats()
+    {
+        var hot = new BuildingHeat(Heat.Hot, 1, 1, 1, 2, 4, 10);
+
+        var fresh = PanelBars.TubBars(hot, 0, 4, left: 4).First();
+        var used = PanelBars.TubBars(hot, 2, 4, left: 1).First();
+        var dirty = PanelBars.TubBars(hot, 0, 4, left: 0).First();
+
+        Assert.Equal(("Clean", 1f, "4/4"), (fresh.Name, fresh.Fraction, fresh.Value));
+        Assert.Equal(("Clean", 0.25f, "1/4"), (used.Name, used.Fraction, used.Value));
+        Assert.Equal(("Dirty", 0f, "0/4"), (dirty.Name, dirty.Fraction, dirty.Value));
+    }
+
+    /// <summary>
+    /// A Large Bath (four seats) at site <paramref name="id"/>.
+    /// </summary>
+    static Tub LargeTub(string id) => new(new BuildSite { Id = id, Record = Ids.LargeTub, Materials = [] }, TubKind.Large);
 
     [Fact]
     public void The_blood_bath_takes_longer_to_clean()

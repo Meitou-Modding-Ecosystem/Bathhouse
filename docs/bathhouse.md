@@ -73,7 +73,9 @@ local X (`yaw` 0, head rest at -X) and keeps only the Bed's -Z node (`KeepUseNod
   ghost's green arrow. Two, because the game takes a machine's position marker from its use nodes only with two or more and otherwise works it
   from its origin (`Building::getPositionMarker`, MeitouClient docs/game/buildings-production.md; Meitou 0.23 follows it, and with one node the
   tea bench's operator stood inside it). The machines' functionalities have `use range` 10, so operators walk up to the nearer node instead of
-  stopping anywhere near the origin. Staff take and put goods, and bathers step in and out of a tub, at the same spot.
+  stopping anywhere near the origin. Staff take and put goods, and bathers step in and out of a tub, at the same spot. `WorkSpotTests` measures
+  each own model in `Structures` (half its depth at its `.json` height) and fails when a worked piece has no measured front or its front falls
+  short of its model's.
 Model textures are kept at 2048 (base colour and metal/roughness as JPEG quality 92, normal map as lossless PNG): the import bakes 2048 DDS
 by default (`textureSize`), so a 4096 source only grows the repo.
 The Tea Set Cabinet model came from a 1.6 million triangle export, cut to 130,000 triangles keeping its UV seams (meshoptimizer's
@@ -119,7 +121,7 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   (`SavedKit.LoadoutOf`, `IAppearanceSource.Create`); the engine has no public re-dress call, so the fighter's armour cover catches up at its
   next refresh. Saved with the soak (sidecar version 5 on).
 - **Panels** (`BathhouseUi`): under its Condition bar each piece that works under conditions or with other pieces shows bars (`PanelBars`,
-  worked out in the check): a tub Clean or Dirty (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
+  worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
   scrubber; a boiler the hours its building's Water lasts the lit boilers (Water x 24 / (lit x Water per day)) and the seats they heat; a tea
   bench and a used tea rack Steam boiler (lit, none, switched off or no power) and Water, which they need (Tea works), the rack also its rinse
   and whether a teaware shelf has room; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and
@@ -237,7 +239,7 @@ following the water's heat needs an engine hook.
   way in, gave up before reaching the counter, found the bathhouse closed or its counter gone, waited too long or never got into its tub. It
   also counts guests who ever soaked (paid or complained). The daily average is over the days the record covers (one to three). Saved in the
   sidecar (version 6), not hashed.
-- **Debug rows**: "Bathhouse: tubs and bathers" lists groups, visits, staff errands and dirty tubs; "Bathhouse: send customers (kind)" sends a
+- **Debug rows**: "Bathhouse: tubs and bathers" lists groups, visits, staff errands and used tubs with their uses; "Bathhouse: send customers (kind)" sends a
   group now.
 
 ## Staff
@@ -254,9 +256,11 @@ saved: a loaded staff member plans again.
 - **Massage attendant** (massage station): stands at the station's work spot, 0.1 h at a time, while someone lies on a bed paired with it and it
   holds a Towel; otherwise it has no work and the next job in the list runs. Only the attendant running the job at that station counts for it
   (an attendant at the next station within reach does not).
-- **Tub scrubber** (a tub): scrubs the tub its job is at once it is dirty and nobody soaks in it, 0.5 h (the blood bath 1.5 h), rounded up to
-  whole loops of the floor scrub clip (Animations), which it plays meanwhile. A tub gets dirty
-  when a soak in it ends (`TubCare`, saved). Check-in seats customers in a clean tub first, else in a dirty tub nobody holds the scrubber job at
+- **Tub scrubber** (a tub): scrubs the tub its job is at once it was used and nobody soaks in it, 0.5 h (the blood bath 1.5 h), rounded up to
+  whole loops of the floor scrub clip (Animations), which it plays meanwhile. A tub has one clean use per seat; each soak in it that ends uses
+  one, a scrub gives them all back, and with none left it is dirty (`TubCare`, uses saved). A bather getting in finds it dirty when the clean
+  uses left are no more than the bathers already in it (each of them will use one), so a party filling a fresh tub all get a clean soak.
+  Check-in seats customers in the first tub clean for them, else in a dirty tub nobody holds the scrubber job at
   (the visit is worse); a dirty tub with a scrubber is left to empty and be scrubbed (customers wait at the counter, which then reads
   "needs: a tub scrubbed"). The tub's Scrubber bar says what the scrubber is doing: scrubbing, next (scrubbing another tub), waits (bathers
   in it) or busy (another task). Like any job, it runs only
@@ -336,7 +340,7 @@ machine and the tea bench show no recipe.
 `BathhouseSettings`, on the Settings screen's Mods page: seats per boiler (4), Water per boiler a day (2), soak length by tub (small 2 h,
 medium 3, large 4, oil and blood 3), Soothed buff (3 days), soaks clear debuffs (on), towels kept (80%), hours between customers (6), most bathers per group (3),
 relation lost per complaint (1), most relation lost a day (5), fight chance (5%). Prices and the open switch are on the counter, saved with the
-game (sidecar version 8, which adds the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
+game (sidecar version 9, which saves each used tub's uses (older sidecars' dirty tubs come back with none left); 8 added the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
 
 ## Tests
 
@@ -345,6 +349,6 @@ research, the goals' lists, the customer kinds' squads and factions and that eac
 `BathingTests` checks the heat rule, the bath and floor scrub clips' timing, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
 `GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit.
 `CustomerTests` checks price acceptance, the group size cap, the price steps, quality and pay, the complaints' cap, demand and the barks.
-`StaffTests` checks dirty tubs, the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
+`WorkSpotTests` checks every worked piece's front against its model. `StaffTests` checks tub clean uses (a party filling a fresh tub, the scrub, old saves), the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
 checks who is a resident, the evening, who is invited and the purse payment. `BathingTests`
 also reads a version 2 sidecar.

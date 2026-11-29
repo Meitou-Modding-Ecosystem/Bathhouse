@@ -73,9 +73,9 @@ public sealed record ReviewsNow(GuestSummary Summary, GuestRecord[] Records);
 
 /// <summary>
 /// What the panel of a tub, boiler, tea bench or used tea rack (<paramref name="Tea"/>) shows: its building's heat, and for a tub the seats taken
-/// and whether it is dirty.
+/// and its clean uses left (<see cref="Staffing.TubCare.Left"/>).
 /// </summary>
-public readonly record struct PieceView(BuildingHeat Heat, int Taken, int Seats, bool Dirty = false, bool Tea = false);
+public readonly record struct PieceView(BuildingHeat Heat, int Taken, int Seats, int Left = 0, bool Tea = false);
 
 /// <summary>
 /// The bathhouse in one world (docs/bathhouse.md "Heated tubs", "Customers", "Staff"): heating checked, bathers sent, soaks, customers and staff
@@ -439,7 +439,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         foreach (var tub in tubs)
         {
             int taken = _soaks.All.Count(s => s.Tub == tub.Site.Id);
-            pieces[tub.Site.Id] = new PieceView(_heating.Of(tub.Building), taken, tub.Seats, _care.IsDirty(tub.Site.Id));
+            pieces[tub.Site.Id] = new PieceView(_heating.Of(tub.Building), taken, tub.Seats, _care.Left(tub));
         }
 
         foreach (var site in world.Buildings.All.Where(s => s.Record == Records.Ids.Boiler))
@@ -504,7 +504,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         }
 
         _clientele.Describe(world, text);
-        text.AppendLine($"Staff: {_staff.Busy} on an errand; dirty tubs: {(_care.Dirty.Count == 0 ? "none" : string.Join(", ", _care.Dirty))}");
+        text.AppendLine($"Staff: {_staff.Busy} on an errand; used tubs: {(_care.Uses.Count == 0 ? "none" : string.Join(", ", _care.Uses.Select(u => $"{u.Key} x{u.Value}")))}");
         return text.ToString();
     }
 
@@ -534,7 +534,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// <summary>
     /// The sidecar layout's version.
     /// </summary>
-    public const int SaveVersion = 8;
+    public const int SaveVersion = 9;
 
     public void Write(Stream stream)
     {
