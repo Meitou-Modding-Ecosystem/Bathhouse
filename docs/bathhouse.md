@@ -368,7 +368,8 @@ its race packs in the mod list, or their characters scrub, bathe and sit at tea 
   sitters `Clientele` publishes each step), cross-legged facing the table. Meshy's Sit_Cross_Legged_on_Floor retargeted onto both skeletons
   with the Motion Lab (Meitou-Modding-Ecosystem/PZAKenshiMotionLab, `rig --reference`, then `motionlab.kenshi_export`), played in place.
 - `bathhouse_bath_enter` (`97-`, 1.3 s) and `bathhouse_bath_wash` (`98-`, 6.37 s loop): a bather in the water (`Soaks.SeatedSince`, published
-  at each sit-down and serial step) plays the kneel once from the tick it sat down, then the wash on a loop until it gets out
+  at each sit-down and serial step) holds the kneel's first pose for its own share of 0.8 s (`AnimationRecords.BathDelay`, from its character
+  id, so bathers who sit down together kneel and wash out of step), then plays the kneel once, then the wash on a loop until it gets out
   (`BathhouseMod.BathMove`, `AnimationRecords.BathFrame`); sitting down again kneels again. From the Kat-Lon rig's 10 s `Bathing_Loop`
   (Bip001 bones renamed to Mixamo roles, retargeted like the tea sit): the kneel is 0 to 1.3 s, the wash 1.3 to 7.67 s, the pair whose
   poses match best after the kneel; its last 0.5 s blends into the frames before 1.3 s, so its last key is its first pose and the kneel's
