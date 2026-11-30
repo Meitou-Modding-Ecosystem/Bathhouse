@@ -48,6 +48,7 @@ public static class WorkSpots
         [Ids.Lockers] = 3.8f,
         [Ids.Hamper] = 3.9f,
         [Ids.RobeHamper] = 5.4f,
+        [Ids.RobeRack] = 3.9f,
         [Ids.TowelRack] = 2.7f,
         [Ids.SoapShelf] = 2.6f,
         [Ids.TeaTable] = 8.7f,
