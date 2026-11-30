@@ -240,7 +240,7 @@ following the water's heat needs an engine hook.
   `limit inventory`, so haulers (who fill the nearest store that `Accepts` an item) never put other goods in them. The game makes a store limited to
   one item one cell of that item's footprint (engine `MachineData.StorageGrid`), and a limited store's stack starts from 1 times its `stackable
   bonus mult` (engine `Inventory.LimitOf`), so the mult is the capacity (`FurnitureRecords.Capacity`: hamper, towel rack and tea shelf 50, soap
-  shelf 100, robe hamper, robe rack and the teaware, tea set and used tea stores 20), as the game's own (Storage: Hemp 250, Water Tank 100).
+  shelf 100, robe hamper and the teaware and tea set stores 20; the robe rack has its own grid, Records), as the game's own (Storage: Hemp 250, Water Tank 100).
 - **Private beds** (`PrivateBeds`): only customers and the player's orders use a massage bed. Every game bed search (sleeping, "Sleep when
   injured", rescuing or putting someone in the nearest bed, NPC sleep, rented beds) passes over a bed `FixtureRegistry.Reachable` refuses for
   the searcher's faction, so each massage bed is marked unreachable for every faction (`MarkUnreachable`, until the end of the next 24-hour
