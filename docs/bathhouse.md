@@ -277,6 +277,15 @@ saved: a loaded staff member plans again.
   units that holds some (a machine whose output is Water; never a storage, so it does not undo the haulers filling tanks from the cistern) and
   pours it in.
 
+## Work bars
+
+`Bathing/WorkBars`, set after each slow check (engine `ModTaskBar`, the floating bar the game draws over a character picking a lock). Only the
+player's people get one, as with the game's own bars: a bather in the water ("Bathing", hours soaked over the tub's soak length), a Massage
+attendant at work ("Massaging", the customer's massage so far over its hour) and a Tub scrubber at a tub ("Scrubbing", the blood bath
+"Mopping": time worked over the scrub's hours). The short handling stops and the clerk's shift show none. A bar the check no longer lists is
+taken off unless another mod has set its own since. The machines (looms, press, dryer, kiln, tea bench, washing machine) get the engine's own
+machine work bar where the game has it (Meitou's Interface setting `Machine work bars`).
+
 ## Fiefdom
 
 Compatibility with [Fiefdom](https://github.com/teppuM/meitou-fiefdom) (0.3.1), which needs no reference to it: its residents are

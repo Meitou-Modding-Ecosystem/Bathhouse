@@ -92,7 +92,8 @@ public sealed class Plans(Soaks soaks, TubCare care)
 
         string id = tub.Site.Id;
         double hours = AnimationRecords.WholeScrubs(TubCare.HoursFor(tub.Kind));
-        return [new Leg(Tubs.ApproachOf(tub), hours, (_, _) => Scrubbed(id), Tubs.ScrubAt(tub))];
+        string bar = tub.Kind == TubKind.Blood ? WorkBars.Mopping : WorkBars.Scrubbing;
+        return [new Leg(Tubs.ApproachOf(tub), hours, (_, _) => Scrubbed(id), Tubs.ScrubAt(tub), bar)];
     }
 
     /// <summary>

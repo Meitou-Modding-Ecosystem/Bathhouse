@@ -112,6 +112,11 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     readonly Clientele _clientele;
 
     /// <summary>
+    /// The work bars over the player's people at bathhouse work.
+    /// </summary>
+    readonly WorkBars _workBars = new();
+
+    /// <summary>
     /// The dirty tubs.
     /// </summary>
     readonly TubCare _care = new();
@@ -244,6 +249,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _privateBeds.Step(world);
         PrivateBeds.Evict(world, _clientele.Visiting);
         _bedHealing.Step(world);
+        _workBars.Show(world, _soaks.Bars(world, tub => Length(tub.Kind, settings)).Concat(_clientele.MassageBars()).Concat(_staff.Bars(world)));
         Publish(world, tubs, settings);
     }
 
