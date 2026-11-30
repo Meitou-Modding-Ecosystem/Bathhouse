@@ -103,9 +103,14 @@ public static class Tubs
     public static Vector3 SeatAt(Tub tub, int seat) => tub.Site.Position + Vector3.Transform(SeatOffset(tub.Kind, seat), tub.Site.Rotation);
 
     /// <summary>
-    /// The point in front of a tub a bather walks to and steps out at, and where its scrubber works (<see cref="WorkSpots"/>).
+    /// The point in front of a tub a bather or its scrubber walks to and steps out at (<see cref="WorkSpots"/>).
     /// </summary>
     public static Vector3 ApproachOf(Tub tub) => WorkSpots.Front(tub.Site);
+
+    /// <summary>
+    /// Where a tub's scrubber works: inside the tub, at its centre.
+    /// </summary>
+    public static Vector3 ScrubAt(Tub tub) => tub.Site.Position;
 
     /// <summary>
     /// A seat's offset from the tub's origin in the tub's own frame (ground units): the centre for one seat, side by side for two, the corners of a

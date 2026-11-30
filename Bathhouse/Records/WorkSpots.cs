@@ -44,23 +44,25 @@ public static class WorkSpots
         [Ids.OilBath] = 9.2f,
         [Ids.BloodBath] = 6.2f,
         [Ids.MassageStation] = 3.3f,
-        [Ids.Counter] = 5.0f,
-        [Ids.Lockers] = 3.7f,
+        [Ids.Counter] = 5.2f,
+        [Ids.Lockers] = 3.8f,
         [Ids.Hamper] = 3.9f,
-        [Ids.RobeHamper] = 5.3f,
-        [Ids.TowelRack] = 2.6f,
+        [Ids.RobeHamper] = 5.4f,
+        [Ids.RobeRack] = 3.9f,
+        [Ids.TowelRack] = 2.7f,
         [Ids.SoapShelf] = 2.6f,
         [Ids.TeaTable] = 8.7f,
         [Ids.TeaShelf] = 3.0f,
         [Ids.TeawareShelf] = 2.4f,
-        [Ids.TeaSetCabinet] = 3.1f,
-        [Ids.UsedTeaRack] = 2.6f,
+        [Ids.TeaSetCabinet] = 3.2f,
+        [Ids.UsedTeaRack] = 2.7f,
         [Ids.TowelLoom] = 11.2f,
-        [Ids.SoapPress] = 5.3f,
-        [Ids.TeaDryer] = 5.5f,
-        [Ids.Kiln] = 10.6f,
-        [Ids.WashingMachine] = 4.5f,
-        [Ids.TeaBench] = 4.4f,
+        [Ids.SoapPress] = 5.4f,
+        [Ids.TeaDryer] = 5.6f,
+        [Ids.Kiln] = 10.7f,
+        [Ids.WashingMachine] = 4.6f,
+        [Ids.TeaBench] = 4.5f,
+        [Ids.Cistern] = 5.0f,
     };
 
     /// <summary>
@@ -68,6 +70,11 @@ public static class WorkSpots
     /// local +Z), so the node's marker (its local -X) points back at the piece. The build ghost draws it as the green arrow.
     /// </summary>
     public const float NodeYaw = -MathF.PI / 2;
+
+    /// <summary>
+    /// The pieces with a measured front.
+    /// </summary>
+    public static IEnumerable<string> Pieces => Faces.Keys;
 
     /// <summary>
     /// Whether a piece has a measured front, so a work spot and a use node of its own.

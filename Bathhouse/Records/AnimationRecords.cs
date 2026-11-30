@@ -1,6 +1,7 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
+using Meitou.Simulation;
 
 namespace Bathhouse.Records;
 
@@ -15,6 +16,52 @@ public static class AnimationRecords
     /// The clip a customer sits at a tea table in (cross-legged on the floor; a 2.5 s loop).
     /// </summary>
     public const string TeaSitClip = "bathhouse_tea_sit";
+
+    /// <summary>
+    /// The clip a bather kneels into the water with (1.3 s, played once), and the washing clip it loops after it (6.37 s, its last key the first
+    /// pose, so it repeats without a seam).
+    /// </summary>
+    public const string BathEnterClip = "bathhouse_bath_enter", BathWashClip = "bathhouse_bath_wash";
+
+    /// <summary>
+    /// The lengths in seconds of <see cref="BathEnterClip"/> and <see cref="BathWashClip"/>.
+    /// </summary>
+    public const float BathEnterSeconds = 1.3f, BathWashSeconds = 6.3667f;
+
+    /// <summary>
+    /// The clip a tub scrubber kneels and scrubs the floor in while it cleans a tub (a loop: its last 0.5 s eases into its first pose).
+    /// </summary>
+    public const string FloorScrubClip = "bathhouse_floor_scrub";
+
+    /// <summary>
+    /// The length in seconds of <see cref="FloorScrubClip"/>.
+    /// </summary>
+    public const float FloorScrubSeconds = 4.9667f;
+
+    /// <summary>
+    /// How far through <see cref="FloorScrubClip"/> (0 to 1) a scrubber is <paramref name="seconds"/> after it started scrubbing.
+    /// </summary>
+    public static float ScrubFrame(float seconds) => Math.Max(0, seconds) % FloorScrubSeconds / FloorScrubSeconds;
+
+    /// <summary>
+    /// <paramref name="hours"/> of scrubbing rounded up to whole <see cref="FloorScrubClip"/> loops, at least one: a scrub never ends mid-stroke.
+    /// </summary>
+    public static double WholeScrubs(double hours)
+    {
+        double loop = FloorScrubSeconds / World.SecondsPerGameHour;
+        return Math.Max(1, Math.Ceiling(hours / loop - 1e-9)) * loop;
+    }
+
+    /// <summary>
+    /// Which bath clip plays <paramref name="seconds"/> after the bather sat down, and how far through it (0 to 1): the kneel once, then the wash
+    /// looping until the soak ends.
+    /// </summary>
+    public static (bool Enter, float Progress) BathFrame(float seconds)
+    {
+        if (seconds < BathEnterSeconds) return (true, Math.Max(0, seconds) / BathEnterSeconds);
+
+        return (false, (seconds - BathEnterSeconds) % BathWashSeconds / BathWashSeconds);
+    }
 
     /// <summary>
     /// The clip files for male and female bodies (male_skeleton and female_skeleton bones); the game links them by bare name.
@@ -34,14 +81,20 @@ public static class AnimationRecords
     const string QueenMesh = "hive_queen.mesh";
 
     /// <summary>
-    /// The tea sit's technique and the animation file.
+    /// The folder fitted bodies sit in, in any mod: races fitted onto the game's human skeletons (Kenshi Races' convention, read from the data
+    /// only: Bathhouse does not depend on Kenshi Races).
+    /// </summary>
+    const string FittedBodies = "/items/races/";
+
+    /// <summary>
+    /// The clips' techniques and the animation file.
     /// </summary>
     public static IEnumerable<FcsRecord> Build()
     {
-        var sit = RecordKit.New(Ids.TeaSitMove, FcsRecordType.CombatTechnique, "Bathhouse tea sit");
-        sit.Strings["anim name"] = TeaSitClip;
-        sit.Bools["disabled"] = true;
-        yield return sit;
+        yield return Technique(Ids.TeaSitMove, "Bathhouse tea sit", TeaSitClip);
+        yield return Technique(Ids.BathEnterMove, "Bathhouse bath enter", BathEnterClip);
+        yield return Technique(Ids.BathWashMove, "Bathhouse bath wash", BathWashClip);
+        yield return Technique(Ids.FloorScrubMove, "Bathhouse floor scrub", FloorScrubClip);
 
         var file = RecordKit.New(Ids.Animations, FcsRecordType.AnimationFile, "Bathhouse animations");
         file.Filenames["male animation"] = MaleFile;
@@ -50,20 +103,35 @@ public static class AnimationRecords
     }
 
     /// <summary>
-    /// Adds the animation file to the <c>animation files</c> of every humanoid race (<see cref="Humanoid"/>).
+    /// A disabled technique that plays one clip.
     /// </summary>
-    public static void LinkRaces(ModDataContext context)
+    static FcsRecord Technique(string id, string name, string clip)
     {
-        foreach (var race in context.Data.OfType(FcsRecordType.Race).Where(Humanoid))
-            context.Edit(race.StringId).References["animation files"] = [new FcsReference(Ids.Animations, 0, 0, 0)];
+        var technique = RecordKit.New(id, FcsRecordType.CombatTechnique, name);
+        technique.Strings["anim name"] = clip;
+        technique.Bools["disabled"] = true;
+        return technique;
     }
 
     /// <summary>
-    /// Whether a race's body is one of the game's human meshes, so the clips' bones fit it.
+    /// Adds the animation file to the <c>animation files</c> of every race on the human skeletons loaded before Bathhouse
+    /// (<see cref="OnHumanSkeleton"/>); returns how many. A race a mod below Bathhouse in the mod list adds does not get it.
     /// </summary>
-    static bool Humanoid(GameRecord race)
+    public static int LinkRaces(ModDataContext context)
     {
-        string mesh = race.GetPath("male mesh").Replace('\\', '/').TrimStart('.', '/').ToLowerInvariant();
-        return mesh.StartsWith(HumanoidMeshes, StringComparison.Ordinal) && !mesh.EndsWith(QueenMesh, StringComparison.Ordinal);
+        var races = context.Data.OfType(FcsRecordType.Race).Where(r => OnHumanSkeleton(r.GetPath("male mesh"))).ToList();
+        foreach (var race in races) context.Edit(race.StringId).References["animation files"] = [new FcsReference(Ids.Animations, 0, 0, 0)];
+        return races.Count;
+    }
+
+    /// <summary>
+    /// Whether a race whose <c>male mesh</c> is <paramref name="maleMesh"/> is on the game's human skeletons, so the clips' bones fit it: one of the
+    /// game's human meshes (not the Hive Queen's), or a fitted body in some mod's <see cref="FittedBodies"/>.
+    /// </summary>
+    public static bool OnHumanSkeleton(string maleMesh)
+    {
+        string mesh = maleMesh.Replace('\\', '/').TrimStart('.', '/').ToLowerInvariant();
+        bool human = mesh.StartsWith(HumanoidMeshes, StringComparison.Ordinal) && !mesh.EndsWith(QueenMesh, StringComparison.Ordinal);
+        return human || mesh.Contains(FittedBodies, StringComparison.Ordinal);
     }
 }

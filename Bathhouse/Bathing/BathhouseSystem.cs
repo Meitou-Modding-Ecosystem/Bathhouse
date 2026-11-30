@@ -5,6 +5,7 @@ using Bathhouse.Staffing;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Crime;
 using Meitou.Simulation.Population;
 
 namespace Bathhouse.Bathing;
@@ -73,16 +74,16 @@ public sealed record ReviewsNow(GuestSummary Summary, GuestRecord[] Records);
 
 /// <summary>
 /// What the panel of a tub, boiler, tea bench or used tea rack (<paramref name="Tea"/>) shows: its building's heat, and for a tub the seats taken
-/// and whether it is dirty.
+/// and its clean uses left (<see cref="Staffing.TubCare.Left"/>).
 /// </summary>
-public readonly record struct PieceView(BuildingHeat Heat, int Taken, int Seats, bool Dirty = false, bool Tea = false);
+public readonly record struct PieceView(BuildingHeat Heat, int Taken, int Seats, int Left = 0, bool Tea = false);
 
 /// <summary>
 /// The bathhouse in one world (docs/bathhouse.md "Heated tubs", "Customers", "Staff"): heating checked, bathers sent, soaks, customers and staff
 /// errands stepped once a game second in its serial step; the soaks, the water owed, the kept debuffs, the customers and the dirty tubs saved in
 /// the mod's sidecar and hashed.
 /// </summary>
-public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, IChooserOwner
+public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, IChooserOwner, IGoodsTakenObserver
 {
     #region Ticking
 
@@ -112,6 +113,11 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     readonly Clientele _clientele;
 
     /// <summary>
+    /// The work bars over the player's people at bathhouse work.
+    /// </summary>
+    readonly WorkBars _workBars = new();
+
+    /// <summary>
     /// The dirty tubs.
     /// </summary>
     readonly TubCare _care = new();
@@ -135,6 +141,11 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// The bars under each piece's Condition bar.
     /// </summary>
     readonly PanelBars _panelBars;
+
+    /// <summary>
+    /// Bathers' clothes taken out of the lockers, waiting for the onlookers' roll.
+    /// </summary>
+    readonly LockerTheft _theft = new();
 
     /// <summary>
     /// The customer kinds the debug row asked to send since the last check.
@@ -224,9 +235,13 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _keptView = new SortedSet<string>(_kept, StringComparer.Ordinal);
     }
 
+    public void GoodsTaken(World world, in GoodsTaken take) => _theft.Heard(world, take);
+
     public void SlowWorld(World world)
     {
         if (world.Tick % CheckEveryTicks != 0) return;
+
+        _theft.Step(world);
 
         var settings = BathhouseSettings.Current;
         double hours = double.IsNaN(_lastHours) ? 0 : Math.Max(0, world.GameHours - _lastHours);
@@ -242,7 +257,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         StaffRoles.TakeClickedJobs(world);
         _staff.Step(world);
         _privateBeds.Step(world);
+        PrivateBeds.Evict(world, _clientele.Visiting);
         _bedHealing.Step(world);
+        _workBars.Show(world, _soaks.Bars(world, tub => Length(tub.Kind, settings)).Concat(_clientele.MassageBars()).Concat(_staff.Bars(world)));
         Publish(world, tubs, settings);
     }
 
@@ -302,6 +319,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         string? building = world.Buildings.Find(soak.Tub)?.Parent;
         Towels.Dry(world, slot, building, _purpose, settings.DirtyChance);
         if (!soak.Player) _clientele.Bathed(world, slot, soak, end);
+        else _clientele.ChargeResident(world, slot, soak);
     }
 
     /// <summary>
@@ -399,6 +417,16 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     public bool SitsAtTea(CharacterId id) => _clientele.SitsAtTea(id);
 
     /// <summary>
+    /// The tick a bather sat down in the water (<see cref="Soaks.SeatedSince"/>); null when it is not in the water.
+    /// </summary>
+    public long? BathingSince(CharacterId id) => _soaks.SeatedSince(id);
+
+    /// <summary>
+    /// The tick a tub scrubber started scrubbing (<see cref="Staff.ScrubbingSince"/>); null when it is not scrubbing.
+    /// </summary>
+    public long? ScrubbingSince(CharacterId id) => _staff.ScrubbingSince(id);
+
+    /// <summary>
     /// The latest guest list (written in the tick, read on the host's thread).
     /// </summary>
     volatile GuestsNow _guests = new([], []);
@@ -428,7 +456,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         foreach (var tub in tubs)
         {
             int taken = _soaks.All.Count(s => s.Tub == tub.Site.Id);
-            pieces[tub.Site.Id] = new PieceView(_heating.Of(tub.Building), taken, tub.Seats, _care.IsDirty(tub.Site.Id));
+            pieces[tub.Site.Id] = new PieceView(_heating.Of(tub.Building), taken, tub.Seats, _care.Left(tub));
         }
 
         foreach (var site in world.Buildings.All.Where(s => s.Record == Records.Ids.Boiler))
@@ -493,7 +521,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         }
 
         _clientele.Describe(world, text);
-        text.AppendLine($"Staff: {_staff.Busy} on an errand; dirty tubs: {(_care.Dirty.Count == 0 ? "none" : string.Join(", ", _care.Dirty))}");
+        text.AppendLine($"Staff: {_staff.Busy} on an errand; used tubs: {(_care.Uses.Count == 0 ? "none" : string.Join(", ", _care.Uses.Select(u => $"{u.Key} x{u.Value}")))}");
         return text.ToString();
     }
 
@@ -523,7 +551,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// <summary>
     /// The sidecar layout's version.
     /// </summary>
-    public const int SaveVersion = 8;
+    public const int SaveVersion = 11;
 
     public void Write(Stream stream)
     {
@@ -642,6 +670,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             hasher.Add(soak.Seated);
         }
 
+        hasher.Add(_theft.Waiting);
         ClienteleSave.Hash(ref hasher, _clientele, _care);
     }
 
