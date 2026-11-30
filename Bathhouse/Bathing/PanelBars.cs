@@ -191,20 +191,18 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     #region Tea
 
     /// <summary>
-    /// A used tea rack's own bars: its rinse under way with the used sets waiting, and whether a teaware shelf in the building has room.
+    /// A used tea rack's own bars: its rinse under way with the used sets waiting, and the rinsed Teaware in its output over its room.
     /// </summary>
     IEnumerable<Bar> RackBars(World world, BuildSite rack)
     {
-        int used = Goods.Count(Goods.StoreOf(world, rack), Ids.UsedTeaSet);
+        var (used, rinsed, holds) = TeaWorks.Contents(world, rack);
         const string rinseTip = "Rinses one Used Tea Set an hour into Teaware while the building has hot water. Used sets waiting at the right.";
         yield return new Bar("Rinsing", (float)tea.Rinsed(rack.Id), Count(used), rinseTip);
 
-        bool any = Goods.PiecesIn(world, rack.Parent, Ids.TeawareShelf).Any();
-        bool room = TeaWorks.Shelf(world, rack.Parent) is not null;
-        string shelf = room ? "Teaware shelf: room"
-            : any ? "Teaware shelf: full"
-            : "Teaware shelf: none";
-        yield return new Bar(shelf, room ? 1 : 0, "", "Rinsed Teaware goes onto a teaware shelf in the same building with room; without one it waits.");
+        const string outTip = "Rinsed Teaware waits here until a hauler on the rack's Auto-Haul job carries it to a teaware shelf. Rinsing stops when"
+            + " it is full.";
+        float share = holds > 0 ? (float)rinsed / holds : 0;
+        yield return new Bar(rinsed >= holds && holds > 0 ? "Teaware: full" : "Teaware", share, Count(rinsed), outTip);
     }
 
     /// <summary>

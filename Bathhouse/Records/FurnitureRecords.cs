@@ -107,7 +107,6 @@ static class FurnitureRecords
         [Ids.TeaShelf] = [Ids.GreenfruitTea],
         [Ids.TeawareShelf] = [Ids.Teaware],
         [Ids.TeaSetCabinet] = [Ids.TeaSet],
-        [Ids.UsedTeaRack] = [Ids.UsedTeaSet],
     };
 
     /// <summary>
@@ -127,7 +126,6 @@ static class FurnitureRecords
         [Ids.TeaShelf] = 50,
         [Ids.TeawareShelf] = 20,
         [Ids.TeaSetCabinet] = 20,
-        [Ids.UsedTeaRack] = 20,
     };
 
     /// <summary>
@@ -239,13 +237,10 @@ static class FurnitureRecords
         new(Ids.SoapShelf, "Soap Shelf", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only soap, up to 100 bars. Haulers bring it from the soap press; check-ins and the Laundry runner take soap from it."),
         new(Ids.TeawareShelf, "Teaware Shelf", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only clean teaware, up to 20. Haulers bring it from the pottery kiln, used tea racks put rinsed teaware here, and the tea"
+            "Holds only clean teaware, up to 20. Haulers bring it from the pottery kiln and the used tea racks, and the tea"
             + " bench's worker takes it from here."),
         new(Ids.TeaSetCabinet, "Tea Set Cabinet", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only tea sets, up to 20. Haulers bring them from the tea bench; the Tea server takes them to the tea tables."),
-        new(Ids.UsedTeaRack, "Used Tea Rack", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only used tea sets, up to 20. The Tea server clears the tea tables into it. In a building with a lit steam boiler and Water"
-            + " it rinses one set an hour into teaware on a teaware shelf with room."),
         new(Ids.MonkeyWallArt, "Monkey Wall Art", "43324-changes_otto.mod", "banner_empire", Use.None,
             "Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall."),
         new(Ids.OkranDiorama, "Okran Diorama", "42325-changes_otto.mod", "Emperor Statue", Use.None,

@@ -66,7 +66,8 @@ public static class Ids
     /// The machines' functionalities (<c>BUILDING_FUNCTIONALITY</c>), in the order of <see cref="TowelLoom"/> and the machines after it.
     /// </summary>
     public const string TowelLoomWork = "20-" + FileName, SoapPressWork = "21-" + FileName, WasherWork = "22-" + FileName,
-        TeaDryerWork = "23-" + FileName, KilnWork = "24-" + FileName, TeaBenchWork = "25-" + FileName, CisternWork = "26-" + FileName;
+        TeaDryerWork = "23-" + FileName, KilnWork = "24-" + FileName, TeaBenchWork = "25-" + FileName, CisternWork = "26-" + FileName,
+        UsedTeaRackWork = "27-" + FileName;
 
     /// <summary>
     /// The production machines and the tea bench (<c>BUILDING</c>).
