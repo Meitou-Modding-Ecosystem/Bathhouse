@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Bathhouse.Bathing;
 using Meitou.Data.Gameplay.Ai;
@@ -9,9 +10,12 @@ using Meitou.Simulation.Production;
 namespace Bathhouse.Staffing;
 
 /// <summary>
-/// One stop of an errand: where to go, how long to work there and what is done at the end (false: the errand is called off).
+/// One stop of an errand: where to go, how long to work there, what is done at the end (false: the errand is called off) and the caption of the
+/// work bar shown while working there (null: none, as for the short handling stops). With <see cref="WorkAt"/>, the worker steps from
+/// <see cref="Point"/> to that spot for the work and back out to <see cref="Point"/> after it, as a bather steps into a tub (a tub scrubber works
+/// inside the tub).
 /// </summary>
-public sealed record Leg(Vector3 Point, double Hours, Func<World, int, bool> Done);
+public sealed record Leg(Vector3 Point, double Hours, Func<World, int, bool> Done, Vector3? WorkAt = null, string? Bar = null);
 
 /// <summary>
 /// A staff member's errand: the job it serves (its index in the job list and its role), its stops left, and when the work at the current stop ends
@@ -38,6 +42,11 @@ public sealed class Errand(StaffRole role, int job, Queue<Leg> legs)
     /// The game hour the work at the current stop ends; NaN while walking.
     /// </summary>
     public double WorkUntil { get; set; } = double.NaN;
+
+    /// <summary>
+    /// The tick the work at the current stop started; meaningless while walking.
+    /// </summary>
+    public long WorkSince { get; set; }
 }
 
 /// <summary>
@@ -57,9 +66,20 @@ public sealed class Staff(Plans plans) : IJobSource
     readonly Dictionary<CharacterId, Errand> _errands = [];
 
     /// <summary>
+    /// The tub scrubbers at work and the tick each started, published after each serial step for <see cref="ScrubbingSince"/> (read from the
+    /// animation's parallel step).
+    /// </summary>
+    volatile FrozenDictionary<CharacterId, long> _scrubbers = FrozenDictionary<CharacterId, long>.Empty;
+
+    /// <summary>
     /// The errands under way, for the debug row.
     /// </summary>
     public int Busy => _errands.Count;
+
+    /// <summary>
+    /// The tick a tub scrubber started scrubbing, as of the last serial step; null when it is not scrubbing. Its floor scrub clip runs from then.
+    /// </summary>
+    public long? ScrubbingSince(CharacterId id) => _scrubbers.TryGetValue(id, out long tick) ? tick : null;
 
     #region Chooser
 
@@ -102,6 +122,7 @@ public sealed class Staff(Plans plans) : IJobSource
         if (!_errands.TryGetValue(who, out var errand) || errand.Job != k) return;
 
         _errands.Remove(who);
+        StepOut(world, slot, errand);
         TaskStart.Stand(world.Characters, slot);
     }
 
@@ -117,15 +138,64 @@ public sealed class Staff(Plans plans) : IJobSource
     {
         foreach (var (who, errand) in _errands.ToList())
         {
-            if (!world.Characters.TryResolveNext(who, out int slot) || !OnRow(world, slot, StaffRoles.TypeOf(errand.Role)))
-            {
-                _errands.Remove(who);
-                continue;
-            }
+            if (!world.Characters.TryResolveNext(who, out int slot)) _errands.Remove(who);
+            else if (!OnRow(world, slot, StaffRoles.TypeOf(errand.Role))) Drop(world, slot, who, errand);
+            else StepOne(world, slot, who, errand);
+        }
 
-            StepOne(world, slot, who, errand);
+        PublishScrubbers();
+    }
+
+    /// <summary>
+    /// The work bars of the player's staff working a stop that has one (<see cref="Leg.Bar"/>, <see cref="WorkBars"/>): filled with the time
+    /// worked there over the stop's hours.
+    /// </summary>
+    public IEnumerable<(CharacterId Who, TaskBar Bar)> Bars(World world)
+    {
+        foreach (var (who, errand) in _errands)
+        {
+            if (double.IsNaN(errand.WorkUntil) || errand.Legs.Peek() is not { Bar: { } caption, Hours: > 0 } leg) continue;
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true }) continue;
+
+            double done = 1 - (errand.WorkUntil - world.GameHours) / leg.Hours;
+            yield return (who, WorkBars.Bar(caption, done));
         }
     }
+
+    /// <summary>
+    /// Drops an errand whose character left its row (an order, a fight); one working inside a piece steps back out first.
+    /// </summary>
+    void Drop(World world, int slot, CharacterId who, Errand errand)
+    {
+        _errands.Remove(who);
+        StepOut(world, slot, errand);
+    }
+
+    /// <summary>
+    /// Steps a worker working at its stop's <see cref="Leg.WorkAt"/> back out to the stop's point; nothing for one walking or working at the point.
+    /// </summary>
+    static void StepOut(World world, int slot, Errand errand)
+    {
+        if (double.IsNaN(errand.WorkUntil) || errand.Legs.Peek().WorkAt is null) return;
+
+        Soaks.Place(world, slot, errand.Legs.Peek().Point);
+    }
+
+    /// <summary>
+    /// Steps an arrived worker from the stop's point to its <see cref="Leg.WorkAt"/>; nothing for a stop worked at its point.
+    /// </summary>
+    static void StepIn(World world, int slot, Leg leg)
+    {
+        if (leg.WorkAt is { } inside) Soaks.Place(world, slot, inside);
+    }
+
+    /// <summary>
+    /// Publishes the tub scrubbers at work for <see cref="ScrubbingSince"/>.
+    /// </summary>
+    void PublishScrubbers() =>
+        _scrubbers = _errands
+            .Where(e => e.Value.Role == StaffRole.Scrubber && !double.IsNaN(e.Value.WorkUntil))
+            .ToFrozenDictionary(e => e.Key, e => e.Value.WorkSince);
 
     /// <summary>
     /// One errand: start the work on arrival, end it when its time is up.
@@ -138,11 +208,14 @@ public sealed class Staff(Plans plans) : IJobSource
             if (!Arrived(world, slot, leg.Point)) return;
 
             errand.WorkUntil = world.GameHours + leg.Hours;
+            errand.WorkSince = world.Tick;
+            StepIn(world, slot, leg);
             Work(world, slot, errand);
         }
 
         if (world.GameHours < errand.WorkUntil) return;
 
+        StepOut(world, slot, errand);
         errand.Legs.Dequeue();
         errand.WorkUntil = double.NaN;
         if (!leg.Done(world, slot) || errand.Legs.Count == 0) Finish(world, slot, who);

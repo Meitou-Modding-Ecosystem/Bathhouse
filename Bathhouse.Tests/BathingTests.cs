@@ -1,7 +1,10 @@
 using Bathhouse.Customers;
 using Bathhouse.Bathing;
 using Bathhouse.Records;
+using Bathhouse.Staffing;
+using System.Text;
 using Meitou.Data;
+using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -164,5 +167,88 @@ public sealed class BathingTests
 
         StatusEffects.Add(effect);
         return effect;
+    }
+
+    /// <summary>
+    /// The mod's clips go to every race on the game's human skeletons: the game's human bodies (not the Hive Queen's) and bodies fitted onto them
+    /// in any mod's items/races, never an animal's. Catches a Kenshi Races character (Matthew's Feck, 2026-11-29) scrubbing or bathing without
+    /// its clip.
+    /// </summary>
+    [Theory]
+    [InlineData(@"data\character\meshes\human_male.mesh", true)]
+    [InlineData(@".\data\character\meshes\Stick_person.mesh", true)]
+    [InlineData(@"data\character\meshes\hive_queen.mesh", false)]
+    [InlineData(@".\mods\KenshiRaces\items\races\crevan_male.mesh", true)]
+    [InlineData(@".\mods\Someone\items\races\owl.mesh", true)]
+    [InlineData(@"data\animal\garru\garru.mesh", false)]
+    [InlineData("", false)]
+    public void Clips_link_to_every_race_on_the_human_skeletons(string maleMesh, bool linked)
+    {
+        Assert.Equal(linked, AnimationRecords.OnHumanSkeleton(maleMesh));
+    }
+
+    [Fact]
+    public void A_bather_kneels_in_once_then_washes_on_a_loop()
+    {
+        Assert.Equal((true, 0f), AnimationRecords.BathFrame(0));
+        Assert.True(AnimationRecords.BathFrame(AnimationRecords.BathEnterSeconds / 2) is (true, 0.5f));
+
+        var start = AnimationRecords.BathFrame(AnimationRecords.BathEnterSeconds);
+        var again = AnimationRecords.BathFrame(AnimationRecords.BathEnterSeconds + 3 * AnimationRecords.BathWashSeconds);
+        Assert.False(start.Enter);
+        Assert.Equal(0, start.Progress, 3);
+        Assert.False(again.Enter);
+        Assert.Equal(0, again.Progress % 1, 2);
+        Assert.InRange(AnimationRecords.BathFrame(1000).Progress, 0, 1);
+    }
+
+    [Fact]
+    public void A_scrubber_scrubs_the_floor_on_a_loop()
+    {
+        Assert.Equal(0, AnimationRecords.ScrubFrame(0));
+        Assert.Equal(0.5f, AnimationRecords.ScrubFrame(AnimationRecords.FloorScrubSeconds / 2), 3);
+        Assert.Equal(0, AnimationRecords.ScrubFrame(4 * AnimationRecords.FloorScrubSeconds) % 1, 2);
+        Assert.InRange(AnimationRecords.ScrubFrame(1000), 0, 1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.0001)]
+    [InlineData(TubCare.ScrubHours)]
+    [InlineData(TubCare.MopHours)]
+    public void A_scrub_lasts_whole_loops_of_the_floor_scrub_and_never_less_than_asked_or_one_loop(double hours)
+    {
+        double loop = AnimationRecords.FloorScrubSeconds / World.SecondsPerGameHour;
+        double scrub = AnimationRecords.WholeScrubs(hours);
+
+        Assert.True(scrub >= hours);
+        Assert.True(scrub >= loop - 1e-12);
+        Assert.True(scrub < Math.Max(hours, loop) + loop);
+        Assert.Equal(Math.Round(scrub / loop), scrub / loop, 6);
+    }
+
+    [Fact]
+    public void Each_clip_has_a_disabled_technique_and_is_in_both_skeleton_files()
+    {
+        var techniques = AnimationRecords.Build().Where(r => r.RecordType == FcsRecordType.CombatTechnique).ToList();
+        string[] clips = [AnimationRecords.TeaSitClip, AnimationRecords.BathEnterClip, AnimationRecords.BathWashClip, AnimationRecords.FloorScrubClip];
+
+        Assert.Equal(clips, techniques.Select(t => t.Strings["anim name"]));
+        Assert.All(techniques, t => Assert.True(t.Bools["disabled"]));
+        foreach (string file in new[] { "bathhouse_male.skeleton", "bathhouse_female.skeleton" })
+        {
+            byte[] bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "Bathhouse", "items", "animations", file));
+            Assert.All(clips, clip => Assert.True(bytes.AsSpan().IndexOf(Encoding.ASCII.GetBytes(clip + "\n")) >= 0, $"{file} lacks {clip}"));
+        }
+    }
+
+    /// <summary>
+    /// The repository's root: the first folder above the test binaries that holds the mod's folder.
+    /// </summary>
+    static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "Bathhouse", "items"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("Bathhouse/items");
     }
 }

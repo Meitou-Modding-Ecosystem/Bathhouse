@@ -3,6 +3,7 @@ using Bathhouse.Records;
 using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Simulation.Factions;
@@ -62,7 +63,6 @@ public sealed class RecordTests
     [InlineData(Ids.TeaShelf, Ids.GreenfruitTea, 50)]
     [InlineData(Ids.TeawareShelf, Ids.Teaware, 20)]
     [InlineData(Ids.TeaSetCabinet, Ids.TeaSet, 20)]
-    [InlineData(Ids.UsedTeaRack, Ids.UsedTeaSet, 20)]
     [InlineData(Ids.TowelRack, Ids.Towel, 50)]
     [InlineData(Ids.MassageStation, Ids.Towel, 5)]
     public void Each_store_holds_only_its_item_up_to_its_capacity(string piece, string item, int capacity)
@@ -87,13 +87,35 @@ public sealed class RecordTests
     }
 
     [Fact]
-    public void The_tea_table_holds_one_tea_set_fresh_or_used()
+    public void The_tea_table_holds_four_tea_sets_fresh_or_used()
     {
         var data = Machine(Ids.TeaTable);
 
         Assert.Equal([Ids.TeaSet, Ids.UsedTeaSet], data.StorageLimit);
-        Assert.Equal((2, 2), (data.StorageWidth, data.StorageHeight));
+        Assert.Equal((4, 4), (data.StorageWidth, data.StorageHeight));
         Assert.Equal(1, data.StackBonusMult);
+    }
+
+    [Theory]
+    [InlineData(Ids.WallArt)]
+    [InlineData(Ids.Tapestry)]
+    public void A_wall_hanging_is_cheap_interior_furniture_that_leaves_the_navmesh_alone(string id)
+    {
+        var record = Game().Find(id)!;
+
+        Assert.Equal(2, record.GetInt("build materials"));
+        Assert.Equal(0, record.GetInt("path mode"));
+        Assert.False(record.GetBool("is sign"));
+        Assert.False(record.GetBool("is exterior furniture"));
+        Assert.True(record.GetBool("is interior furniture"));
+    }
+
+    [Fact]
+    public void The_tea_table_costs_building_materials_an_iron_plate_and_fabrics()
+    {
+        var cost = Game().Find(Ids.TeaTable)!.GetReferences("construction").Select(l => (l.TargetStringId, l.Values.Value0));
+
+        Assert.Equal([("580-gamedata.base", 3), ("42159-gamedata.base", 1), ("584-gamedata.base", 4)], cost);
     }
 
     [Fact]
@@ -105,6 +127,12 @@ public sealed class RecordTests
         Assert.Equal([Ids.Teaware, Ids.GreenfruitTea, "1914-gamedata.base"],
             game.Find(Ids.TeaSet)!.GetReferences("ingredients").Select(l => l.TargetStringId));
     }
+
+    [Theory]
+    [InlineData(Ids.TeaDryer)]
+    [InlineData(Ids.TeaBench)]
+    [InlineData(Ids.WashingMachine)]
+    public void Tea_and_washing_train_cooking(string machine) => Assert.Equal((int)StatsEnumerated.Cooking, Machine(machine).Stat);
 
     [Fact]
     public void The_boiler_is_a_consumer_that_needs_no_operator()
@@ -198,6 +226,21 @@ public sealed class RecordTests
     }
 
     [Fact]
+    public void The_used_tea_rack_is_an_unattended_machine_with_used_sets_in_and_teaware_out_that_the_mod_runs()
+    {
+        var data = Machine(Ids.UsedTeaRack);
+
+        Assert.False(data.IsStorage);
+        Assert.True(data.IsProducer);
+        Assert.True(data.IsAutomatic);
+        Assert.True(data.Unattended);
+        Assert.Equal(0, data.OutputRate);
+        Assert.Equal([Ids.UsedTeaSet], data.Inputs.Select(i => i.Item));
+        Assert.Equal(20, data.Inputs[0].Capacity);
+        Assert.Equal(new RecipeOutput(Ids.Teaware, 20), data.Output);
+    }
+
+    [Fact]
     public void The_cistern_is_an_unattended_well_that_makes_nothing_and_holds_water()
     {
         var data = Machine(Ids.Cistern);
@@ -220,6 +263,36 @@ public sealed class RecordTests
         Assert.Contains(Ids.SoapShelf, game.Find(Ids.BasicsResearch)!.GetReferences("enable buildings").Select(l => l.TargetStringId));
     }
 
+    [Fact]
+    public void The_robe_rack_takes_only_robes_holds_at_least_five_and_is_researched_with_the_basics()
+    {
+        var game = Game();
+
+        var rack = Machine(Ids.RobeRack);
+        var robe = game.Find(Ids.Robe)!;
+        int robes = rack.StorageWidth / robe.GetInt("inventory footprint width", 1) * (rack.StorageHeight / robe.GetInt("inventory footprint height", 1));
+
+        Assert.True(rack.IsStorage);
+        Assert.True(rack.Accepts(Ids.Robe, FcsRecordType.Armour));
+        Assert.False(rack.Accepts(Ids.DirtyRobe, FcsRecordType.Item));
+        Assert.False(rack.Accepts("any-shirt", FcsRecordType.Armour));
+        Assert.True(robes >= 5, $"The rack's grid holds {robes} robes.");
+        Assert.Contains(Ids.RobeRack, game.Find(Ids.BasicsResearch)!.GetReferences("enable buildings").Select(l => l.TargetStringId));
+    }
+
+    [Fact]
+    public void The_lockers_lock_and_haulers_bring_them_nothing_but_the_player_may_put_clothes_in()
+    {
+        var game = Game();
+        var lockers = Machine(Ids.Lockers);
+
+        Assert.True(game.Find(Ids.Lockers)!.GetBool("has lock"));
+        Assert.Empty(game.Find(Ids.Lockers)!.GetReferences("limit inventory"));
+        Assert.False(lockers.Accepts(Ids.Robe, FcsRecordType.Armour));
+        Assert.False(lockers.Accepts("any-item", FcsRecordType.Item));
+        Assert.True(lockers.TakesByHand("any-shirt", FcsRecordType.Armour));
+    }
+
     [Theory]
     [InlineData(Ids.BathGoal, Ids.BathGoalType)]
     [InlineData(Ids.VisitGoal, Ids.VisitGoalType)]
@@ -232,6 +305,17 @@ public sealed class RecordTests
         Assert.Equal(type, goal.GetInt("enum"));
         Assert.Equal(3, goal.GetInt("classification"));
         Assert.All(owners, o => Assert.Contains(o.GetReferences("AI Goals"), l => l.TargetStringId == id && l.Values.Value1 == 100));
+    }
+
+    [Fact]
+    public void The_clothing_bench_makes_the_bathhouse_robe_once_bathhouse_basics_is_done()
+    {
+        var game = Game();
+        var function = game.Find(game.Find("2929-gamedata.base")!.GetReferences("functionality")[0].TargetStringId)!;
+        var bench = CraftBench.From(game, function)!;
+
+        Assert.Contains(bench.Options, o => o.Kind == CraftKind.Armour && o.Item == Ids.Robe);
+        Assert.Contains(game.Find(Ids.BasicsResearch)!.GetReferences("enable armour"), l => l.TargetStringId == Ids.Robe);
     }
 
     [Fact]
@@ -258,6 +342,22 @@ public sealed class RecordTests
         var buildings = BathhouseData.Records(game).Where(r => r.RecordType == FcsRecordType.Building).Select(r => r.StringId);
 
         Assert.All(buildings, b => Assert.Contains(b, unlocked));
+    }
+
+    [Theory]
+    [InlineData(Ids.WashingMachine)]
+    [InlineData(Ids.TeaBench)]
+    public void A_research_enables_every_craft_of_the_bench_so_it_lists_its_recipes(string bench)
+    {
+        var enabled = ResearchData.LoadAll(Game())
+            .SelectMany(r => r.EnableCrafts)
+            .Select(e => (e.Kind, e.Id))
+            .ToHashSet();
+
+        var options = Machine(bench).Craft!.Options;
+
+        Assert.NotEmpty(options);
+        Assert.All(options, o => Assert.Contains((o.Kind, o.Item), enabled));
     }
 
     /// <summary>

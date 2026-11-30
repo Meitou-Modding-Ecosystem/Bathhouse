@@ -6,7 +6,8 @@ using Meitou.Simulation.Construction;
 namespace Bathhouse.Bathing;
 
 /// <summary>
-/// The tea pieces that need hot water (docs/bathhouse.md "Tea works"): a used tea rack rinses its Used Tea Sets into Teaware on a teaware shelf, and
+/// The tea pieces that need hot water (docs/bathhouse.md "Tea works"): a used tea rack rinses the Used Tea Sets in its input into Teaware in its
+/// output, and
 /// a tea bench makes progress and uses its ingredients, only while its building is warm (a lit boiler and Water, <see cref="Heating"/>). Neither
 /// state is saved: a load starts a rinse over and holds a bench at its loaded progress and ingredients.
 /// </summary>
@@ -57,38 +58,43 @@ public sealed class TeaWorks(Heating heating)
     public bool Hot(BuildSite site) => heating.Of(site.Parent).Warm;
 
     /// <summary>
-    /// A rack in a warm building holding a Used Tea Set works towards a rinse; each <see cref="RinseHours"/> turns one into Teaware on the
-    /// building's first teaware shelf with room (it waits for room).
+    /// A rack in a warm building with a Used Tea Set in its input works towards a rinse; each <see cref="RinseHours"/> turns one into Teaware in
+    /// its output (it waits while the output is full). Its output's progress shows the rinse.
     /// </summary>
     void Rinse(World world, BuildSite rack, double hours)
     {
-        var store = Goods.StoreOf(world, rack);
-        if (!Hot(rack) || Goods.Count(store, Ids.UsedTeaSet) == 0)
+        if (world.Machines.Find(rack.Id) is not { Output: { } output } machine) return;
+
+        var input = Array.Find(machine.Inputs, i => i.Item == Ids.UsedTeaSet);
+        if (!Hot(rack) || input is null || input.Count == 0)
         {
             _rinsing.Remove(rack.Id);
+            output.Progress = 0;
             return;
         }
 
         double done = _rinsing.GetValueOrDefault(rack.Id) + hours;
-        if (done >= RinseHours && Shelf(world, rack.Parent) is { } shelf && Goods.Make(world, Ids.Teaware) is { } clean)
+        if (done >= RinseHours && !output.Full)
         {
-            Goods.Take(store!, Ids.UsedTeaSet);
-            shelf.Add(clean);
+            input.Count--;
+            output.Count++;
             done = 0;
+            world.Machines.Touch();
         }
 
         _rinsing[rack.Id] = Math.Min(done, RinseHours);
+        output.Progress = (float)Rinsed(rack.Id);
     }
 
     /// <summary>
-    /// The first teaware shelf in the building with room for a Teaware; null for none.
+    /// The Used Tea Sets waiting in a rack's input, and the Teaware in its output with the output's room.
     /// </summary>
-    public static Meitou.Simulation.Items.Inventory? Shelf(World world, string? building)
+    public static (int Used, int Rinsed, int Holds) Contents(World world, BuildSite rack)
     {
-        var unit = Goods.Make(world, Ids.Teaware);
-        return Goods.PiecesIn(world, building, Ids.TeawareShelf)
-            .Select(s => Goods.StoreOf(world, s))
-            .FirstOrDefault(s => s is not null && unit is not null && s.HasRoomFor(unit));
+        if (world.Machines.Find(rack.Id) is not { } machine) return (0, 0, 0);
+
+        int used = machine.Inputs.Where(i => i.Item == Ids.UsedTeaSet).Sum(i => i.Count);
+        return (used, machine.Output?.Count ?? 0, machine.Output?.Recipe.Capacity ?? 0);
     }
 
     /// <summary>

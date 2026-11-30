@@ -38,9 +38,9 @@ static class FurnitureRecords
         Limited,
 
         /// <summary>
-        /// A <see cref="Limited"/> store that locks.
+        /// A lockable store haulers never fill: the lockers, which hold only what bathers take off (<see cref="SetPrivate"/>).
         /// </summary>
-        LockedLimited,
+        LockedPrivate,
 
         /// <summary>
         /// Keeps the model's own functionality (the bed, the shop counter).
@@ -91,7 +91,7 @@ static class FurnitureRecords
     const int CounterWidth = 12, CounterHeight = 10;
 
     /// <summary>
-    /// The only items each <see cref="Use.Limited"/> and <see cref="Use.LockedLimited"/> piece takes.
+    /// The only items each <see cref="Use.Limited"/> piece takes.
     /// </summary>
     static readonly Dictionary<string, string[]> Limits = new()
     {
@@ -99,16 +99,16 @@ static class FurnitureRecords
         [Ids.Counter] = [Ids.Towel, Ids.Soap],
         [Ids.MassageStation] = [Ids.Towel],
         [Ids.RobeHamper] = [Ids.DirtyRobe],
-        // Two items, so the grid is the storage size rather than one robe's footprint; haulers store only the robe (itemtype limit ARMOUR).
-        [Ids.Lockers] = [Ids.Robe, Ids.DirtyRobe],
+        // Two listed so the grid is the rack's own (one listed item makes it that item's footprint, and a robe never stacks); the ARMOUR type
+        // limit keeps the Dirty Robe (an ITEM) out of haulers' reach (SetRobeRack).
+        [Ids.RobeRack] = [Ids.Robe, Ids.DirtyRobe],
         [Ids.TowelRack] = [Ids.Towel],
         [Ids.SoapShelf] = [Ids.Soap],
-        // Two items in a grid of one tea set's footprint: the table holds one set, fresh or used.
+        // Two items in a grid of four tea sets' footprints: the table holds four sets, fresh or used.
         [Ids.TeaTable] = [Ids.TeaSet, Ids.UsedTeaSet],
         [Ids.TeaShelf] = [Ids.GreenfruitTea],
         [Ids.TeawareShelf] = [Ids.Teaware],
         [Ids.TeaSetCabinet] = [Ids.TeaSet],
-        [Ids.UsedTeaRack] = [Ids.UsedTeaSet],
     };
 
     /// <summary>
@@ -127,7 +127,6 @@ static class FurnitureRecords
         [Ids.TeaShelf] = 50,
         [Ids.TeawareShelf] = 20,
         [Ids.TeaSetCabinet] = 20,
-        [Ids.UsedTeaRack] = 20,
     };
 
     /// <summary>
@@ -136,9 +135,32 @@ static class FurnitureRecords
     public static int CapacityOf(string record) => Capacity.GetValueOrDefault(record);
 
     /// <summary>
-    /// The tea table's grid, in inventory cells: one tea set's footprint, so it holds one set.
+    /// What a wall hanging costs to build, in Building Materials (the Tea Set Display's).
     /// </summary>
-    const int TeaTableCells = 2;
+    const int WallHangingMaterials = 2;
+
+    /// <summary>
+    /// The wall art and tapestry look like the game's faction banners, which are town signs: an exterior obstacle (<c>path mode</c> 2) costing 300
+    /// Building Materials. A hanging is interior furniture that leaves the navmesh alone and costs <see cref="WallHangingMaterials"/>.
+    /// </summary>
+    static void SetWallHanging(FcsRecord record)
+    {
+        record.Ints["build materials"] = WallHangingMaterials;
+        record.Ints["path mode"] = 0;
+        record.Bools["is sign"] = false;
+        record.Bools["is exterior furniture"] = false;
+        record.Bools["is interior furniture"] = true;
+    }
+
+    /// <summary>
+    /// The tea table's grid, in inventory cells: four tea sets' footprints (2 x 2 each), so it holds <see cref="Customers.TeaTables.Sets"/> sets.
+    /// </summary>
+    const int TeaTableCells = 4;
+
+    /// <summary>
+    /// The tea table's build cost (Matthew's): the game's Building Materials, Iron Plates and Fabrics.
+    /// </summary>
+    static readonly (string Item, int Count, int Unused)[] TeaTableCost = [("580-gamedata.base", 3, 0), ("42159-gamedata.base", 1, 0), ("584-gamedata.base", 4, 0)];
 
     /// <summary>
     /// The game's Raw Meat, the blood bath's extra build cost.
@@ -154,7 +176,8 @@ static class FurnitureRecords
     /// How to use a tub, the end of every tub's description.
     /// </summary>
     const string TubUse = "Build it in a building with a steam boiler that is switched on, powered and has Water. Select your people and press"
-        + " Take a bath on its panel, or let checked-in customers use it. A Tub scrubber (panel button) cleans it after each soak.";
+        + " Take a bath on its panel, or let checked-in customers use it. It stays clean for one soak per seat; with none left it is dirty and makes"
+        + " a worse soak, and customers pick a tub that is still clean first. A Tub scrubber (panel button) scrubs a used tub once nobody is in it.";
 
     /// <summary>
     /// Every piece, in id order.
@@ -185,18 +208,23 @@ static class FurnitureRecords
             "The heart of the bathhouse: customers come to it from 6:00 to 22:00 while it stands in a building with a warm tub. Keep towels"
             + " and soap in it or in the building's stores, have someone stand by it (Bathhouse clerk: panel button, or Shift + right click the counter), and set prices and open it"
             + " on its panel."),
-        new(Ids.Lockers, "Lockers", "1532622-rebirth.mod", "Crossbow Locker", Use.LockedLimited,
-            "Holds only bathhouse robes, and locks. Bathers in the same building take a robe here and keep the armour it replaces in their"
-            + " backpack while they soak; the worn robe goes to a robe hamper."),
-        new(Ids.Hamper, "Laundry Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
+        new(Ids.Lockers, "Lockers", "1532622-rebirth.mod", "Crossbow Locker", Use.LockedPrivate,
+            "Holds bathers' clothes, and locks; haulers leave it alone. Bathers in the same building take off their shirt, armour, trousers"
+            + " and boots and keep them in their inventory, or here when it is full. Taking a bather's things out of here is theft to anyone"
+            + " who sees it, and a bather who finds its things gone may blame bandits, accuse you or attack."),
+        new(Ids.Hamper, "Towel Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty towels. Used towels land here, and a Laundry runner takes them to the washing machine."),
         new(Ids.TowelRack, "Towel Rack", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only clean towels, up to 50. Check-ins and soaks take towels from it, and a Laundry runner refills it from the washing machine."),
         new(Ids.TeaTable, "Tea Table", "3471-otto.mod", "Small Table", Use.Limited,
-            "Holds one tea set. Bathers in the same building buy tea here after a soak and leave the used set on it. A Tea server (panel button)"
-            + " brings a tea set from a tea set cabinet and takes the used one to a used tea rack. Set the tea price on its panel."),
+            "Seats four, one on each edge, and holds up to four tea sets. Arriving customers have tea here before their bath, each drinking from"
+            + " its own set and leaving it used on the table; one sits only where a tea set is ready. A Tea server (panel button) brings tea sets"
+            + " from a tea set cabinet and takes the used ones to a used tea rack. Set the tea price on its panel."),
         new(Ids.TeaShelf, "Tea Shelf", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only greenfruit tea, up to 50. Haulers bring it from the tea dryer; the tea bench's worker takes it from here."),
+        new(Ids.RobeRack, "Robe Rack", "3470-otto.mod", "Shelf", Use.Limited,
+            "Holds only clean bathhouse robes, up to 10. Bathers in the same building put on a robe from here while they soak, and a Laundry"
+            + " runner refills it from the washing machine."),
         new(Ids.RobeHamper, "Robe Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty robes. Bathers drop their robe here after a soak (on the floor without one)."),
         new(Ids.ReviewBoard, "Review Board", "54552-Newwworld.mod", "banner_traders", Use.None,
@@ -210,13 +238,18 @@ static class FurnitureRecords
         new(Ids.SoapShelf, "Soap Shelf", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only soap, up to 100 bars. Haulers bring it from the soap press; check-ins and the Laundry runner take soap from it."),
         new(Ids.TeawareShelf, "Teaware Shelf", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only clean teaware, up to 20. Haulers bring it from the pottery kiln, used tea racks put rinsed teaware here, and the tea"
+            "Holds only clean teaware, up to 20. Haulers bring it from the pottery kiln and the used tea racks, and the tea"
             + " bench's worker takes it from here."),
         new(Ids.TeaSetCabinet, "Tea Set Cabinet", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only tea sets, up to 20. Haulers bring them from the tea bench; the Tea server takes them to the tea tables."),
-        new(Ids.UsedTeaRack, "Used Tea Rack", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only used tea sets, up to 20. The Tea server clears the tea tables into it. In a building with a lit steam boiler and Water"
-            + " it rinses one set an hour into teaware on a teaware shelf with room."),
+        new(Ids.MonkeyWallArt, "Monkey Wall Art", "43324-changes_otto.mod", "banner_empire", Use.None,
+            "Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall."),
+        new(Ids.OkranDiorama, "Okran Diorama", "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            "Decoration: a carved diorama of Okran striking down a skeleton samurai."),
+        new(Ids.BonedogStatue, "Bonedog Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            "Decoration: an armoured bonedog on a plinth, a sword in its jaws."),
+        new(Ids.GorilloStatue, "Gorillo Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            "Decoration: a squatting gorillo on a plinth, grinning down at the guests."),
     ];
 
     /// <summary>
@@ -246,7 +279,9 @@ static class FurnitureRecords
         if (spec.Id == Ids.BloodBath) AddMeat(record);
         EffectRecords.Attach(record, spec.Id);
         if (spec.Id == Ids.Counter) SetGrid(record, CounterWidth, CounterHeight);
-        if (spec.Id == Ids.TeaTable) SetGrid(record, TeaTableCells, TeaTableCells);
+        if (spec.Id == Ids.TeaTable) SetTeaTable(record);
+        if (spec.Id == Ids.RobeRack) SetRobeRack(game, record);
+        if (spec.Id is Ids.WallArt or Ids.Tapestry or Ids.MonkeyWallArt) SetWallHanging(record);
         return record;
     }
 
@@ -254,44 +289,9 @@ static class FurnitureRecords
     /// The building the structure import made from the piece's own model (docs/structures.md), when the data has it; null to copy the game's
     /// stand-in (tests and tools that read the game without the deployed mod).
     /// </summary>
-    internal static GameRecord? OwnLook(GameDatabase game, string piece)
-    {
-        string? look = piece switch
-        {
-            Ids.SmallTub => Ids.SmallTubLook,
-            Ids.MediumTub => Ids.MediumTubLook,
-            Ids.LargeTub => Ids.LargeTubLook,
-            Ids.OilBath => Ids.OilBathLook,
-            Ids.BloodBath => Ids.BloodBathLook,
-            Ids.MassageBed => Ids.MassageBedLook,
-            Ids.MassageStation => Ids.MassageStationLook,
-            Ids.Boiler => Ids.BoilerLook,
-            Ids.Counter => Ids.CounterLook,
-            Ids.Hamper => Ids.HamperLook,
-            Ids.Lockers => Ids.LockersLook,
-            Ids.TowelRack => Ids.TowelRackLook,
-            Ids.TeaTable => Ids.TeaTableLook,
-            Ids.SoapPress => Ids.SoapPressLook,
-            Ids.TeaBench => Ids.TeaBenchLook,
-            Ids.TowelLoom => Ids.TowelLoomLook,
-            Ids.WashingMachine => Ids.WashingMachineLook,
-            Ids.TeaDryer => Ids.TeaDryerLook,
-            Ids.Kiln => Ids.KilnLook,
-            Ids.ReviewBoard => Ids.ReviewBoardLook,
-            Ids.Statue => Ids.StatueLook,
-            Ids.ZenGarden => Ids.ZenGardenLook,
-            Ids.TeaDisplay => Ids.TeaDisplayLook,
-            Ids.TeaShelf => Ids.TeaShelfLook,
-            Ids.RobeHamper => Ids.RobeHamperLook,
-            Ids.SoapShelf => Ids.SoapShelfLook,
-            Ids.TeawareShelf => Ids.TeawareShelfLook,
-            Ids.TeaSetCabinet => Ids.TeaSetCabinetLook,
-            Ids.UsedTeaRack => Ids.UsedTeaRackLook,
-            _ => null,
-        };
+    internal static GameRecord? OwnLook(GameDatabase game, string piece) =>
+        Ids.LookOf(piece) is { } look && game.Find(look) is { Type: FcsRecordType.Building } building ? building : null;
 
-        return look is not null && game.Find(look) is { Type: FcsRecordType.Building } building ? building : null;
-    }
 
     /// <summary>
     /// A piece that works as its stand-in (the massage bed lies a customer down as the game's bed, the counter sells as the game's shop counter)
@@ -381,7 +381,7 @@ static class FurnitureRecords
         var use = spec.Use;
         bool storage = use is Use.Storage or Use.LockedStorage;
         record.Bools["has inventory"] = storage || use == Use.Model && record.Bools.GetValueOrDefault("has inventory");
-        record.Bools["has lock"] = use is Use.LockedStorage or Use.LockedLimited;
+        record.Bools["has lock"] = use is Use.LockedStorage or Use.LockedPrivate;
 
         if (storage)
         {
@@ -392,8 +392,8 @@ static class FurnitureRecords
 
         if (use == Use.Water) SetWater(record);
         if (use == Use.JobPost) SetJobPost(record);
-        if (use is Use.Limited or Use.LockedLimited) SetLimited(record, Limits[spec.Id], Capacity.GetValueOrDefault(spec.Id, 1));
-        if (spec.Id == Ids.Lockers) record.Ints["itemtype limit"] = (int)FcsRecordType.Armour;
+        if (use == Use.Limited) SetLimited(record, Limits[spec.Id], Capacity.GetValueOrDefault(spec.Id, 1));
+        if (use == Use.LockedPrivate) SetPrivate(record);
     }
 
     /// <summary>
@@ -423,6 +423,16 @@ static class FurnitureRecords
     }
 
     /// <summary>
+    /// Makes the piece a store haulers never fill (a <see cref="SetJobPost"/> store, nothing has its type) with the storage grid: the player may
+    /// still put anything in by hand (<c>MachineData.TakesByHand</c>).
+    /// </summary>
+    static void SetPrivate(FcsRecord record)
+    {
+        SetJobPost(record);
+        SetGrid(record, StorageWidth, StorageHeight);
+    }
+
+    /// <summary>
     /// Makes the piece a Water store, as the game's Water Tower is.
     /// </summary>
     static void SetWater(FcsRecord record)
@@ -432,6 +442,44 @@ static class FurnitureRecords
         RecordKit.Links(record, "limit inventory", (Water, 0, 100));
         record.Ints["storage size width"] = StorageWidth;
         record.Ints["storage size height"] = StorageHeight;
+    }
+
+    /// <summary>
+    /// The robe rack's robes: <see cref="RobeRackColumns"/> side by side, <see cref="RobeRackRows"/> rows of them.
+    /// </summary>
+    const int RobeRackColumns = 5, RobeRackRows = 2;
+
+    /// <summary>
+    /// The game's Monk Robe, which the bathhouse robe copies (its footprint too).
+    /// </summary>
+    const string MonkRobe = "2189-gamedata.base";
+
+    /// <summary>
+    /// The robe rack takes ARMOUR (<c>itemtype limit</c>), so of its two listed items haulers bring only robes (<c>MachineData.Accepts</c>), in a
+    /// grid of <see cref="RobeRackColumns"/> x <see cref="RobeRackRows"/> robes' footprints (<see cref="RobeRackGrid"/>).
+    /// </summary>
+    static void SetRobeRack(GameDatabase game, FcsRecord record)
+    {
+        var robe = RecordKit.Model(game, FcsRecordType.Armour, MonkRobe, "Monk Robe");
+        var (width, height) = RobeRackGrid(robe.GetInt("inventory footprint width", 1), robe.GetInt("inventory footprint height", 1));
+
+        record.Ints["itemtype limit"] = (int)FcsRecordType.Armour;
+        SetGrid(record, width, height);
+    }
+
+    /// <summary>
+    /// The robe rack's grid in cells for a robe of the given footprint.
+    /// </summary>
+    static (int Width, int Height) RobeRackGrid(int robeWidth, int robeHeight) =>
+        (Math.Max(1, robeWidth) * RobeRackColumns, Math.Max(1, robeHeight) * RobeRackRows);
+
+    /// <summary>
+    /// The tea table's grid (<see cref="TeaTableCells"/>) and build cost (<see cref="TeaTableCost"/>, in place of the model's).
+    /// </summary>
+    static void SetTeaTable(FcsRecord record)
+    {
+        SetGrid(record, TeaTableCells, TeaTableCells);
+        RecordKit.Links(record, "construction", TeaTableCost);
     }
 
     /// <summary>

@@ -19,6 +19,11 @@ public sealed class Complaints(FactionRelations relations)
     public const float FightReach = 300;
 
     /// <summary>
+    /// The relation an accusation of theft costs beyond a complaint's, outside the day's cap.
+    /// </summary>
+    public const int AccusationExtra = 1;
+
+    /// <summary>
     /// The roll's counter salt.
     /// </summary>
     const ulong Salt = 0xF1_6475;
@@ -54,6 +59,26 @@ public sealed class Complaints(FactionRelations relations)
     }
 
     /// <summary>
+    /// A customer accuses the player of taking its things: its faction loses a complaint's relation (within today's cap) and
+    /// <see cref="AccusationExtra"/> more.
+    /// </summary>
+    public void Accuse(World world, int slot, BathhouseSettings settings)
+    {
+        if (world.Characters.Cold(slot) is not { } cold) return;
+
+        LoseRelation(world, slot, cold.Faction, settings);
+        Lose(world, slot, cold.Faction, AccusationExtra, "a bathhouse theft accusation");
+    }
+
+    /// <summary>
+    /// A customer turns its squad against the player's people near it, without a complaint.
+    /// </summary>
+    public static void Attack(World world, int slot)
+    {
+        if (world.Characters.Cold(slot) is { } cold) Fight(world, slot, cold.SquadId);
+    }
+
+    /// <summary>
     /// The relation a complaint costs: <see cref="BathhouseSettings.RelationPerComplaint"/>, no more than what is left of today's cap.
     /// </summary>
     public static int Loss(int lostToday, int perComplaint, int capPerDay) =>
@@ -78,8 +103,18 @@ public sealed class Complaints(FactionRelations relations)
         if (loss == 0) return;
 
         _lost[id] = lost + loss;
+        Lose(world, slot, faction, loss, "a bathhouse complaint");
+    }
+
+    /// <summary>
+    /// Takes <paramref name="loss"/> off the faction's relation towards the player's, for <paramref name="why"/>.
+    /// </summary>
+    void Lose(World world, int slot, int faction, int loss, string why)
+    {
+        if (!relations.Contains(faction) || world.Player.Faction < 0) return;
+
         var cause = new RelationCause(RelationCauseType.Dialogue, world.Characters.IdOf(slot));
-        PlayerRelations.Add(world, relations, faction, world.Player.Faction, -loss, cause, "a bathhouse complaint");
+        PlayerRelations.Add(world, relations, faction, world.Player.Faction, -loss, cause, why);
     }
 
     /// <summary>

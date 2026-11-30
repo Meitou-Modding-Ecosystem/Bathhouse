@@ -101,6 +101,11 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     const ulong MassageSalt = 0x3A55;
 
     /// <summary>
+    /// The roll's counter salt for what a group comes for.
+    /// </summary>
+    const ulong PlanSalt = 0x91A4;
+
+    /// <summary>
     /// Groups by tag. Saved and hashed.
     /// </summary>
     readonly SortedDictionary<string, CustomerGroup> _groups = new(StringComparer.Ordinal);
@@ -124,6 +129,11 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     /// The price list. Saved and hashed.
     /// </summary>
     public Pricing Prices { get; } = new();
+
+    /// <summary>
+    /// Fiefdom's residents who come in after work.
+    /// </summary>
+    public Residents Residents { get; } = new();
 
     /// <summary>
     /// The complaints' relation tally. Saved and hashed.
@@ -192,6 +202,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     public IReadOnlyCollection<Visit> Visits => _visits.Values;
 
     /// <summary>
+    /// The work bars of the massages under way (<see cref="WorkBars"/>): each attendant's, filled with its customer's massage so far.
+    /// </summary>
+    public IEnumerable<(CharacterId Who, TaskBar Bar)> MassageBars() =>
+        _visits.Values
+            .Where(v => v.Phase == VisitPhase.Massage && v.Lying && !v.Attendant.IsNone)
+            .Select(v => (v.Attendant, WorkBars.Bar(WorkBars.Massaging, v.Massaged / Massage.Hours)));
+
+    /// <summary>
     /// Puts back a group read from a save.
     /// </summary>
     public void Restore(CustomerGroup group) => _groups[group.Tag] = group;
@@ -210,6 +228,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         _visits.Clear();
         _present.Clear();
         Closed.Clear();
+        Residents.Clear();
     }
 
     #endregion
@@ -224,12 +243,13 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         Book.Prune(world.GameHours);
         Schedule(world, tubs, settings);
+        Invite(world, tubs);
         StepGroups(world);
         Find(world);
         foreach (var (who, visit) in _present.ToList())
         {
             if (!world.Characters.TryResolveNext(who, out int slot)) continue;
-            if (visit.Phase == VisitPhase.Arriving && Hurt(world, slot))
+            if (visit.Phase is VisitPhase.Arriving or VisitPhase.TeaWaiting && Hurt(world, slot))
             {
                 Fail(world, slot, visit, "was hurt on the way in");
                 continue;
@@ -254,43 +274,130 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     /// </summary>
     public bool SendNow(World world, IReadOnlyList<Tub> tubs, CustomerType kind)
     {
-        if (Spawner.OpenCounter(world, b => Warm(tubs, b), IsOpen) is not { } counter || !kind.Spawnable) return false;
+        var counter = Spawner.OpenCounter(world, b => Warm(tubs, b), IsOpen);
+        var table = OpenTable(world, counter);
+        if (counter is null && table is null || !kind.Spawnable) return false;
 
-        return SpawnGroup(world, kind, counter, tubs, BathhouseSettings.Current);
+        return SpawnGroup(world, kind, counter, table, tubs, BathhouseSettings.Current);
     }
 
     /// <summary>
-    /// Sends a group when one is due: open, daytime, room for another group, an open counter and a kind that may come.
+    /// Sends a group when one is due: daytime, room for another group, an open counter (the bathhouse open) or an open tea table, and a kind that
+    /// may come.
     /// </summary>
     void Schedule(World world, IReadOnlyList<Tub> tubs, BathhouseSettings settings)
     {
-        if (!Open || settings.HoursBetweenGroups <= 0 || _groups.Count >= MostGroups || world.GameHours < NextGroupAt) return;
-        if (!Spawner.Daytime(world.GameHours) || Spawner.OpenCounter(world, b => Warm(tubs, b), IsOpen) is not { } counter) return;
+        if (settings.HoursBetweenGroups <= 0 || SentGroups >= MostGroups || world.GameHours < NextGroupAt) return;
+        if (!Spawner.Daytime(world.GameHours)) return;
+
+        var counter = Open ? Spawner.OpenCounter(world, b => Warm(tubs, b), IsOpen) : null;
+        var table = OpenTable(world, counter);
+        if (counter is null && table is null) return;
 
         NextGroupAt = world.GameHours + settings.HoursBetweenGroups;
-        if (Spawner.Pick(world, data, Serial, purpose) is { } kind) SpawnGroup(world, kind, counter, tubs, settings);
+        if (Spawner.Pick(world, data, Serial, purpose) is { } kind) SpawnGroup(world, kind, counter, table, tubs, settings);
     }
 
     /// <summary>
-    /// Spawns a group, as many as <see cref="GroupSize"/> rolls for the counter's building, and keeps it; false when the game refused the spawn.
+    /// Spawns a group come for what <see cref="VisitPlans.Roll"/> picks of the open counter and tea table, as many as <see cref="GroupSize"/> rolls
+    /// for the seats there (the counter building's tubs, else the tea tables'), sent to the tea table's door when it came for tea, else to the
+    /// counter; false when the game refused the spawn.
     /// </summary>
-    bool SpawnGroup(World world, CustomerType kind, BuildSite counter, IReadOnlyList<Tub> tubs, BathhouseSettings settings)
+    bool SpawnGroup(World world, CustomerType kind, BuildSite? counter, BuildSite? table, IReadOnlyList<Tub> tubs, BathhouseSettings settings)
     {
+        float draw = Rng.Float(Rng.Hash(world.Seed, (ulong)Serial, purpose, PlanSalt ^ (ulong)world.Tick));
+        var plan = VisitPlans.Roll(draw, counter is not null, table is not null);
+        var anchor = plan == VisitPlan.Tea ? table! : counter!;
+        var goal = plan.HasTea() ? TeaVisits.WaitSpot(world, table!) : Spawner.FrontOf(counter!);
+
         string tag = $"bathhouse.customers.{Serial}";
-        int seats = tubs.Where(t => t.Building == counter.Parent).Sum(t => t.Seats);
-        int size = GroupSize.Roll(world, Serial, purpose, GroupSize.Cap(CustomerTypes.Reputation, seats, settings.StartGroupSize));
-        if (!Spawner.Spawn(world, data, kind, size, counter, tag)) return false;
+        int size = GroupSize.Roll(world, Serial, purpose, GroupSize.Cap(CustomerTypes.Reputation, Seats(world, anchor, tubs), settings.StartGroupSize));
+        if (!Spawner.Spawn(world, data, kind, size, anchor, goal, tag)) return false;
 
         Serial++;
-        _groups[tag] = new CustomerGroup { Tag = tag, Kind = kind.Key, Counter = counter.Id, SpawnedAt = world.GameHours };
-        world.Post($"{kind.Name} are on their way to the bathhouse.");
+        _groups[tag] = new CustomerGroup { Tag = tag, Kind = kind.Key, Counter = anchor.Id, SpawnedAt = world.GameHours, Plan = plan };
+        world.Post(plan == VisitPlan.Tea ? $"{kind.Name} are on their way for tea." : $"{kind.Name} are on their way to the bathhouse.");
         return true;
     }
+
+    /// <summary>
+    /// The seats a group may fill: the tubs' in the counter's building, or the tea tables' in the tea table's building.
+    /// </summary>
+    static int Seats(World world, BuildSite anchor, IReadOnlyList<Tub> tubs) =>
+        Spawner.IsCounter(anchor)
+            ? tubs.Where(t => t.Building == anchor.Parent).Sum(t => t.Seats)
+            : TeaVisits.Tables(world).Count(t => t.Parent == anchor.Parent) * TeaTables.Seats;
+
+    /// <summary>
+    /// The open tea table a group comes to: the nearest to the counter within <see cref="TeaReach"/> when there is one, else the first; null for
+    /// none.
+    /// </summary>
+    BuildSite? OpenTable(World world, BuildSite? counter)
+    {
+        var open = TeaVisits.Tables(world).Where(t => t.Owner == world.Player.Faction && IsOpen(t.Id));
+        if (counter is null) return open.FirstOrDefault();
+
+        return open
+            .Where(t => Soaks.Flat(t.Position, counter.Position) <= TeaReach)
+            .OrderBy(t => Soaks.Flat(t.Position, counter.Position))
+            .ThenBy(t => t.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The groups the mod sent (not residents who walked in).
+    /// </summary>
+    int SentGroups => _groups.Values.Count(g => g.Kind != Residents.Kind);
 
     /// <summary>
     /// Whether a building has a warm tub.
     /// </summary>
     bool Warm(IReadOnlyList<Tub> tubs, string? building) => tubs.Any(t => t.Building == building && heating.Of(building).Warm);
+
+    #endregion
+
+    #region Residents
+
+    /// <summary>
+    /// In the evening, invites one off-duty Fiefdom resident with the price in its purse to an open counter staffed and with a warm free tub,
+    /// while no resident is still on the way in; the resident says it wants to relax after a hard day's work.
+    /// </summary>
+    void Invite(World world, IReadOnlyList<Tub> tubs)
+    {
+        if (!Open || !Residents.Evening(world.GameHours) || _visits.Values.Any(v => v.Kind == Residents.Kind && v.Phase == VisitPhase.Arriving))
+            return;
+        if (Spawner.OpenCounter(world, b => Warm(tubs, b), IsOpen) is not { } counter || !Staffed(world, counter)) return;
+        if (FreeTub(world, counter, tubs) is not { } tub) return;
+
+        long price = Prices.Visit(tub.Kind).Price;
+        if (Residents.Pick(world, counter.Position, price, Visiting) is not { } slot) return;
+
+        EnlistResident(world, slot, counter);
+    }
+
+    /// <summary>
+    /// Whether a character is on a visit.
+    /// </summary>
+    public bool Visiting(CharacterId id) => _present.ContainsKey(id) || soaks.Of(id) is not null;
+
+    /// <summary>
+    /// Gives a resident a visit to the counter in a group of its own.
+    /// </summary>
+    void EnlistResident(World world, int slot, BuildSite counter)
+    {
+        var who = world.Characters.IdOf(slot);
+        string tag = $"bathhouse.residents.{Serial++}";
+        _groups[tag] = new CustomerGroup { Tag = tag, Kind = Residents.Kind, Counter = counter.Id, SpawnedAt = world.GameHours, Enlisted = true };
+
+        var lasting = world.LastingIds.GetOrGive(who);
+        var visit = new Visit { Customer = lasting, Group = tag, Kind = Residents.Kind };
+        _visits[lasting.Value] = visit;
+        _present[who] = visit;
+        Residents.Came(world, who);
+
+        Barks.Say(world, who, Residents.Kind, BarkEvent.Relax, purpose);
+        world.Post($"{world.Characters.NameOf(who)} comes to the bathhouse to relax after work.");
+    }
 
     #endregion
 
@@ -304,6 +411,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         foreach (var group in _groups.Values.ToList())
         {
+            if (group.Kind == Residents.Kind)
+            {
+                if (Finished(world, group)) EndVisits(world, group);
+                continue;
+            }
+
             var platoon = world.Platoons.All.FirstOrDefault(p => p.ModTag == group.Tag);
             if (platoon is null) Lost(world, group);
             else if (Finished(world, group)) Release(world, group, platoon);
@@ -316,8 +429,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     /// </summary>
     bool Finished(World world, CustomerGroup group)
     {
-        if (world.GameHours - group.SpawnedAt > GroupHours || world.Buildings.Find(group.Counter) is not { } counter || !Spawner.IsCounter(counter))
-            return true;
+        if (world.GameHours - group.SpawnedAt > GroupHours || AnchorOf(world, group) is null) return true;
 
         return group.Enlisted && !_visits.Values.Any(v => v.Group == group.Tag && v.Phase != VisitPhase.Done);
     }
@@ -330,8 +442,9 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         if (!platoon.Held) PopulationSystem.HoldPlatoon(world, platoon.Id, true);
         if (group.Enlisted) return;
 
-        var counter = world.Buildings.Find(group.Counter)!;
-        PopulationSystem.SendPlatoon(world, platoon.Id, Spawner.Flat(Spawner.FrontOf(counter)));
+        var anchor = AnchorOf(world, group)!;
+        var goal = group.Plan.HasTea() ? TeaVisits.WaitSpot(world, TeaTableOf(world, group) ?? anchor) : Spawner.FrontOf(anchor);
+        PopulationSystem.SendPlatoon(world, platoon.Id, Spawner.Flat(goal));
         if (platoon.SquadId >= 0 && world.Squads.Find(platoon.SquadId) is { } squad) Enlist(world, group, squad.Members);
     }
 
@@ -345,7 +458,8 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { Animal: null, DiedTick: < 0 }) continue;
 
             var lasting = world.LastingIds.GetOrGive(who);
-            _visits[lasting.Value] = new Visit { Customer = lasting, Group = group.Tag, Kind = group.Kind };
+            var phase = group.Plan.HasTea() ? VisitPhase.TeaWaiting : VisitPhase.Arriving;
+            _visits[lasting.Value] = new Visit { Customer = lasting, Group = group.Tag, Kind = group.Kind, Plan = group.Plan, Phase = phase };
         }
 
         group.Enlisted = true;
@@ -360,6 +474,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         platoon.ModSpawned = false;
         platoon.ModTag = "";
         GaveUp(world, group);
+        EndVisits(world, group);
+    }
+
+    /// <summary>
+    /// Ends a group's visit goals and forgets it.
+    /// </summary>
+    void EndVisits(World world, CustomerGroup group)
+    {
         foreach (var (who, visit) in _present.Where(p => p.Value.Group == group.Tag))
         {
             if (world.Characters.TryResolveNext(who, out int slot) && ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
@@ -380,7 +502,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
             return;
         }
 
-        foreach (var visit in _visits.Values.Where(v => v.Group == group.Tag && v.Phase == VisitPhase.Arriving))
+        foreach (var visit in _visits.Values.Where(v => v.Group == group.Tag && v.Phase is VisitPhase.Arriving or VisitPhase.TeaWaiting))
         {
             string name = world.Characters.NameOf(world.LastingIds.Find(visit.Customer));
             Book.Add(new GuestRecord(world.GameHours, name, kind, GuestOutcome.Failed, 0, float.NaN, "gave up before reaching the counter"));
@@ -431,7 +553,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     #region Goal
 
     float IModGoal.Desire(in ModGoalAsk ask) =>
-        _present.TryGetValue(ask.Id, out var visit) && visit.Phase is VisitPhase.Arriving or VisitPhase.Massage or VisitPhase.Tea ? Want : 0;
+        _present.TryGetValue(ask.Id, out var visit) && Wants(visit.Phase) ? Want : 0;
+
+    /// <summary>
+    /// Whether the visit goal acts out a phase: walking to the counter, the tea table's door, a tea seat or a massage bed.
+    /// </summary>
+    static bool Wants(VisitPhase phase) => phase is VisitPhase.Arriving or VisitPhase.Massage or VisitPhase.Tea or VisitPhase.TeaWaiting;
 
     /// <summary>
     /// Walks the customer to its counter's front, or stands it there when it has arrived; one going for a massage walks to its bed, one going for
@@ -442,6 +569,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         if (!_present.TryGetValue(ask.Id, out var visit)) return false;
         if (visit.Phase == VisitPhase.Massage) return ToBed(world, ask.Slot, visit);
         if (visit.Phase == VisitPhase.Tea) return ToTable(world, ask.Slot, visit);
+        if (visit.Phase == VisitPhase.TeaWaiting) return ToDoor(world, ask.Slot, visit);
         if (CounterOf(world, visit) is not { } counter) return false;
         if (AtCounter(world, ask.Slot, counter))
             return TaskStart.Become(world, ask.Slot, CharacterTask.Idle, Row, TaskSource.Goal) == StartResult.Started;
@@ -470,6 +598,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         else if (visit.Phase == VisitPhase.Soaking) Soaking(world, slot, visit);
         else if (visit.Phase == VisitPhase.Massage) Massaging(world, slot, visit, hours);
         else if (visit.Phase == VisitPhase.Tea) Drinking(world, slot, visit, hours);
+        else if (visit.Phase == VisitPhase.TeaWaiting) AwaitSeat(world, slot, visit, hours);
     }
 
     /// <summary>
@@ -486,17 +615,6 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
 
         if (!AtCounter(world, slot, counter)) return;
 
-        if (!visit.TeaOffered)
-        {
-            visit.TeaOffered = true;
-            if (OfferTea(world, slot, visit, counter))
-            {
-                // The goal stands it at the counter: end it, so the next start walks it to the table.
-                if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
-                return;
-            }
-        }
-
         if (!IsOpen(counter.Id))
         {
             CheckInClosed(world, slot, visit);
@@ -510,13 +628,9 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// The counter was switched closed: a customer who had tea pays for it and goes, one who had nothing goes as a failed arrival.
+    /// The counter was switched closed: the customer goes as a failed arrival (tea it had is paid already).
     /// </summary>
-    void CheckInClosed(World world, int slot, Visit visit)
-    {
-        if (visit.Owed <= 0 || CustomerTypes.Find(visit.Kind) is not { } kind) Fail(world, slot, visit, "found check-in closed");
-        else Pay(world, slot, visit, kind, "tea, check-in closed");
-    }
+    void CheckInClosed(World world, int slot, Visit visit) => Fail(world, slot, visit, "found check-in closed");
 
     /// <summary>
     /// A soaking customer says its line once it sits in the water; one whose soak is gone (a load, a fight) leaves.
@@ -548,19 +662,20 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         bool towel = stock.Towels is not null;
         bool soap = stock.Soap is not null;
         var (price, suggested) = Prices.Visit(tub.Kind, towel, soap);
-        if (!Accepts(world, slot, visit, price / suggested))
+        if (!Accepts(world, slot, visit, price / suggested) || !Residents.Covers(world, slot, visit.Kind, visit.Owed + price))
         {
             TurnedAway(world, slot, visit, price);
             return true;
         }
 
+        bool dirty = DirtyFor(tub);
         if (!soaks.Send(world, slot, tub, player: false)) return false;
 
         Stock.Hand(world, slot, stock);
         visit.Towel = towel;
         visit.Soap = soap;
         visit.Price = price;
-        visit.DirtyTub = care.IsDirty(tub.Site.Id);
+        visit.DirtyTub = dirty;
         visit.Phase = VisitPhase.Soaking;
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
         return true;
@@ -578,16 +693,23 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// The first clean tub with a free seat and warm water in the counter's building, else the first dirty one nobody holds the scrubber job at. A
-    /// dirty tub with a scrubber is left to empty and be scrubbed (customers wait for it). Null for none.
+    /// The first tub with a free seat, warm water and a clean use left for one more bather in the counter's building (<see cref="DirtyFor"/>), else
+    /// the first dirty one nobody holds the scrubber job at. A dirty tub with a scrubber is left to empty and be scrubbed (customers wait for it).
+    /// Null for none.
     /// </summary>
     Tub? FreeTub(World world, BuildSite counter, IReadOnlyList<Tub> tubs)
     {
         var free = WarmSeats(counter, tubs).ToList();
-        if (free.FirstOrDefault(t => !care.IsDirty(t.Site.Id)) is { } clean) return clean;
+        if (free.FirstOrDefault(t => !DirtyFor(t)) is { } clean) return clean;
 
         return free.FirstOrDefault(t => !StaffRoles.StaffsPiece(world, t.Site.Id, StaffRole.Scrubber));
     }
+
+    /// <summary>
+    /// Whether one more bather getting into the tub finds it dirty: no clean use left beyond those the bathers in it now will use
+    /// (<see cref="TubCare.DirtyFor"/>).
+    /// </summary>
+    bool DirtyFor(Tub tub) => care.DirtyFor(tub, soaks.All.Count(s => s.Tub == tub.Site.Id));
 
     /// <summary>
     /// The tubs with a free seat and warm water in the counter's building, clean or dirty.
@@ -596,14 +718,15 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         tubs.Where(t => t.Building == counter.Parent && heating.Of(t.Building).Warm && soaks.FreeSeat(t) is not null);
 
     /// <summary>
-    /// Whether one of the player's people, alive and on their feet, stands at the counter.
+    /// Whether one of the player's people, alive and on their feet and not a customer (a Fiefdom resident visiting), stands at the counter.
     /// </summary>
-    static bool Staffed(World world, BuildSite counter)
+    bool Staffed(World world, BuildSite counter)
     {
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: true, Medical.Incapacitated: false }) continue;
+            if (_present.ContainsKey(table.IdOf(slot))) continue;
             if (Soaks.Flat(table.Next[slot].Position, counter.Position) <= StaffReach) return true;
         }
 
@@ -618,6 +741,26 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         if (_groups.GetValueOrDefault(visit.Group) is not { } group || world.Buildings.Find(group.Counter) is not { } site) return null;
 
         return Spawner.IsCounter(site) ? site : null;
+    }
+
+    /// <summary>
+    /// The group's counter, or for a group come for tea only its tea table, while it stands; null once it is gone.
+    /// </summary>
+    static BuildSite? AnchorOf(World world, CustomerGroup group)
+    {
+        if (world.Buildings.Find(group.Counter) is not { } site) return null;
+
+        return Spawner.IsCounter(site) || TeaVisits.IsTable(site) ? site : null;
+    }
+
+    /// <summary>
+    /// The tea table a group come for tea heads to: its own for tea only, else the open table nearest its counter; null for none.
+    /// </summary>
+    BuildSite? TeaTableOf(World world, CustomerGroup group)
+    {
+        if (AnchorOf(world, group) is not { } anchor) return null;
+
+        return TeaVisits.IsTable(anchor) ? anchor : OpenTable(world, anchor);
     }
 
     /// <summary>
@@ -640,6 +783,8 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     public void Bathed(World world, int slot, Soak soak, SoakEnd end)
     {
         if (!_visits.TryGetValue(soak.Bather.Value, out var visit) || visit.Phase != VisitPhase.Soaking) return;
+        if (soak.Missing > 0 && Robbed(world, slot, visit, soak.Missing)) return;
+
         if (end == SoakEnd.Abandoned)
         {
             Fail(world, slot, visit, "never got into the tub");
@@ -647,19 +792,20 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         }
 
         var kind = CustomerTypes.Find(visit.Kind);
+        var tub = world.Buildings.Find(soak.Tub);
+        float decor = Decorations.BonusIn(world, tub?.Parent);
         var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, end == SoakEnd.Cold, visit.DirtyTub, visit.Towel, visit.Soap,
-            soak.Robed == true, visit.LateTea);
+            soak.Robed == true, lateTea: false, decor);
         visit.Quality = quality.Total;
         if (end == SoakEnd.Cold) Barks.Say(world, world.Characters.IdOf(slot), visit.Kind, BarkEvent.Cold, purpose);
         if (kind is null || quality.Total < kind.Demand)
         {
-            Unhappy(world, slot, visit, $"quality {quality}");
+            Unhappy(world, slot, visit, quality.Losses());
             return;
         }
 
-        var tub = world.Buildings.Find(soak.Tub);
         visit.Owed += quality.Pay(visit.Price);
-        if (!OfferMassage(world, slot, visit, tub?.Parent)) Pay(world, slot, visit, kind, $"quality {quality}");
+        if (!OfferMassage(world, slot, visit, tub?.Parent)) Pay(world, slot, visit, kind, quality.Losses());
     }
 
     /// <summary>
@@ -667,6 +813,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     /// </summary>
     void Pay(World world, int slot, Visit visit, CustomerType kind, string why)
     {
+        if (kind.Key == Residents.Kind) visit.Owed = Residents.Take(world, slot, visit.Owed);
         world.Player.Money += visit.Owed;
         string name = world.Characters.NameOf(world.Characters.IdOf(slot));
         Note(world, $"{name} ({kind.Name}) paid {visit.Owed} cats, {why}.");
@@ -677,12 +824,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// The customer leaves without paying: a complaint, maybe a fight; the board lists it as <paramref name="outcome"/>.
+    /// The customer leaves without paying: a complaint, maybe a fight (never from a resident, who is the player's own); the board lists it as
+    /// <paramref name="outcome"/>.
     /// </summary>
     void Unhappy(World world, int slot, Visit visit, string why, GuestOutcome outcome = GuestOutcome.Complained)
     {
         var kind = CustomerTypes.Find(visit.Kind);
-        bool fight = kind is not null && Complaints.Complain(world, slot, kind, purpose, BathhouseSettings.Current);
+        bool complains = kind is not null && kind.Key != Residents.Kind;
+        bool fight = complains && Complaints.Complain(world, slot, kind!, purpose, BathhouseSettings.Current);
         Barks.Say(world, world.Characters.IdOf(slot), visit.Kind, fight ? BarkEvent.Fight : BarkEvent.Complaint, purpose);
 
         string name = world.Characters.NameOf(world.Characters.IdOf(slot));
@@ -693,12 +842,80 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
+    /// A customer finds <paramref name="missing"/> pieces it took off gone (<see cref="MissingGear"/>): blaming bandits, it goes on to pay for the
+    /// visit as usual (false); accusing the player (the visit's quality 0, relation lost) or attacking, it leaves without paying (true). A
+    /// resident, the player's own, accuses instead of attacking and costs no relation.
+    /// </summary>
+    bool Robbed(World world, int slot, Visit visit, int missing)
+    {
+        var who = world.Characters.IdOf(slot);
+        var kind = CustomerTypes.Find(visit.Kind);
+        bool resident = kind is null || kind.Key == Residents.Kind;
+        var reaction = MissingGear.Roll(world, who, purpose);
+        if (resident && reaction == GearReaction.Hostile) reaction = GearReaction.Accuse;
+
+        MissingGear.Say(world, who, reaction, purpose);
+        string pieces = missing == 1 ? "a piece of its clothes" : $"{missing} pieces of its clothes";
+        string name = world.Characters.NameOf(who);
+        if (reaction == GearReaction.Bandits)
+        {
+            Note(world, $"{name} ({KindName(visit)}) found {pieces} missing and blamed bandits.");
+            return false;
+        }
+
+        if (reaction == GearReaction.Accuse) visit.Quality = 0;
+        if (reaction == GearReaction.Accuse && !resident) Complaints.Accuse(world, slot, BathhouseSettings.Current);
+        if (reaction == GearReaction.Hostile) Complaints.Attack(world, slot);
+
+        string why = reaction == GearReaction.Accuse ? $"{pieces} went missing; accused you of theft" : $"{pieces} went missing; attacked";
+        Note(world, $"{name} ({KindName(visit)}) left without paying: {why}.");
+        Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), GuestOutcome.Complained, 0, visit.Quality, why));
+        Leave(world, slot, visit);
+        return true;
+    }
+
+    /// <summary>
+    /// The most a customer is asked to cover before taking tea: the tea and the cheapest bath after it.
+    /// </summary>
+    long TeaBill => Prices.Price(Service.Tea, TubKind.Small) + Prices.Visit(TubKind.Small).Price;
+
+    /// <summary>
+    /// The most a massage can cost: its hourly price for the whole <see cref="Massage.Hours"/> (an attendant's pay factor is at most 1).
+    /// </summary>
+    long MassageBill => (long)Math.Ceiling(Prices.Price(Service.Massage, TubKind.Small) * Massage.Hours);
+
+    /// <summary>
+    /// A Fiefdom resident the player sent to soak pays the tub's price from its household's purse (<see cref="Residents.ChargeSoak"/>), and the
+    /// board lists it.
+    /// </summary>
+    public void ChargeResident(World world, int slot, Soak soak)
+    {
+        if (world.Buildings.Find(soak.Tub) is not { } tub) return;
+
+        long paid = Residents.ChargeSoak(world, slot, tub, Prices);
+        if (paid <= 0) return;
+
+        string name = world.Characters.NameOf(world.Characters.IdOf(slot));
+        string kind = CustomerTypes.Find(Residents.Kind)?.Name ?? Residents.Kind;
+        Note(world, $"{name} ({kind}) paid {paid} cats for a soak.");
+        Book.Add(new GuestRecord(world.GameHours, name, kind, GuestOutcome.Paid, paid, float.NaN, "sent to soak"));
+    }
+
+    /// <summary>
     /// The customer leaves without a visit: the price was too high for it.
     /// </summary>
     void TurnedAway(World world, int slot, Visit visit, long price)
     {
         var who = world.Characters.IdOf(slot);
         Barks.Say(world, who, visit.Kind, BarkEvent.Pricey, purpose);
+
+        // One that still owes for tea pays for it.
+        if (visit.Owed > 0 && CustomerTypes.Find(visit.Kind) is { } kind)
+        {
+            Pay(world, slot, visit, kind, $"tea, then would not pay {price} cats for the bath");
+            return;
+        }
+
         string name = world.Characters.NameOf(who);
         Note(world, $"{name} ({KindName(visit)}) would not pay {price} cats.");
         Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), GuestOutcome.TurnedAway, 0, float.NaN, $"would not pay {price} cats"));
@@ -792,37 +1009,113 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     const ulong BreakSalt = 0xB2EA;
 
     /// <summary>
-    /// Offers an arrived customer tea before its bath: an open tea table of the player's near the counter that no other customer sits at, holding a
-    /// Tea Set or with a Tea server to bring one, and the tea price taken, send it to the table. False for none.
+    /// Walks a customer come for tea to the door of its tea table's building, or stands it there once it has arrived (the visit goal's start).
     /// </summary>
-    bool OfferTea(World world, int slot, Visit visit, BuildSite counter)
+    bool ToDoor(World world, int slot, Visit visit)
     {
-        if (FreeTable(world, counter) is not { } table || !Accepts(world, slot, visit, Prices.Percent(Service.Tea) / 100.0, TeaSalt)) return false;
+        if (_groups.GetValueOrDefault(visit.Group) is not { } group || TeaTableOf(world, group) is not { } table) return false;
 
+        var spot = TeaVisits.WaitSpot(world, table);
+        if (Soaks.Flat(world.Characters.Next[slot].Position, spot) <= Reach)
+            return TaskStart.Become(world, slot, CharacterTask.Idle, Row, TaskSource.Goal) == StartResult.Started;
+
+        return TaskStart.Walk(world, slot, spot, SpeedMode.Walk, Row, TaskSource.Goal) == StartResult.Started;
+    }
+
+    /// <summary>
+    /// A customer come for tea: takes a seat with a Tea Set as soon as one is free near its tea table, at the price it takes; waits at the door
+    /// while none is, up to <see cref="MostWait"/> there; goes without when no tea table is open.
+    /// </summary>
+    void AwaitSeat(World world, int slot, Visit visit, double hours)
+    {
+        if (_groups.GetValueOrDefault(visit.Group) is not { } group || TeaTableOf(world, group) is not { } near)
+        {
+            SkipTea(world, slot, visit, "found no open tea table");
+            return;
+        }
+
+        if (FreeTable(world, near) is { } table)
+        {
+            TakeSeat(world, slot, visit, table);
+            return;
+        }
+
+        ref readonly var hot = ref world.Characters.Next[slot];
+        if (hot.Task == (byte)CharacterTask.GoTo || Soaks.Flat(hot.Position, TeaVisits.WaitSpot(world, near)) > Reach) return;
+
+        visit.TeaWait += hours;
+        if (visit.TeaWait > MostWait) SkipTea(world, slot, visit, "waited too long for tea", unhappy: true);
+    }
+
+    /// <summary>
+    /// Sends the customer to a free seat with a Tea Set when it takes the tea price (and a resident can cover it); else it goes without.
+    /// </summary>
+    void TakeSeat(World world, int slot, Visit visit, BuildSite table)
+    {
+        long bill = visit.Plan == VisitPlan.Tea ? Prices.Price(Service.Tea, TubKind.Small) : TeaBill;
+        bool takes = Accepts(world, slot, visit, Prices.Percent(Service.Tea) / 100.0, TeaSalt);
+        if (!takes || !Residents.Covers(world, slot, visit.Kind, visit.Owed + bill))
+        {
+            SkipTea(world, slot, visit, "would not pay for tea", pricey: true);
+            return;
+        }
+
+        OfferTea(visit, table);
+
+        // The goal stands it at the door: end it, so the next start walks it to the table.
+        if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
+    }
+
+    /// <summary>
+    /// The customer goes without tea: one come for a bath too walks on to the counter; one come for tea only leaves (a failed visit, or a
+    /// complaint when it waited too long, or turned away by the price).
+    /// </summary>
+    void SkipTea(World world, int slot, Visit visit, string why, bool unhappy = false, bool pricey = false)
+    {
+        if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
+        if (visit.Plan.HasBath())
+        {
+            visit.ArrivedAt = double.NaN;
+            visit.Phase = VisitPhase.Arriving;
+            return;
+        }
+
+        if (pricey) TurnedAway(world, slot, visit, Prices.Price(Service.Tea, TubKind.Small));
+        else if (unhappy) Unhappy(world, slot, visit, why, GuestOutcome.Failed);
+        else Fail(world, slot, visit, why);
+    }
+
+    /// <summary>
+    /// Seats a customer at a tea table with a free seat and a Tea Set for it (<see cref="TeaTables.Takes"/>).
+    /// </summary>
+    void OfferTea(Visit visit, BuildSite table)
+    {
         visit.Table = table.Id;
+        visit.Seat = TeaTables.FreeSeat(AtTable(table.Id).Select(v => v.Seat)) ?? 0;
         visit.Sitting = false;
         visit.Drunk = 0;
         visit.TeaWait = 0;
         visit.ServeWait = 0;
         visit.Phase = VisitPhase.Tea;
-        return true;
     }
 
     /// <summary>
-    /// The nearest open, unheld tea table of the player's within <see cref="TeaReach"/> of the counter holding a Tea Set, else the nearest one a Tea
-    /// server works (tea houses often stand apart from the baths); null for none.
+    /// The nearest open tea table of the player's within <see cref="TeaReach"/> of a site (the group's table; tea houses often stand apart from
+    /// the baths) with a free seat and a Tea Set for one more customer; null for none.
     /// </summary>
-    BuildSite? FreeTable(World world, BuildSite counter)
-    {
-        var held = _visits.Values.Where(v => v.Phase == VisitPhase.Tea).Select(v => v.Table).ToHashSet();
-        var tables = world.Buildings.All
-            .Where(t => t.Record == Ids.TeaTable && t.Complete && !t.Destroyed && t.Owner == world.Player.Faction && IsOpen(t.Id) && !held.Contains(t.Id))
+    BuildSite? FreeTable(World world, BuildSite counter) =>
+        world.Buildings.All
+            .Where(t => t.Record == Ids.TeaTable && t.Complete && !t.Destroyed && t.Owner == world.Player.Faction && IsOpen(t.Id))
             .Where(t => Soaks.Flat(t.Position, counter.Position) <= TeaReach)
+            .Where(t => TeaTables.Takes(AtTable(t.Id).Count(), TeaSets(world, t)))
             .OrderBy(t => Soaks.Flat(t.Position, counter.Position))
             .ThenBy(t => t.Id, StringComparer.Ordinal)
-            .ToList();
-        return tables.FirstOrDefault(t => HasTea(world, t)) ?? tables.FirstOrDefault(t => Served(world, t));
-    }
+            .FirstOrDefault();
+
+    /// <summary>
+    /// The visits holding a seat at a tea table.
+    /// </summary>
+    IEnumerable<Visit> AtTable(string table) => _visits.Values.Where(v => v.Phase == VisitPhase.Tea && v.Table == table);
 
     /// <summary>
     /// Whether one of the player's people holds the Tea server job at the table, so a Tea Set comes to it.
@@ -830,19 +1123,23 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     static bool Served(World world, BuildSite table) => StaffRoles.StaffsPiece(world, table.Id, StaffRole.Tea);
 
     /// <summary>
-    /// Walks the customer to its tea table's front, or sits it down there when it has arrived (the visit goal's start); true when it sits.
+    /// Walks the customer to its seat at the tea table, or sits it down there when it has arrived and a Tea Set is on the table (the visit goal's
+    /// start); true when it sits.
     /// </summary>
     bool ToTable(World world, int slot, Visit visit)
     {
         if (TableOf(world, visit) is not { } table) return false;
-        if (Soaks.Flat(world.Characters.Next[slot].Position, WorkSpots.Front(table)) <= Reach) return SitAtTable(world, slot, visit, table);
 
-        return TaskStart.Walk(world, slot, WorkSpots.Front(table), SpeedMode.Walk, Row, TaskSource.Goal) == StartResult.Started;
+        var seat = TeaTables.SeatAt(table, visit.Seat);
+        if (Soaks.Flat(world.Characters.Next[slot].Position, seat) <= Reach) return HasTea(world, table) && SitAtTable(world, slot, visit, table);
+
+        return TaskStart.Walk(world, slot, seat, SpeedMode.Walk, Row, TaskSource.Goal) == StartResult.Started;
     }
 
     /// <summary>
-    /// A customer on its tea: sits down on arrival and waits for a Tea Set, drinking once there is one; done drinking, it owes the tea and goes on;
-    /// one that cannot get to the table in time, whose table is gone or closed, or whose table has no tea nor a server, goes on without.
+    /// A customer on its tea: sits down on arrival, drinking once there is a Tea Set; done drinking, it owes the tea and goes on. One that cannot get
+    /// to the table in time, or whose table is gone or closed, goes on without; one that finds no Tea Set on the way goes back to wait at the door;
+    /// a seated one whose set is gone waits for the Tea server, without one it goes on.
     /// </summary>
     void Drinking(World world, int slot, Visit visit, double hours)
     {
@@ -853,6 +1150,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         }
 
         bool tea = HasTea(world, table);
+        if (!tea && !visit.Sitting)
+        {
+            BackToDoor(world, slot, visit);
+            return;
+        }
+
         if (!tea && !Served(world, table))
         {
             AfterTea(world, slot, visit, "nobody serves tea");
@@ -877,6 +1180,16 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
+    /// A customer walking to its seat finds the table's Tea Sets gone: it goes back to wait at the door.
+    /// </summary>
+    void BackToDoor(World world, int slot, Visit visit)
+    {
+        visit.Table = null;
+        visit.Phase = VisitPhase.TeaWaiting;
+        if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
+    }
+
+    /// <summary>
     /// A seated customer without a Tea Set waits: past <see cref="TeaServeWait"/> the visit is late tea (once), past <see cref="TeaGiveUp"/> it goes
     /// on to the bath without.
     /// </summary>
@@ -893,25 +1206,25 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// A customer not sitting yet: sits at the table once it stands at its front; gives up the tea after <see cref="TeaMostWait"/> not walking
+    /// A customer not sitting yet: sits at the table once it stands at its seat; gives up the tea after <see cref="TeaMostWait"/> not walking
     /// there (a tea house may stand far from the counter, so the walk does not count).
     /// </summary>
     void ApproachTable(World world, int slot, Visit visit, BuildSite table, double hours)
     {
         ref readonly var hot = ref world.Characters.Next[slot];
         if (hot.Task == (byte)CharacterTask.GoTo) return;
-        if (Soaks.Flat(hot.Position, WorkSpots.Front(table)) <= Reach && SitAtTable(world, slot, visit, table)) return;
+        if (Soaks.Flat(hot.Position, TeaTables.SeatAt(table, visit.Seat)) <= Reach && SitAtTable(world, slot, visit, table)) return;
 
         visit.TeaWait += hours;
         if (visit.TeaWait > TeaMostWait) AfterTea(world, slot, visit, "could not get to the tea table");
     }
 
     /// <summary>
-    /// Sits the customer on the floor at the table's front, facing it, resting on the visit goal's row; true when it sits.
+    /// Sits the customer on the floor at its seat, facing the table, resting on the visit goal's row; true when it sits.
     /// </summary>
     bool SitAtTable(World world, int slot, Visit visit, BuildSite table)
     {
-        var at = WorkSpots.Front(table);
+        var at = TeaTables.SeatAt(table, visit.Seat);
         ref var hot = ref world.Characters.Next[slot];
         hot.Position = new Vector3(at.X, world.Walkability.GroundHeight(at.X, at.Z, at.Y), at.Z);
         hot.Yaw = MathF.Atan2(table.Position.X - at.X, table.Position.Z - at.Z);
@@ -954,8 +1267,9 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// The tea is over, drunk or not: the customer gets up and goes back to the counter to check in; one that already bathed (a visit from before
-    /// tea came first) takes a massage, else pays and leaves.
+    /// The tea is over, drunk or not: the customer gets up and pays for what it had at the table, a transaction of its own. One come for a bath
+    /// too goes on to the counter to check in; one come for tea only leaves (a failed visit when it had none). A visit saved after its bath (from
+    /// before tea came first) takes a massage, else pays and leaves.
     /// </summary>
     void AfterTea(World world, int slot, Visit visit, string why)
     {
@@ -964,19 +1278,41 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         visit.Table = null;
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
 
-        if (float.IsNaN(visit.Quality))
+        var kind = CustomerTypes.Find(visit.Kind);
+        if (!float.IsNaN(visit.Quality))
+        {
+            var building = world.Buildings.Find(_groups.GetValueOrDefault(visit.Group)?.Counter ?? "")?.Parent;
+            if (OfferMassage(world, slot, visit, building)) return;
+            if (kind is null) Leave(world, slot, visit);
+            else Pay(world, slot, visit, kind, why);
+            return;
+        }
+
+        if (kind is not null && visit.Owed > 0) PayTea(world, slot, visit, kind);
+        if (visit.Plan.HasBath())
         {
             visit.ArrivedAt = double.NaN;
             visit.Phase = VisitPhase.Arriving;
             return;
         }
 
-        var building = world.Buildings.Find(_groups.GetValueOrDefault(visit.Group)?.Counter ?? "")?.Parent;
-        if (OfferMassage(world, slot, visit, building)) return;
+        if (why == "tea") Barks.Say(world, world.Characters.IdOf(slot), visit.Kind, BarkEvent.Happy, purpose);
+        if (why == "tea") Leave(world, slot, visit);
+        else Fail(world, slot, visit, why);
+    }
 
-        var kind = CustomerTypes.Find(visit.Kind);
-        if (kind is null) Leave(world, slot, visit);
-        else Pay(world, slot, visit, kind, why);
+    /// <summary>
+    /// The customer pays what it owes for the tea (and a broken set), and the board lists it as a visit of its own.
+    /// </summary>
+    void PayTea(World world, int slot, Visit visit, CustomerType kind)
+    {
+        if (kind.Key == Residents.Kind) visit.Owed = Residents.Take(world, slot, visit.Owed);
+        world.Player.Money += visit.Owed;
+
+        string name = world.Characters.NameOf(world.Characters.IdOf(slot));
+        Note(world, $"{name} ({kind.Name}) paid {visit.Owed} cats for tea.");
+        Book.Add(new GuestRecord(world.GameHours, name, kind.Name, GuestOutcome.Paid, visit.Owed, float.NaN, "tea"));
+        visit.Owed = 0;
     }
 
     /// <summary>
@@ -988,7 +1324,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     /// <summary>
     /// Whether a tea table holds a Tea Set.
     /// </summary>
-    static bool HasTea(World world, BuildSite table) => Goods.Count(Goods.StoreOf(world, table), Ids.TeaSet) > 0;
+    static bool HasTea(World world, BuildSite table) => TeaSets(world, table) > 0;
+
+    /// <summary>
+    /// The Tea Sets on a tea table.
+    /// </summary>
+    static int TeaSets(World world, BuildSite table) => Goods.Count(Goods.StoreOf(world, table), Ids.TeaSet);
 
     #endregion
 
@@ -1001,6 +1342,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         if (Massage.FreeBed(world, building, _visits.Values, IsOpen) is not { } bed) return false;
         if (!Accepts(world, slot, visit, Prices.Percent(Service.Massage) / 100.0, MassageSalt)) return false;
+        if (!Residents.Covers(world, slot, visit.Kind, visit.Owed + MassageBill)) return false;
 
         visit.Bed = bed.Id;
         visit.Phase = VisitPhase.Massage;
@@ -1078,6 +1420,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         var station = Massage.Station(world, bed);
         var attendant = station is not null && Massage.TowelsIn(world, station) > 0 ? Massage.Attendant(world, station) : null;
+        visit.Attendant = attendant is { } who ? world.Characters.IdOf(who.Slot) : CharacterId.None;
         if (attendant is not { } at)
         {
             visit.BedWait += hours;
@@ -1100,6 +1443,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
 
         if (visit.Lying) world.Fixtures.LeaveBed(world, world.Characters.IdOf(slot));
         visit.Lying = false;
+        visit.Attendant = CharacterId.None;
         visit.Owed += (long)Math.Round(visit.MassagePay);
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
 

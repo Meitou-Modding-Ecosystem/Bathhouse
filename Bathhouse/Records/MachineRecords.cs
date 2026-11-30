@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 
 namespace Bathhouse.Records;
 
@@ -49,11 +50,13 @@ static class MachineRecords
         TeaBenchWork(game),
         WasherWork(game),
         CisternWork(game),
+        RackWork(game),
         .. Specs.Select(s => Building(game, s, s.WorkId)),
         TeaBench(game),
         Washer(game),
         Boiler(game),
         Cistern(game),
+        Rack(game),
     ];
 
     #region Production machines
@@ -77,6 +80,7 @@ static class MachineRecords
         record.Floats["use range"] = WorkSpots.OperatorReach;
         RecordKit.Links(record, "consumes", [.. spec.Consumes.Select(f => (f.Item, f.Holds, f.Rate))]);
         RecordKit.Links(record, "produces", [.. spec.Produces.Select(f => (f.Item, f.Holds, 0))]);
+        if (spec.Id == Ids.TeaDryer) record.Ints["stat used"] = (int)StatsEnumerated.Cooking;
         return record;
     }
 
@@ -230,7 +234,8 @@ static class MachineRecords
     }
 
     /// <summary>
-    /// The water cistern: the game's Old Water Tower look (until a model of its own) without its storage grid, with the cistern functionality.
+    /// The water cistern: its own look (the Old Water Tower's without the model) with the Water Tower's build cost and front use nodes, without a
+    /// storage grid, with the cistern functionality.
     /// </summary>
     static FcsRecord Cistern(GameDatabase game)
     {
@@ -239,6 +244,7 @@ static class MachineRecords
         var record = RecordKit.Copy(model, Ids.Cistern, "Water Cistern", "functionality", "upgrades to", "limit inventory");
 
         if (model != standIn) KeepCost(standIn, record);
+        if (model != standIn) FurnitureRecords.AddFrontNodes(record, Ids.Cistern);
         RecordKit.Links(record, "functionality", (Ids.CisternWork, 0, 0));
         record.Bools["has inventory"] = false;
         record.Ints["max operators"] = 0;
@@ -246,6 +252,58 @@ static class MachineRecords
         record.Strings["building category"] = RecordKit.BuildCategory;
         record.Strings["Description"] = "Holds Water for your haulers to draw from, as from a well. Give one of your people its Water carrier job"
             + " (Shift + right click, or the panel button) and they fill it from your wells.";
+        record.Bools["creates player town"] = true;
+        return record;
+    }
+
+    #endregion
+
+    #region Used tea rack
+
+    /// <summary>
+    /// The Used Tea Sets the rack's input holds, and the Teaware its output holds.
+    /// </summary>
+    public const int RackHolds = 20;
+
+    /// <summary>
+    /// The used tea rack's functionality: an automatic refinery as the game's auto-looms are (max operators 0), Used Tea Sets in and Teaware out.
+    /// The building's output rate 0 keeps the engine from running it: the mod rinses a set an hour while the building has hot water
+    /// (<see cref="Bathing.TeaWorks"/>), and the Auto-Haul jobs move the sets in and the Teaware out.
+    /// </summary>
+    static FcsRecord RackWork(GameDatabase game)
+    {
+        var model = RecordKit.Model(game, FcsRecordType.BuildingFunctionality, "1926-gamedata.base", "well");
+        var record = RecordKit.Copy(model, Ids.UsedTeaRackWork, "Used Tea Rack", "consumes", "produces");
+
+        record.Ints["function"] = RefineryFunction;
+        record.Ints["max operators"] = 0;
+        record.Ints.Remove("world resource mining");
+        record.Bools["is production building"] = true;
+        RecordKit.Links(record, "consumes", (Ids.UsedTeaSet, RackHolds, 100));
+        RecordKit.Links(record, "produces", (Ids.Teaware, RackHolds, 0));
+        return record;
+    }
+
+    /// <summary>
+    /// The used tea rack: its own look (the Shelf's without the model) with the Shelf's build cost and front use nodes, without a storage grid,
+    /// with the rack functionality.
+    /// </summary>
+    static FcsRecord Rack(GameDatabase game)
+    {
+        var standIn = RecordKit.Model(game, FcsRecordType.Building, "3470-otto.mod", "Shelf");
+        var model = FurnitureRecords.OwnLook(game, Ids.UsedTeaRack) ?? standIn;
+        var record = RecordKit.Copy(model, Ids.UsedTeaRack, "Used Tea Rack", "functionality", "upgrades to", "limit inventory");
+
+        if (model != standIn) KeepCost(standIn, record);
+        if (model != standIn) FurnitureRecords.AddFrontNodes(record, Ids.UsedTeaRack);
+        RecordKit.Links(record, "functionality", (Ids.UsedTeaRackWork, 0, 0));
+        record.Bools["has inventory"] = false;
+        record.Ints["max operators"] = 0;
+        record.Floats["output rate"] = 0;
+        record.Strings["building category"] = RecordKit.BuildCategory;
+        record.Strings["Description"] = "Rinses Used Tea Sets into Teaware, one an hour, on its own while the building has hot water. Holds 20"
+            + " used sets and 20 rinsed Teaware. The Tea server brings used sets; give one of your people its Auto-Haul job to fill it and to"
+            + " carry the Teaware to a teaware shelf.";
         record.Bools["creates player town"] = true;
         return record;
     }

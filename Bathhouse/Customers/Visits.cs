@@ -28,9 +28,69 @@ public enum VisitPhase
     Massage,
 
     /// <summary>
-    /// Soaked and going to a tea table, or sitting on the floor at it drinking (from layout 7).
+    /// Going to a tea table, or sitting on the floor at it drinking (from layout 7).
     /// </summary>
     Tea,
+
+    /// <summary>
+    /// Come for tea: walking to the tea table's building door, or waiting there for a seat with a Tea Set (from layout 11).
+    /// </summary>
+    TeaWaiting,
+}
+
+/// <summary>
+/// What a guest came for (docs/bathhouse.md "Tea visits"): tea and then a bath, a bath only, or tea only.
+/// </summary>
+public enum VisitPlan
+{
+    /// <summary>
+    /// A bath only (first, so saves from before plans read as baths).
+    /// </summary>
+    Bath,
+
+    /// <summary>
+    /// Tea, then a bath.
+    /// </summary>
+    Both,
+
+    /// <summary>
+    /// Tea only.
+    /// </summary>
+    Tea,
+}
+
+/// <summary>
+/// The roll of what a group comes for.
+/// </summary>
+public static class VisitPlans
+{
+    /// <summary>
+    /// The chance a group comes for both tea and a bath when both are open; the rest split evenly between one or the other.
+    /// </summary>
+    public const float BothChance = 0.75f;
+
+    /// <summary>
+    /// What a group comes for, from a draw in [0, 1): with a bath and tea both open, <see cref="BothChance"/> both, else a bath or tea only, half
+    /// each; with one open, that one.
+    /// </summary>
+    public static VisitPlan Roll(float draw, bool bath, bool tea)
+    {
+        if (!tea) return VisitPlan.Bath;
+        if (!bath) return VisitPlan.Tea;
+        if (draw < BothChance) return VisitPlan.Both;
+
+        return draw < BothChance + (1 - BothChance) / 2 ? VisitPlan.Bath : VisitPlan.Tea;
+    }
+
+    /// <summary>
+    /// Whether a plan takes tea.
+    /// </summary>
+    public static bool HasTea(this VisitPlan plan) => plan != VisitPlan.Bath;
+
+    /// <summary>
+    /// Whether a plan takes a bath.
+    /// </summary>
+    public static bool HasBath(this VisitPlan plan) => plan != VisitPlan.Tea;
 }
 
 /// <summary>
@@ -57,6 +117,11 @@ public sealed class Visit
     /// Where the visit stands.
     /// </summary>
     public VisitPhase Phase { get; set; }
+
+    /// <summary>
+    /// What it came for (its group's).
+    /// </summary>
+    public VisitPlan Plan { get; set; }
 
     /// <summary>
     /// The game hour it reached the counter; NaN before.
@@ -94,7 +159,7 @@ public sealed class Visit
     public bool Soap { get; set; } = true;
 
     /// <summary>
-    /// What it owes for the soak and tea, paid when its massage ends.
+    /// What it owes: for the tea, paid when it leaves the table; for the soak, paid when it leaves or its massage ends.
     /// </summary>
     public long Owed { get; set; }
 
@@ -112,6 +177,11 @@ public sealed class Visit
     /// Game hours massaged so far.
     /// </summary>
     public double Massaged { get; set; }
+
+    /// <summary>
+    /// The attendant who worked the massage at the last check; none while nobody did (not saved: set again by the next check).
+    /// </summary>
+    public CharacterId Attendant { get; set; } = CharacterId.None;
 
     /// <summary>
     /// Game hours lying on the bed with no attendant.
@@ -134,6 +204,11 @@ public sealed class Visit
     public string? Table { get; set; }
 
     /// <summary>
+    /// Its seat at the tea table (<see cref="TeaTables.SeatAt"/>).
+    /// </summary>
+    public int Seat { get; set; }
+
+    /// <summary>
     /// Whether it sits at its tea table.
     /// </summary>
     public bool Sitting { get; set; }
@@ -144,12 +219,13 @@ public sealed class Visit
     public double Drunk { get; set; }
 
     /// <summary>
-    /// Game hours it has spent getting to its tea table.
+    /// Game hours it has spent getting to its tea table, or waiting at the door for a seat with a Tea Set.
     /// </summary>
     public double TeaWait { get; set; }
 
     /// <summary>
-    /// Whether the visit has had its chance at tea before the bath (taken or not), so the counter checks it in next.
+    /// Whether the visit has had its chance at tea before the bath (taken or not), so the counter checks it in next. Kept for saves; tea now comes
+    /// from <see cref="Plan"/>.
     /// </summary>
     public bool TeaOffered { get; set; }
 
@@ -159,15 +235,14 @@ public sealed class Visit
     public double ServeWait { get; set; }
 
     /// <summary>
-    /// Whether the customer waited longer than <see cref="Clientele.TeaServeWait"/> for its tea: the visit's quality drops by
-    /// <see cref="Quality.LateTeaWeight"/>.
+    /// Whether the customer waited longer than <see cref="Clientele.TeaServeWait"/> for its tea (posted once).
     /// </summary>
     public bool LateTea { get; set; }
 }
 
 /// <summary>
 /// A group of customers the mod sent: its platoon's tag (<c>Platoon.ModTag</c>, saved by the game, how the group finds its platoon after a load),
-/// its kind, the counter it is sent to, when it was spawned and whether its members have been enlisted as visits.
+/// its kind, what it came for, the counter or tea table it is sent to, when it was spawned and whether its members have been enlisted as visits.
 /// </summary>
 public sealed class CustomerGroup
 {
@@ -182,9 +257,14 @@ public sealed class CustomerGroup
     public required string Kind { get; init; }
 
     /// <summary>
-    /// The counter's site id.
+    /// Where it goes: the counter's site id, or the tea table's for a group come for tea only.
     /// </summary>
     public required string Counter { get; init; }
+
+    /// <summary>
+    /// What it came for.
+    /// </summary>
+    public VisitPlan Plan { get; set; }
 
     /// <summary>
     /// The game hour it was spawned.

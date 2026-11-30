@@ -44,8 +44,9 @@ public static class GuestList
             views.Add(visit.Phase switch
             {
                 VisitPhase.Arriving => Arriving(name, kind, visit),
-                VisitPhase.Soaking => Soaking(name, kind, visit, soaks.Of(who), tubs, length),
+                VisitPhase.Soaking => Soaking(world, name, kind, visit, soaks.Of(who), tubs, length),
                 VisitPhase.Tea => Drinking(name, kind, visit),
+                VisitPhase.TeaWaiting => WaitingForTea(name, kind, visit),
                 _ => Massaged(name, kind, visit),
             });
         }
@@ -68,13 +69,16 @@ public static class GuestList
     /// <summary>
     /// A guest checked in: walking to its tub or soaking.
     /// </summary>
-    static GuestView Soaking(string name, string kind, Visit visit, Soak? soak, IReadOnlyList<Tub> tubs, Func<TubKind, double> length)
+    static GuestView Soaking(World world, string name, string kind, Visit visit, Soak? soak, IReadOnlyList<Tub> tubs,
+        Func<TubKind, double> length)
     {
         if (soak is null) return new GuestView(name, kind, "going to the tub", "", float.NaN, "");
 
         var tub = tubs.FirstOrDefault(t => t.Site.Id == soak.Tub);
         double hours = tub is null ? 0 : length(tub.Kind);
-        var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, false, visit.DirtyTub, visit.Towel, visit.Soap, soak.Robed != false);
+        float decor = Decorations.BonusIn(world, tub?.Site.Parent);
+        var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, false, visit.DirtyTub, visit.Towel, visit.Soap, soak.Robed != false,
+            decor: decor);
         string where = tub is null ? "tub" : $"{tub.Kind.ToString().ToLowerInvariant()} tub";
         string status = soak.Seated ? $"soaking in the {where}" : "going to the tub";
         return new GuestView(name, kind, status, Hours(hours - soak.Soaked), quality.Total, Issues(quality));
@@ -85,6 +89,14 @@ public static class GuestList
     /// </summary>
     static GuestView Drinking(string name, string kind, Visit visit) =>
         new(name, kind, visit.Sitting ? "drinking tea" : "going to the tea table", Hours(Clientele.TeaHours - visit.Drunk), visit.Quality, "");
+
+    /// <summary>
+    /// A guest come for tea, walking to the tea table's door or waiting there for a seat with a Tea Set.
+    /// </summary>
+    static GuestView WaitingForTea(string name, string kind, Visit visit) =>
+        visit.TeaWait > 0
+            ? new(name, kind, "waiting at the door for tea", Hours(Clientele.MostWait - visit.TeaWait), float.NaN, "")
+            : new(name, kind, "walking to the tea house", "", float.NaN, "");
 
     /// <summary>
     /// A guest on a massage bed.

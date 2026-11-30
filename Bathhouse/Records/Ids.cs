@@ -66,7 +66,8 @@ public static class Ids
     /// The machines' functionalities (<c>BUILDING_FUNCTIONALITY</c>), in the order of <see cref="TowelLoom"/> and the machines after it.
     /// </summary>
     public const string TowelLoomWork = "20-" + FileName, SoapPressWork = "21-" + FileName, WasherWork = "22-" + FileName,
-        TeaDryerWork = "23-" + FileName, KilnWork = "24-" + FileName, TeaBenchWork = "25-" + FileName, CisternWork = "26-" + FileName;
+        TeaDryerWork = "23-" + FileName, KilnWork = "24-" + FileName, TeaBenchWork = "25-" + FileName, CisternWork = "26-" + FileName,
+        UsedTeaRackWork = "27-" + FileName;
 
     /// <summary>
     /// The production machines and the tea bench (<c>BUILDING</c>).
@@ -122,6 +123,18 @@ public static class Ids
     /// </summary>
     public const string TeawareShelf = "67-" + FileName, TeaSetCabinet = "68-" + FileName, UsedTeaRack = "69-" + FileName;
 
+    /// <summary>
+    /// The monkey wall art, the Okran diorama and the bonedog and gorillo statues: decorations, numbered past the animations because 60 to 99 are
+    /// taken.
+    /// </summary>
+    public const string MonkeyWallArt = "100-" + FileName, OkranDiorama = "101-" + FileName, BonedogStatue = "102-" + FileName,
+        GorilloStatue = "103-" + FileName;
+
+    /// <summary>
+    /// The robe rack: service furniture holding only clean robes, numbered after the decorations of 100 to 103.
+    /// </summary>
+    public const string RobeRack = "104-" + FileName;
+
     #endregion
 
     #region Effects
@@ -149,7 +162,10 @@ public static class Ids
         KilnLook = "901800-" + FileName, ReviewBoardLook = "902100-" + FileName, StatueLook = "902200-" + FileName,
         ZenGardenLook = "902300-" + FileName, TeaDisplayLook = "902400-" + FileName, TeaShelfLook = "902500-" + FileName,
         RobeHamperLook = "902600-" + FileName, SoapShelfLook = "902700-" + FileName, TeawareShelfLook = "902800-" + FileName,
-        TeaSetCabinetLook = "902900-" + FileName, UsedTeaRackLook = "903000-" + FileName;
+        TeaSetCabinetLook = "902900-" + FileName, UsedTeaRackLook = "903000-" + FileName,
+        CisternLook = "903100-" + FileName, MonkeyWallArtLook = "903200-" + FileName,
+        OkranDioramaLook = "903300-" + FileName, BonedogStatueLook = "903400-" + FileName,
+        GorilloStatueLook = "903500-" + FileName, RobeRackLook = "903600-" + FileName;
 
     #endregion
 
@@ -199,6 +215,63 @@ public static class Ids
     /// The tea table sit's <c>COMBAT_TECHNIQUE</c> and the mod's <c>ANIMATION_FILE</c> (<see cref="AnimationRecords"/>).
     /// </summary>
     public const string TeaSitMove = "95-" + FileName, Animations = "96-" + FileName;
+
+    /// <summary>
+    /// The bath's <c>COMBAT_TECHNIQUE</c>s: kneeling into the water, then washing (<see cref="AnimationRecords"/>).
+    /// </summary>
+    public const string BathEnterMove = "97-" + FileName, BathWashMove = "98-" + FileName;
+
+    /// <summary>
+    /// The tub scrubber's floor scrubbing <c>COMBAT_TECHNIQUE</c> (<see cref="AnimationRecords"/>).
+    /// </summary>
+    public const string FloorScrubMove = "99-" + FileName;
+
+    #endregion
+
+    #region Looks
+
+    /// <summary>
+    /// The record id of the piece's own look (its structure model's building), null for a piece without one.
+    /// </summary>
+    public static string? LookOf(string piece) => piece switch
+    {
+        SmallTub => SmallTubLook,
+        MediumTub => MediumTubLook,
+        LargeTub => LargeTubLook,
+        OilBath => OilBathLook,
+        BloodBath => BloodBathLook,
+        MassageBed => MassageBedLook,
+        MassageStation => MassageStationLook,
+        Boiler => BoilerLook,
+        Counter => CounterLook,
+        Hamper => HamperLook,
+        Lockers => LockersLook,
+        TowelRack => TowelRackLook,
+        TeaTable => TeaTableLook,
+        SoapPress => SoapPressLook,
+        TeaBench => TeaBenchLook,
+        TowelLoom => TowelLoomLook,
+        WashingMachine => WashingMachineLook,
+        TeaDryer => TeaDryerLook,
+        Kiln => KilnLook,
+        ReviewBoard => ReviewBoardLook,
+        Statue => StatueLook,
+        ZenGarden => ZenGardenLook,
+        TeaDisplay => TeaDisplayLook,
+        TeaShelf => TeaShelfLook,
+        MonkeyWallArt => MonkeyWallArtLook,
+        OkranDiorama => OkranDioramaLook,
+        BonedogStatue => BonedogStatueLook,
+        GorilloStatue => GorilloStatueLook,
+        RobeHamper => RobeHamperLook,
+        RobeRack => RobeRackLook,
+        SoapShelf => SoapShelfLook,
+        TeawareShelf => TeawareShelfLook,
+        TeaSetCabinet => TeaSetCabinetLook,
+        UsedTeaRack => UsedTeaRackLook,
+        Cistern => CisternLook,
+        _ => null,
+    };
 
     #endregion
 }

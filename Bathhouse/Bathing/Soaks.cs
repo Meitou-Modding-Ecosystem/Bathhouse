@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Bathhouse.Records;
 using Meitou.Data.Gameplay.Ai;
@@ -55,12 +56,14 @@ public sealed class Soak
     public bool? Robed { get; set; }
 
     /// <summary>
-    /// Whether it changed into a robe from the lockers, which it takes off after the soak.
+    /// Whether it undressed or changed into a robe from a robe rack, which it undoes after the soak.
     /// </summary>
     public bool Changed { get; set; }
 
     /// <summary>
-    /// The record of the piece it took off for the robe, now in its main grid or bag; empty for none.
+    /// "*" and the count of pieces it took off when they carry its mark (<see cref="Robes"/>; a bare "*" from before the count); in a save from
+    /// before the marks, the record of the one piece it took
+    /// off for the robe, now in its main grid or bag, or empty for none.
     /// </summary>
     public string Stowed { get; set; } = "";
 
@@ -68,6 +71,17 @@ public sealed class Soak
     /// Whether it sits in the water now (not saved: tasks are not, so a loaded bather walks back in).
     /// </summary>
     public bool Seated { get; set; }
+
+    /// <summary>
+    /// The tick it last sat down in the water, which starts its bath clips (not saved, as <see cref="Seated"/>).
+    /// </summary>
+    public long SeatedAt { get; set; }
+
+    /// <summary>
+    /// The pieces it took off and found nowhere when it dressed again (<see cref="Robes.TakeOff"/>), for the owner's callback (not saved: set just
+    /// before it).
+    /// </summary>
+    public int Missing { get; set; }
 }
 
 /// <summary>
@@ -129,6 +143,12 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
     /// The soaks of the bathers in the world now, by character id: what <see cref="IModGoal.Desire"/> reads. Rebuilt in the serial step.
     /// </summary>
     Dictionary<CharacterId, Soak> _present = [];
+
+    /// <summary>
+    /// The bathers in the water and the tick each sat down, published after each serial step and each sit-down for <see cref="SeatedSince"/> (read from the
+    /// animation's parallel step).
+    /// </summary>
+    volatile FrozenDictionary<CharacterId, long> _bathers = FrozenDictionary<CharacterId, long>.Empty;
 
     /// <summary>
     /// Every soak, for saving, hashing and the debug view.
@@ -227,7 +247,35 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
         }
 
         DropStale(world);
+        PublishBathers();
     }
+
+    /// <summary>
+    /// The work bars of the player's bathers in the water (<see cref="WorkBars"/>): each filled with its soak so far over the tub's soak length.
+    /// </summary>
+    public IEnumerable<(CharacterId Who, TaskBar Bar)> Bars(World world, Func<Tub, double> length)
+    {
+        foreach (var (who, soak) in _present)
+        {
+            if (!soak.Player || !soak.Seated || TubOf(world, soak) is not { } tub) continue;
+
+            double hours = length(tub);
+            yield return (who, WorkBars.Bar(WorkBars.Bathing, hours > 0 ? soak.Soaked / hours : 0));
+        }
+    }
+
+    /// <summary>
+    /// Publishes the bathers in the water for <see cref="SeatedSince"/>.
+    /// </summary>
+    void PublishBathers() =>
+        _bathers = _present
+            .Where(p => p.Value.Seated)
+            .ToFrozenDictionary(p => p.Key, p => p.Value.SeatedAt);
+
+    /// <summary>
+    /// The tick a bather sat down in the water, as of the last serial step; null when it is not in the water. Its bath clips run from then.
+    /// </summary>
+    public long? SeatedSince(CharacterId id) => _bathers.TryGetValue(id, out long tick) ? tick : null;
 
     /// <summary>
     /// One bather: called off when its tub is gone, it is down or it waited too long; stepped in on arrival; its soak counted while seated.
@@ -273,7 +321,15 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
         soak.Robed ??= Robes.PutOn(world, slot, tub.Building, soak, data);
         if (!InSeat(world, slot, tub, soak)) Place(world, slot, Tubs.SeatAt(tub, soak.Seat));
 
+        bool wasSeated = soak.Seated;
         soak.Seated = Rest(world, slot);
+        if (soak.Seated && !wasSeated)
+        {
+            // Published at once, so the kneel plays from its start rather than from the next serial step.
+            soak.SeatedAt = world.Tick;
+            PublishBathers();
+        }
+
         return soak.Seated;
     }
 
@@ -313,7 +369,7 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
     /// </summary>
     void Drop(World world, int slot, Soak soak, SoakEnd end)
     {
-        Robes.TakeOff(world, slot, world.Buildings.Find(soak.Tub)?.Parent, soak, data);
+        soak.Missing = Robes.TakeOff(world, slot, world.Buildings.Find(soak.Tub)?.Parent, soak, data);
         _soaks.Remove(soak.Bather.Value);
         _present.Remove(world.Characters.IdOf(slot));
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
@@ -385,7 +441,7 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
     /// <summary>
     /// Stands the character at a point, on the floor nearest the point's height there, as the debug menu's teleport does.
     /// </summary>
-    static void Place(World world, int slot, Vector3 point)
+    internal static void Place(World world, int slot, Vector3 point)
     {
         var table = world.Characters;
         TaskStart.Stand(table, slot);

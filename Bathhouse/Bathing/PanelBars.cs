@@ -79,11 +79,11 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     #region Tubs and heat
 
     /// <summary>
-    /// A tub's bars: Clean or Dirty, its water's heat with the seats taken, and who scrubs it.
+    /// A tub's bars: its clean uses left, its water's heat with the seats taken, and who scrubs it.
     /// </summary>
     IEnumerable<Bar> TubBars(World world, Tub tub, int taken)
     {
-        foreach (var bar in TubBars(heating.Of(tub.Building), taken, tub.Seats, care.IsDirty(tub.Site.Id))) yield return bar;
+        foreach (var bar in TubBars(heating.Of(tub.Building), taken, tub.Seats, care.Left(tub))) yield return bar;
 
         yield return Scrubber(world, tub, taken);
     }
@@ -95,16 +95,16 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     {
         string id = tub.Site.Id;
         if (StaffRoles.HolderAt(world, id, StaffRole.Scrubber) is not { } slot || world.Characters.Cold(slot) is not { } cold)
-            return new Bar("Scrubber: none", 0, "", "Nobody holds the Tub scrubber job at this tub, so it stays dirty after each soak.");
+            return new Bar("Scrubber: none", 0, "", "Nobody holds the Tub scrubber job at this tub, so its clean uses are not given back.");
 
-        if (!care.IsDirty(id)) return new Bar($"Scrubber: {cold.Name}", 1, "", $"{cold.Name} holds the Tub scrubber job here.");
+        if (!care.NeedsScrub(id)) return new Bar($"Scrubber: {cold.Name}", 1, "", $"{cold.Name} holds the Tub scrubber job here.");
 
         var (value, why) = ScrubState(cold, id, taken);
         return new Bar($"Scrubber: {cold.Name}", 0.5f, value, why);
     }
 
     /// <summary>
-    /// What a dirty tub's scrubber is doing about it, as a short value and its tip.
+    /// What a used tub's scrubber is doing about it, as a short value and its tip.
     /// </summary>
     static (string Value, string Tip) ScrubState(CharacterCold cold, string tub, int taken)
     {
@@ -120,13 +120,12 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     }
 
     /// <summary>
-    /// A tub's state bars: Clean or Dirty, then its water's heat with the seats taken.
+    /// A tub's state bars: Clean with its clean uses <paramref name="left"/> over its seats, or Dirty with none, then its water's heat with the seats
+    /// taken.
     /// </summary>
-    public static IEnumerable<Bar> TubBars(BuildingHeat heat, int taken, int seats, bool dirty)
+    public static IEnumerable<Bar> TubBars(BuildingHeat heat, int taken, int seats, int left)
     {
-        yield return dirty
-            ? new Bar("Dirty", 0, "", "Used since it was last scrubbed. A Tub scrubber cleans it; a dirty tub makes a worse soak.")
-            : new Bar("Clean", 1, "", "Scrubbed since it was last used.");
+        yield return Cleanliness(seats, left);
 
         float warmth = heat.Heat switch
         {
@@ -137,6 +136,18 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
         string water = heat.Warm ? heat.Heat == Heat.Hot ? "Water: hot" : "Water: lukewarm" : "Water: cold";
         string why = BathhouseSystem.Describe(heat.Heat);
         yield return new Bar(water, warmth, $"{taken}/{seats}", char.ToUpperInvariant(why[0]) + why[1..] + ". Seats taken over seats.");
+    }
+
+    /// <summary>
+    /// A tub's cleanliness bar: its clean uses left over its seats (one use per seat; each soak that ends uses one).
+    /// </summary>
+    static Bar Cleanliness(int seats, int left)
+    {
+        const string tip = "Clean uses left: one per seat, and each soak that ends uses one. With none left the tub is dirty and makes a worse soak. "
+            + "A Tub scrubber scrubs a used tub once it is empty, which gives every use back.";
+        float fraction = seats == 0 ? 0 : (float)left / seats;
+
+        return new Bar(left == 0 ? "Dirty" : "Clean", fraction, $"{left}/{seats}", tip);
     }
 
     /// <summary>
@@ -180,32 +191,31 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     #region Tea
 
     /// <summary>
-    /// A used tea rack's own bars: its rinse under way with the used sets waiting, and whether a teaware shelf in the building has room.
+    /// A used tea rack's own bars: its rinse under way with the used sets waiting, and the rinsed Teaware in its output over its room.
     /// </summary>
     IEnumerable<Bar> RackBars(World world, BuildSite rack)
     {
-        int used = Goods.Count(Goods.StoreOf(world, rack), Ids.UsedTeaSet);
+        var (used, rinsed, holds) = TeaWorks.Contents(world, rack);
         const string rinseTip = "Rinses one Used Tea Set an hour into Teaware while the building has hot water. Used sets waiting at the right.";
         yield return new Bar("Rinsing", (float)tea.Rinsed(rack.Id), Count(used), rinseTip);
 
-        bool any = Goods.PiecesIn(world, rack.Parent, Ids.TeawareShelf).Any();
-        bool room = TeaWorks.Shelf(world, rack.Parent) is not null;
-        string shelf = room ? "Teaware shelf: room"
-            : any ? "Teaware shelf: full"
-            : "Teaware shelf: none";
-        yield return new Bar(shelf, room ? 1 : 0, "", "Rinsed Teaware goes onto a teaware shelf in the same building with room; without one it waits.");
+        const string outTip = "Rinsed Teaware waits here until a hauler on the rack's Auto-Haul job carries it to a teaware shelf. Rinsing stops when"
+            + " it is full.";
+        float share = holds > 0 ? (float)rinsed / holds : 0;
+        yield return new Bar(rinsed >= holds && holds > 0 ? "Teaware: full" : "Teaware", share, Count(rinsed), outTip);
     }
 
     /// <summary>
-    /// A tea table's bars: the set on it, and who serves it.
+    /// A tea table's bars: the Tea Sets on it, the used ones to clear, and who serves it.
     /// </summary>
     static IEnumerable<Bar> TableBars(World world, BuildSite table)
     {
         var store = Goods.StoreOf(world, table);
-        var set = Goods.Count(store, Ids.TeaSet) > 0 ? new Bar("Tea Set ready", 1, "", "An arriving customer can have tea here before the bath.")
-            : Goods.Count(store, Ids.UsedTeaSet) > 0 ? new Bar("Used Tea Set to clear", 0, "", "The tea server takes it to a used tea rack.")
-            : new Bar("No Tea Set", 0, "", "The tea server brings one from a tea set cabinet.");
-        yield return set;
+        int fresh = Goods.Count(store, Ids.TeaSet);
+        int used = Goods.Count(store, Ids.UsedTeaSet);
+        const string setsTip = "Each customer drinks from its own Tea Set and sits only where one is ready; the tea server brings them from a tea set cabinet.";
+        yield return new Bar(fresh > 0 ? "Tea Sets ready" : "No Tea Set", fresh / (float)TeaTables.Sets, $"{fresh}/{TeaTables.Sets}", setsTip);
+        if (used > 0) yield return new Bar("Used Tea Sets to clear", 0, $"{used}", "The tea server takes them to a used tea rack.");
         yield return Holder(world, table.Id, StaffRole.Tea, "Tea server", "Nobody holds the Tea server job at this table.");
     }
 
