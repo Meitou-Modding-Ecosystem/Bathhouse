@@ -136,9 +136,9 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   faction. At the next check up to 3 onlookers within `CrimeSystem.WatchDistance` of the locker (alive, awake, not of the taker's faction),
   nearest first, each roll the game's container steal roll (`CrimeSystem.StealChance` with the taker's thievery, the distance and whether the
   onlooker is outside the building) through `CrimeSystem.StealRoll`, until one catches the taker: event 8, a Theft against the bather's faction
-  with the bather as victim. A customer that dresses with pieces missing leaves without paying: 20% blames bandits (no relation lost), 60%
-  accuses the player (quality 0, a complaint's relation lost within the day's cap and 1 more beyond it), 20% turns hostile (its squad against the
-  player's people near it, as a complaint's fight). A Fiefdom resident accuses instead of attacking and costs no relation.
+  with the bather as victim. A customer that dresses with pieces missing: 20% blames bandits and pays for the visit as usual (the player got
+  lucky); the rest leave without paying: 60% accuse the player (quality 0, a complaint's relation lost within the day's cap and 1
+  more beyond it), 20% turn hostile (the squad against the player's people near it, as a complaint's fight). A Fiefdom resident accuses instead of attacking and costs no relation.
 - **Panels** (`BathhouseUi`): under its Condition bar each piece that works under conditions or with other pieces shows bars (`PanelBars`,
   worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
   scrubber; a boiler the hours its building's Water lasts the lit boilers (Water x 24 / (lit x Water per day)) and the seats they heat; a tea

@@ -8,7 +8,7 @@ namespace Bathhouse.Customers;
 public enum GearReaction
 {
     /// <summary>
-    /// Blames bandits and leaves peacefully, without paying.
+    /// Blames bandits and pays for the visit as usual: the player got lucky.
     /// </summary>
     Bandits,
 
