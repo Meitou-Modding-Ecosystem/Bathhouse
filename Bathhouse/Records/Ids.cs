@@ -123,9 +123,11 @@ public static class Ids
     public const string TeawareShelf = "67-" + FileName, TeaSetCabinet = "68-" + FileName, UsedTeaRack = "69-" + FileName;
 
     /// <summary>
-    /// The monkey wall art and the Okran diorama: decorations, numbered past the animations because 60 to 99 are taken.
+    /// The monkey wall art, the Okran diorama and the bonedog and gorillo statues: decorations, numbered past the animations because 60 to 99 are
+    /// taken.
     /// </summary>
-    public const string MonkeyWallArt = "100-" + FileName, OkranDiorama = "101-" + FileName;
+    public const string MonkeyWallArt = "100-" + FileName, OkranDiorama = "101-" + FileName, BonedogStatue = "102-" + FileName,
+        GorilloStatue = "103-" + FileName;
 
     #endregion
 
@@ -156,7 +158,8 @@ public static class Ids
         RobeHamperLook = "902600-" + FileName, SoapShelfLook = "902700-" + FileName, TeawareShelfLook = "902800-" + FileName,
         TeaSetCabinetLook = "902900-" + FileName, UsedTeaRackLook = "903000-" + FileName,
         CisternLook = "903100-" + FileName, MonkeyWallArtLook = "903200-" + FileName,
-        OkranDioramaLook = "903300-" + FileName;
+        OkranDioramaLook = "903300-" + FileName, BonedogStatueLook = "903400-" + FileName,
+        GorilloStatueLook = "903500-" + FileName;
 
     #endregion
 
@@ -252,6 +255,8 @@ public static class Ids
         TeaShelf => TeaShelfLook,
         MonkeyWallArt => MonkeyWallArtLook,
         OkranDiorama => OkranDioramaLook,
+        BonedogStatue => BonedogStatueLook,
+        GorilloStatue => GorilloStatueLook,
         RobeHamper => RobeHamperLook,
         SoapShelf => SoapShelfLook,
         TeawareShelf => TeawareShelfLook,
