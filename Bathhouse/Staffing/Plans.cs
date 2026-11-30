@@ -90,7 +90,8 @@ public sealed class Plans(Soaks soaks, TubCare care)
         if (tub is null || !care.NeedsScrub(tub.Site.Id) || !Empty(tub)) return null;
 
         string id = tub.Site.Id;
-        return [new Leg(Tubs.ApproachOf(tub), AnimationRecords.WholeScrubs(TubCare.HoursFor(tub.Kind)), (_, _) => Scrubbed(id))];
+        string bar = tub.Kind == TubKind.Blood ? WorkBars.Mopping : WorkBars.Scrubbing;
+        return [new Leg(Tubs.ApproachOf(tub), AnimationRecords.WholeScrubs(TubCare.HoursFor(tub.Kind)), (_, _) => Scrubbed(id), bar)];
     }
 
     /// <summary>

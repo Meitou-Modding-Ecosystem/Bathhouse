@@ -114,6 +114,11 @@ public sealed class Visit
     public double Massaged { get; set; }
 
     /// <summary>
+    /// The attendant who worked the massage at the last check; none while nobody did (not saved: set again by the next check).
+    /// </summary>
+    public CharacterId Attendant { get; set; } = CharacterId.None;
+
+    /// <summary>
     /// Game hours lying on the bed with no attendant.
     /// </summary>
     public double BedWait { get; set; }

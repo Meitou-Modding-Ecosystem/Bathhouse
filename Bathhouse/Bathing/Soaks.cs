@@ -243,6 +243,20 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
     }
 
     /// <summary>
+    /// The work bars of the player's bathers in the water (<see cref="WorkBars"/>): each filled with its soak so far over the tub's soak length.
+    /// </summary>
+    public IEnumerable<(CharacterId Who, TaskBar Bar)> Bars(World world, Func<Tub, double> length)
+    {
+        foreach (var (who, soak) in _present)
+        {
+            if (!soak.Player || !soak.Seated || TubOf(world, soak) is not { } tub) continue;
+
+            double hours = length(tub);
+            yield return (who, WorkBars.Bar(WorkBars.Bathing, hours > 0 ? soak.Soaked / hours : 0));
+        }
+    }
+
+    /// <summary>
     /// Publishes the bathers in the water for <see cref="SeatedSince"/>.
     /// </summary>
     void PublishBathers() =>

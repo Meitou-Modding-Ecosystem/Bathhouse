@@ -197,6 +197,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     public IReadOnlyCollection<Visit> Visits => _visits.Values;
 
     /// <summary>
+    /// The work bars of the massages under way (<see cref="WorkBars"/>): each attendant's, filled with its customer's massage so far.
+    /// </summary>
+    public IEnumerable<(CharacterId Who, TaskBar Bar)> MassageBars() =>
+        _visits.Values
+            .Where(v => v.Phase == VisitPhase.Massage && v.Lying && !v.Attendant.IsNone)
+            .Select(v => (v.Attendant, WorkBars.Bar(WorkBars.Massaging, v.Massaged / Massage.Hours)));
+
+    /// <summary>
     /// Puts back a group read from a save.
     /// </summary>
     public void Restore(CustomerGroup group) => _groups[group.Tag] = group;
@@ -1161,6 +1169,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         var station = Massage.Station(world, bed);
         var attendant = station is not null && Massage.TowelsIn(world, station) > 0 ? Massage.Attendant(world, station) : null;
+        visit.Attendant = attendant is { } who ? world.Characters.IdOf(who.Slot) : CharacterId.None;
         if (attendant is not { } at)
         {
             visit.BedWait += hours;
@@ -1183,6 +1192,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
 
         if (visit.Lying) world.Fixtures.LeaveBed(world, world.Characters.IdOf(slot));
         visit.Lying = false;
+        visit.Attendant = CharacterId.None;
         visit.Owed += (long)Math.Round(visit.MassagePay);
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
 

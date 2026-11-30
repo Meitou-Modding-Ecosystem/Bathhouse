@@ -10,9 +10,10 @@ using Meitou.Simulation.Production;
 namespace Bathhouse.Staffing;
 
 /// <summary>
-/// One stop of an errand: where to go, how long to work there and what is done at the end (false: the errand is called off).
+/// One stop of an errand: where to go, how long to work there, what is done at the end (false: the errand is called off) and the caption of the
+/// work bar shown while working there (null: none, as for the short handling stops).
 /// </summary>
-public sealed record Leg(Vector3 Point, double Hours, Func<World, int, bool> Done);
+public sealed record Leg(Vector3 Point, double Hours, Func<World, int, bool> Done, string? Bar = null);
 
 /// <summary>
 /// A staff member's errand: the job it serves (its index in the job list and its role), its stops left, and when the work at the current stop ends
@@ -144,6 +145,22 @@ public sealed class Staff(Plans plans) : IJobSource
         }
 
         PublishScrubbers();
+    }
+
+    /// <summary>
+    /// The work bars of the player's staff working a stop that has one (<see cref="Leg.Bar"/>, <see cref="WorkBars"/>): filled with the time
+    /// worked there over the stop's hours.
+    /// </summary>
+    public IEnumerable<(CharacterId Who, TaskBar Bar)> Bars(World world)
+    {
+        foreach (var (who, errand) in _errands)
+        {
+            if (double.IsNaN(errand.WorkUntil) || errand.Legs.Peek() is not { Bar: { } caption, Hours: > 0 } leg) continue;
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true }) continue;
+
+            double done = 1 - (errand.WorkUntil - world.GameHours) / leg.Hours;
+            yield return (who, WorkBars.Bar(caption, done));
+        }
     }
 
     /// <summary>
