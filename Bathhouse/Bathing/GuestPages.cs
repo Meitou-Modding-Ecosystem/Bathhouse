@@ -14,7 +14,7 @@ public static class GuestPages
     public const int MostGuests = 14;
 
     /// <summary>
-    /// The reviews the Reviews page lists at once.
+    /// The table rows the Reviews page lists at once: 16 reviews, fewer when a long Why wraps onto more rows.
     /// </summary>
     public const int ReviewsShown = 16;
 
@@ -87,9 +87,28 @@ public static class GuestPages
 
         int start = Math.Min(from, Math.Max(0, now.Records.Length - 1));
         rows.Cells(["When", "Guest", "Kind", "Outcome", "Quality", "Why"], ReviewColumns, header: true);
-        foreach (var record in now.Records.Skip(start).Take(ReviewsShown)) rows.Cells(Cells(record), ReviewColumns);
+        int shown = Shown(now.Records, start);
+        foreach (var record in now.Records.Skip(start).Take(shown)) rows.Cells(Cells(record), ReviewColumns);
 
-        PageButtons(rows, now.Records.Length, start, page);
+        PageButtons(rows, now.Records.Length, start, shown, page);
+    }
+
+    /// <summary>
+    /// How many reviews from <paramref name="start"/> fit <see cref="ReviewsShown"/> table rows, their Whys wrapped (at least one).
+    /// </summary>
+    static int Shown(GuestRecord[] records, int start)
+    {
+        float why = ReviewColumns[^1] - 8;
+        int rowsUsed = 0;
+        int shown = 0;
+        foreach (var record in records.Skip(start))
+        {
+            rowsUsed += LedgerRows.Wrap(record.Reason, why).Count;
+            if (shown > 0 && rowsUsed > ReviewsShown) break;
+            shown++;
+        }
+
+        return shown;
     }
 
     /// <summary>
@@ -99,11 +118,11 @@ public static class GuestPages
         [When(record.Hour), record.Name, record.Kind, Outcome(record), Percent(record.Quality), record.Reason];
 
     /// <summary>
-    /// The Newer and Older buttons and which reviews show.
+    /// The Newer and Older buttons and which reviews show (<paramref name="shown"/> from <paramref name="start"/>).
     /// </summary>
-    static void PageButtons(LedgerRows rows, int count, int start, string page)
+    static void PageButtons(LedgerRows rows, int count, int start, int shown, string page)
     {
-        int end = Math.Min(count, start + ReviewsShown);
+        int end = Math.Min(count, start + shown);
         string newer = Math.Max(0, start - ReviewsShown).ToString(CultureInfo.InvariantCulture);
         string older = end.ToString(CultureInfo.InvariantCulture);
         rows.Buttons([("Newer", page, newer, start > 0), ("Older", page, older, end < count)], $"Showing {start + 1} to {end} of {count}, newest first.");

@@ -102,7 +102,7 @@ public sealed class LedgerTests
     [Fact]
     public void The_reviews_page_fits_a_small_screen_and_pages_through_three_days()
     {
-        var record = new GuestRecord(50, "Guild Private", "Traders", GuestOutcome.Paid, 52, 0.9f, "quality 90% (heat -0%, wait -10%)");
+        var record = new GuestRecord(50, "Guild Private", "Traders", GuestOutcome.Paid, 52, 0.9f, "waited -10%");
         var now = new ReviewsNow(new GuestSummary(40, 40, 13.3, 2, 1, 2000), [.. Enumerable.Repeat(record, 40)]);
         var rows = new LedgerRows(Keys());
         rows.Title("Bathhouse ledger", [("Counter", "Counter", false), ("Guests", "Guests", false), ("Reviews", "Reviews", true)]);
@@ -114,6 +114,32 @@ public sealed class LedgerTests
         Assert.Contains(window.Children, n => n.Text == "Showing 17 to 32 of 40, newest first.");
         Assert.Contains(window.Children, n => n.Text == "Newer" && n.Argument == "0" && n.Enabled);
         Assert.Contains(window.Children, n => n.Text == "Older" && n.Argument == "32" && n.Enabled);
+    }
+
+    [Fact]
+    public void A_long_why_wraps_onto_more_rows_whole_and_the_page_still_fits()
+    {
+        string why = string.Join(", ", Enumerable.Repeat("cut short by cold water -30%", 6));
+        var record = new GuestRecord(50, "Guild Private", "Traders", GuestOutcome.Complained, 0, 0.1f, why);
+        var now = new ReviewsNow(new GuestSummary(40, 40, 13.3, 2, 1, 0), [.. Enumerable.Repeat(record, 40)]);
+        var rows = new LedgerRows(Keys());
+
+        GuestPages.Reviews(rows, now, from: 0, page: "page");
+        var window = rows.Build();
+        var lines = LedgerRows.Wrap(why, 584);
+
+        Assert.True(lines.Count > 1);
+        Assert.Equal(why, string.Join(" ", lines));
+        Assert.True(Fits(window));
+        Assert.DoesNotContain(window.Children, n => n.Text?.Contains('…') == true);
+        Assert.Contains(window.Children, n => n.Text == $"Showing 1 to {GuestPages.ReviewsShown / lines.Count} of 40, newest first.");
+    }
+
+    [Fact]
+    public void The_why_names_only_what_cost_quality_and_not_the_quality_itself()
+    {
+        Assert.Equal("nothing amiss", Quality.Of(2, 0, 0, cold: false).Losses());
+        Assert.Equal("dirty tub -20%, no soap -10%", Quality.Of(2, 0, 0, cold: false, dirty: true, soap: false).Losses());
     }
 
     [Theory]
