@@ -164,7 +164,7 @@ public static class Ids
         TeaSetCabinetLook = "902900-" + FileName, UsedTeaRackLook = "903000-" + FileName,
         CisternLook = "903100-" + FileName, MonkeyWallArtLook = "903200-" + FileName,
         OkranDioramaLook = "903300-" + FileName, BonedogStatueLook = "903400-" + FileName,
-        GorilloStatueLook = "903500-" + FileName;
+        GorilloStatueLook = "903500-" + FileName, RobeRackLook = "903600-" + FileName;
 
     #endregion
 
@@ -263,6 +263,7 @@ public static class Ids
         BonedogStatue => BonedogStatueLook,
         GorilloStatue => GorilloStatueLook,
         RobeHamper => RobeHamperLook,
+        RobeRack => RobeRackLook,
         SoapShelf => SoapShelfLook,
         TeawareShelf => TeawareShelfLook,
         TeaSetCabinet => TeaSetCabinetLook,

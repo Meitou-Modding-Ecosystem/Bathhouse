@@ -26,6 +26,7 @@ The Monkey Wall Art is the same kind of hanging on its own model (`monkey-wall-a
 the floor; place it with its back to a wall). The Okran Diorama stands on the floor on its own model (`okran-diorama.glb`, 2.5 m tall, about 3.9 m
 wide and 2 m deep), with the Emperor Statue's build data. The Bonedog Statue (`bonedog-statue.glb`, 1.43 m tall) and Gorillo Statue
 (`gorillo-statue.glb`, 1.6 m tall) have the Statue's footprint (about 1.1 x 1.0 m) and build data.
+The Robe Rack stands on its own model (`robe-rack.glb`, 1.9 m tall, 1.7 m wide and 0.8 m deep) with the Shelf's build data.
 
 Operating trains the stand-in functionality's `stat used`: cooking for the tea dryer (set by the mod; the distillery's is labouring), the tea bench and
 the washing machine (the stove's), labouring for the loom and the kiln, science for the soap press.
