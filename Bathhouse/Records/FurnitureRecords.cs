@@ -244,6 +244,8 @@ static class FurnitureRecords
             + " it rinses one set an hour into teaware on a teaware shelf with room."),
         new(Ids.MonkeyWallArt, "Monkey Wall Art", "43324-changes_otto.mod", "banner_empire", Use.None,
             "Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall."),
+        new(Ids.OkranDiorama, "Okran Diorama", "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            "Decoration: a carved diorama of Okran striking down a skeleton samurai."),
     ];
 
     /// <summary>

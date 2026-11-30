@@ -18,12 +18,13 @@ for its look (a stand-in until the mod's models land) and links game items by id
 | Water | Bathhouse Water Tank: Resource storage limited to Water, as the game's Water Tower; Water Cistern (Water cistern) | Small Water Tank, own model (build cost of the Old Water Tower) |
 | Tubs (Resource storage that takes nothing: `itemtype limit` BUILDING, so only a Shift + right click uses it) | Small Tub (1 seat), Medium Tub (2), Large Bath (4), Oil Bath, Blood Bath (+10 Raw Meat to build) | own model (below), Large Barrels, Booze Barrels, Booze Barrel, Cannibal Butcher Table |
 | Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; haulers store only Robes: `itemtype limit` ARMOUR and `limit inventory` Robe and Dirty Robe, two items so the grid stays 8 x 8 instead of one robe's footprint), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
-| Decorations | Zen Garden, Wall Art, Tapestry, Statue, Towel Hanger, Tea Set Display, Monkey Wall Art | Carpet: Rusty Rug, banner_empire, banner_holy, Emperor Statue, Wall Shelf 1, Wall Shelf 2 |
+| Decorations | Zen Garden, Wall Art, Tapestry, Statue, Towel Hanger, Tea Set Display, Monkey Wall Art, Okran Diorama | Carpet: Rusty Rug, banner_empire, banner_holy, Emperor Statue, Wall Shelf 1, Wall Shelf 2 |
 
 The Wall Art and Tapestry keep their banners' look but not their build data: the game's faction banners are town signs (an exterior
 obstacle, `path mode` 2, 300 Building Materials), so a hanging is interior furniture with `path mode` 0 and costs 2 Building Materials.
 The Monkey Wall Art is the same kind of hanging on its own model (`monkey-wall-art.glb`, 1.2 m tall, `sink` -1 so it hangs 1 m above the
-floor; place it with its back to a wall).
+floor; place it with its back to a wall). The Okran Diorama stands on the floor on its own model (`okran-diorama.glb`, 2.5 m tall, about 3.9 m
+wide and 2 m deep), with the Emperor Statue's build data.
 
 Operating trains the stand-in functionality's `stat used`: cooking for the tea dryer (set by the mod; the distillery's is labouring), the tea bench and
 the washing machine (the stove's), labouring for the loom and the kiln, science for the soap press.
@@ -190,7 +191,7 @@ following the water's heat needs an engine hook.
   milestone 5) for the suggested price. The counter's panel sets each service to 50, 75, 100, 125, 150 or 200% of it. A customer takes a visit
   price at or under tolerance x suggested; above it with chance e^(-8 (ratio / tolerance - 1)), 13% at a quarter over, else it leaves.
 - **Quality and payment** (`Quality`): 1 less 0.5 x the lukewarm share of the soak, 0.15 a game hour waited (at most 0.3), 0.3 for a soak cut
-  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe and 0.15 for late tea, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art; at most 0.1), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
+  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe and 0.15 for late tea, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama; at most 0.1), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
   clean tub. After a good enough soak it may take a massage, then pays what it owes, the tea included (added to the player's money and posted).
 - **Tea**: before check-in, the nearest open tea table of the player's within 3000 units of the counter with a free seat and a Tea Set for one
   more customer (`TeaTables`: four seats, one per edge, at the work spot's distance; each customer holding a seat holds a set) is offered; with

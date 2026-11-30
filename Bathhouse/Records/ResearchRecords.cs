@@ -37,7 +37,7 @@ static class ResearchRecords
             [Ids.Towel, Ids.Robe]),
         new(Ids.HotBathsResearch, "Hot Baths", 2, 8, [Ids.BasicsResearch],
             [Ids.MediumTub, Ids.LargeTub, Ids.ReviewBoard, Ids.ZenGarden, Ids.WallArt, Ids.Tapestry, Ids.Statue, Ids.TowelHanger,
-                Ids.MonkeyWallArt], [],
+                Ids.MonkeyWallArt, Ids.OkranDiorama], [],
             "Bigger baths and a place worth relaxing in. Unlocks the medium tub, large bath, review board and decorations."),
         new(Ids.MassageResearch, "Massage", 2, 8, [Ids.BasicsResearch], [Ids.MassageBed, Ids.MassageStation], [],
             "Skilled hands for tired bodies. Unlocks the massage bed and massage station."),

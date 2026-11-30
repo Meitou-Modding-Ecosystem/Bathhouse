@@ -53,6 +53,7 @@ public sealed class DecorationTests
             Assert.Contains(piece, Decorations.Pieces);
 
         Assert.Contains(Ids.MonkeyWallArt, Decorations.Pieces);
+        Assert.Contains(Ids.OkranDiorama, Decorations.Pieces);
         Assert.DoesNotContain(Ids.TowelRack, Decorations.Pieces);
     }
 

@@ -25,6 +25,7 @@ public static class Decorations
     public static readonly IReadOnlySet<string> Pieces = new HashSet<string>
     {
         Ids.ReviewBoard, Ids.ZenGarden, Ids.WallArt, Ids.Tapestry, Ids.Statue, Ids.TowelHanger, Ids.TeaDisplay, Ids.MonkeyWallArt,
+        Ids.OkranDiorama,
     };
 
     /// <summary>
