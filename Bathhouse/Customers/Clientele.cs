@@ -270,7 +270,8 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     public bool SitsAtTea(CharacterId id) => _teaSitters.Contains(id);
 
     /// <summary>
-    /// Sends a group of a kind to the open counter now, whatever the schedule and reputation say (the debug row); false when it could not.
+    /// Sends a group of a kind to the open counter or tea table now, whatever the schedule and reputation say (the debug row); false when it could
+    /// not.
     /// </summary>
     public bool SendNow(World world, IReadOnlyList<Tub> tubs, CustomerType kind)
     {
@@ -279,6 +280,18 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         if (counter is null && table is null || !kind.Spawnable) return false;
 
         return SpawnGroup(world, kind, counter, table, tubs, BathhouseSettings.Current);
+    }
+
+    /// <summary>
+    /// Sends a group of a kind come only for tea to an open tea table now (the tea debug row); false when it could not.
+    /// </summary>
+    public bool SendForTea(World world, IReadOnlyList<Tub> tubs, CustomerType kind)
+    {
+        var counter = Spawner.OpenCounter(world, b => Warm(tubs, b), IsOpen);
+        var table = OpenTable(world, counter) ?? OpenTable(world, null);
+        if (table is null || !kind.Spawnable) return false;
+
+        return SpawnGroup(world, kind, null, table, tubs, BathhouseSettings.Current);
     }
 
     /// <summary>
