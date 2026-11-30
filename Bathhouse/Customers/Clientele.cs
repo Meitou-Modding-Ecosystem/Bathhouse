@@ -531,7 +531,11 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         string name = CustomerTypes.Find(group.Kind)?.Name ?? group.Kind;
         string what = group.Enlisted ? "left the world" : "never made it, likely attacked on the road";
         world.Post($"{name} on their way to the bathhouse {what}.");
-        if (!group.Enlisted) Book.Add(new GuestRecord(world.GameHours, $"{name} group", name, GuestOutcome.Failed, 0, float.NaN, what));
+        if (!group.Enlisted)
+        {
+            Book.Add(new GuestRecord(world.GameHours, $"{name} group", name, GuestOutcome.Failed, 0, float.NaN, what));
+            WastelandLink.Tell(world, data, world.Buildings.Find(group.Counter)?.Position, WastelandMoments.LostOnRoad(name));
+        }
 
         NextGroupAt = Math.Min(NextGroupAt, world.GameHours);
         Forget(group);
@@ -830,7 +834,9 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         world.Player.Money += visit.Owed;
         string name = world.Characters.NameOf(world.Characters.IdOf(slot));
         Note(world, $"{name} ({kind.Name}) paid {visit.Owed} cats, {why}.");
+        bool first = Book.Total == 0;
         Book.Add(new GuestRecord(world.GameHours, name, kind.Name, GuestOutcome.Paid, visit.Owed, visit.Quality, why));
+        if (first) WastelandLink.Tell(world, data, CounterAt(world, visit), WastelandMoments.FirstGuest(name, kind.Name));
 
         Barks.Say(world, world.Characters.IdOf(slot), visit.Kind, BarkEvent.Happy, purpose);
         visit.Phase = VisitPhase.Done;
@@ -851,6 +857,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         string reason = $"{why}{(fight ? ", and picked a fight" : "")}";
         Note(world, $"{name} ({kind?.Name ?? visit.Kind}) left without paying: {reason}.");
         Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), outcome, 0, visit.Quality, reason));
+        if (fight) WastelandLink.Tell(world, data, CounterAt(world, visit), WastelandMoments.Fight(name, KindName(visit)));
         Leave(world, slot, visit);
     }
 
@@ -934,6 +941,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), GuestOutcome.TurnedAway, 0, float.NaN, $"would not pay {price} cats"));
         Leave(world, slot, visit);
     }
+
+    /// <summary>
+    /// Where the counter of <paramref name="visit"/>'s group stands; null when the group or the counter is gone.
+    /// </summary>
+    Vector3? CounterAt(World world, Visit visit) =>
+        _groups.GetValueOrDefault(visit.Group) is { } group ? world.Buildings.Find(group.Counter)?.Position : null;
 
     /// <summary>
     /// A payment or complaint: the latest one, at the top of the recent ones, and a message to the player.
