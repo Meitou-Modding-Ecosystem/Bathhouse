@@ -10,6 +10,33 @@ namespace Bathhouse.Tests;
 public sealed class CustomerTests
 {
     [Theory]
+    [InlineData(0f, true, true, VisitPlan.Both)]
+    [InlineData(0.74f, true, true, VisitPlan.Both)]
+    [InlineData(0.75f, true, true, VisitPlan.Bath)]
+    [InlineData(0.87f, true, true, VisitPlan.Bath)]
+    [InlineData(0.875f, true, true, VisitPlan.Tea)]
+    [InlineData(0.99f, true, true, VisitPlan.Tea)]
+    [InlineData(0.1f, true, false, VisitPlan.Bath)]
+    [InlineData(0.1f, false, true, VisitPlan.Tea)]
+    public void Guests_come_for_both_three_quarters_of_the_time_else_one_and_only_what_is_open(float draw, bool bath, bool tea, VisitPlan plan)
+    {
+        Assert.Equal(plan, VisitPlans.Roll(draw, bath, tea));
+    }
+
+    [Fact]
+    public void Guests_waiting_for_tea_stand_outside_the_door_away_from_the_buildings_middle()
+    {
+        var middle = new System.Numerics.Vector3(0, 0, 0);
+        var door = new System.Numerics.Vector3(100, 0, 0);
+
+        var inward = TeaVisits.Outside(door, new System.Numerics.Vector3(-1, 0, 0), middle);
+        var outward = TeaVisits.Outside(door, new System.Numerics.Vector3(1, 0, 0), middle);
+
+        Assert.Equal(100 + TeaVisits.DoorStep, inward.X);
+        Assert.Equal(100 + TeaVisits.DoorStep, outward.X);
+    }
+
+    [Theory]
     [InlineData(0f, GearReaction.Bandits)]
     [InlineData(0.19f, GearReaction.Bandits)]
     [InlineData(0.2f, GearReaction.Accuse)]

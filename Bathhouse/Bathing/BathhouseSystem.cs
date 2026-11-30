@@ -551,7 +551,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// <summary>
     /// The sidecar layout's version.
     /// </summary>
-    public const int SaveVersion = 10;
+    public const int SaveVersion = 11;
 
     public void Write(Stream stream)
     {

@@ -1,6 +1,6 @@
 {
   "id": "bathhouse",
-  "version": "0.1.66",
+  "version": "0.1.67",
   "apiVersion": 3,
   "assemblies": [
     "Bathhouse.dll"

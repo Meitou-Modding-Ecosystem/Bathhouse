@@ -79,10 +79,10 @@ public static class Spawner
     }
 
     /// <summary>
-    /// Spawns a held group of a kind and size (its bather template, <see cref="SquadRecords"/>) around the counter, homed at the nearest town,
-    /// tagged and sent to the counter; false when the game refused.
+    /// Spawns a held group of a kind and size (its bather template, <see cref="SquadRecords"/>) around the counter or tea table, homed at the
+    /// nearest town, tagged and sent to <paramref name="goal"/>; false when the game refused.
     /// </summary>
-    public static bool Spawn(World world, PopulationData data, CustomerType kind, int size, BuildSite counter, string tag)
+    public static bool Spawn(World world, PopulationData data, CustomerType kind, int size, BuildSite counter, Vector3 goal, string tag)
     {
         var population = world.Systems.OfType<PopulationSystem>().FirstOrDefault();
         if (population is null || Home(data, counter.Position) is not { } home) return false;
@@ -94,7 +94,7 @@ public static class Spawner
 
         platoon.ModTag = tag;
         PopulationSystem.HoldPlatoon(world, id, true);
-        PopulationSystem.SendPlatoon(world, id, Flat(FrontOf(counter)));
+        PopulationSystem.SendPlatoon(world, id, Flat(goal));
         return true;
     }
 

@@ -46,6 +46,7 @@ public static class GuestList
                 VisitPhase.Arriving => Arriving(name, kind, visit),
                 VisitPhase.Soaking => Soaking(world, name, kind, visit, soaks.Of(who), tubs, length),
                 VisitPhase.Tea => Drinking(name, kind, visit),
+                VisitPhase.TeaWaiting => WaitingForTea(name, kind, visit),
                 _ => Massaged(name, kind, visit),
             });
         }
@@ -88,6 +89,14 @@ public static class GuestList
     /// </summary>
     static GuestView Drinking(string name, string kind, Visit visit) =>
         new(name, kind, visit.Sitting ? "drinking tea" : "going to the tea table", Hours(Clientele.TeaHours - visit.Drunk), visit.Quality, "");
+
+    /// <summary>
+    /// A guest come for tea, walking to the tea table's door or waiting there for a seat with a Tea Set.
+    /// </summary>
+    static GuestView WaitingForTea(string name, string kind, Visit visit) =>
+        visit.TeaWait > 0
+            ? new(name, kind, "waiting at the door for tea", Hours(Clientele.MostWait - visit.TeaWait), float.NaN, "")
+            : new(name, kind, "walking to the tea house", "", float.NaN, "");
 
     /// <summary>
     /// A guest on a massage bed.
