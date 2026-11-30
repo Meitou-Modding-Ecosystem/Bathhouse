@@ -343,13 +343,40 @@ public sealed class Plans(Soaks soaks, TubCare care)
         }
 
         var used = tables.FirstOrDefault(t => Goods.Count(Goods.StoreOf(world, t), Ids.UsedTeaSet) > 0);
-        if (used is not null && TeaStore(world, building, Ids.UsedTeaSet, room: true) is { } bin)
-            return [Pick(used, Ids.UsedTeaSet, TeaTables.Sets), new Leg(WorkSpots.Front(bin), Handling, (w, s) => Put(w, s, bin, Ids.UsedTeaSet))];
+        if (used is not null && RackWithRoom(world, building) is { } bin)
+            return [Pick(used, Ids.UsedTeaSet, TeaTables.Sets), new Leg(WorkSpots.Front(bin), Handling, (w, s) => LoadRack(w, s, bin))];
 
         if (open is null || TeaStore(world, building, Ids.TeaSet, room: false) is not { } stock) return null;
 
         int most = TableRoom(world, open);
         return [Pick(stock, Ids.TeaSet, most), new Leg(WorkSpots.Front(open), Handling, (w, s) => Put(w, s, open, Ids.TeaSet, most))];
+    }
+
+    /// <summary>
+    /// The building's first used tea rack with room in its input for a Used Tea Set; null for none.
+    /// </summary>
+    static BuildSite? RackWithRoom(World world, string building) =>
+        Goods.PiecesIn(world, building, Ids.UsedTeaRack).FirstOrDefault(r => world.Machines.Find(r.Id) is { } m && Room(m, Ids.UsedTeaSet) > 0);
+
+    /// <summary>
+    /// Puts the carried Used Tea Sets into a rack's input, as many as fit.
+    /// </summary>
+    static bool LoadRack(World world, int slot, BuildSite rack)
+    {
+        if (world.Machines.Find(rack.Id) is not { } machine || Goods.Carried(world, slot) is not { } carried) return false;
+
+        bool any = false;
+        foreach (var input in machine.Inputs.Where(i => i.Item == Ids.UsedTeaSet))
+        {
+            while (input.Count < input.Recipe.Capacity && Goods.Take(carried, Ids.UsedTeaSet))
+            {
+                input.Count++;
+                any = true;
+            }
+        }
+
+        if (any) world.Machines.Touch();
+        return any;
     }
 
     /// <summary>
@@ -362,8 +389,8 @@ public sealed class Plans(Soaks soaks, TubCare care)
     }
 
     /// <summary>
-    /// The first store in the building that takes a record and is not a tea table or counter, the record's own store first (a tea set cabinet,
-    /// a used tea rack): with room for it, or holding one.
+    /// The first store in the building that takes a record and is not a tea table or counter, the record's own store first (a tea set
+    /// cabinet): with room for it, or holding one.
     /// </summary>
     static BuildSite? TeaStore(World world, string building, string record, bool room) =>
         world.Buildings.All
@@ -376,7 +403,6 @@ public sealed class Plans(Soaks soaks, TubCare care)
     static string? OwnStore(string record) => record switch
     {
         Ids.TeaSet => Ids.TeaSetCabinet,
-        Ids.UsedTeaSet => Ids.UsedTeaRack,
         _ => null,
     };
 

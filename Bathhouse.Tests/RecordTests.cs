@@ -63,7 +63,7 @@ public sealed class RecordTests
     [InlineData(Ids.TeaShelf, Ids.GreenfruitTea, 50)]
     [InlineData(Ids.TeawareShelf, Ids.Teaware, 20)]
     [InlineData(Ids.TeaSetCabinet, Ids.TeaSet, 20)]
-    [InlineData(Ids.UsedTeaRack, Ids.UsedTeaSet, 20)]
+    [InlineData(Ids.RobeRack, Ids.Robe, 20)]
     [InlineData(Ids.TowelRack, Ids.Towel, 50)]
     [InlineData(Ids.MassageStation, Ids.Towel, 5)]
     public void Each_store_holds_only_its_item_up_to_its_capacity(string piece, string item, int capacity)
@@ -224,6 +224,21 @@ public sealed class RecordTests
 
         Assert.True(Machine(Ids.WaterTank).IsStorage);
         Assert.Equal(["1914-gamedata.base"], game.Find(Ids.WaterTank)!.GetReferences("limit inventory").Select(l => l.TargetStringId));
+    }
+
+    [Fact]
+    public void The_used_tea_rack_is_an_unattended_machine_with_used_sets_in_and_teaware_out_that_the_mod_runs()
+    {
+        var data = Machine(Ids.UsedTeaRack);
+
+        Assert.False(data.IsStorage);
+        Assert.True(data.IsProducer);
+        Assert.True(data.IsAutomatic);
+        Assert.True(data.Unattended);
+        Assert.Equal(0, data.OutputRate);
+        Assert.Equal([Ids.UsedTeaSet], data.Inputs.Select(i => i.Item));
+        Assert.Equal(20, data.Inputs[0].Capacity);
+        Assert.Equal(new RecipeOutput(Ids.Teaware, 20), data.Output);
     }
 
     [Fact]

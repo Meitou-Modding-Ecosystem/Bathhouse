@@ -17,7 +17,7 @@ for its look (a stand-in until the mod's models land) and links game items by id
 | Power | Steam Boiler: draws 10, functionality the game's Lights (a consumer with no operator, so the Power switch shows) | Boiler Tank |
 | Water | Bathhouse Water Tank: Resource storage limited to Water, as the game's Water Tower; Water Cistern (Water cistern) | Small Water Tank, own model (build cost of the Old Water Tower) |
 | Tubs (Resource storage that takes nothing: `itemtype limit` BUILDING, so only a Shift + right click uses it) | Small Tub (1 seat), Medium Tub (2), Large Bath (4), Oil Bath, Blood Bath (+10 Raw Meat to build) | own model (below), Large Barrels, Booze Barrels, Booze Barrel, Cannibal Butcher Table |
-| Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; bathers' clothes only: Resource storage with `itemtype limit` BUILDING and no `limit inventory`, so haulers bring nothing and the player may put anything in by hand; grid 8 x 8), Robe Rack (Robes only), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Shelf, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
+| Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; bathers' clothes only: Resource storage with `itemtype limit` BUILDING and no `limit inventory`, so haulers bring nothing and the player may put anything in by hand; grid 8 x 8), Robe Rack (Robes only), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (a machine: Tea works), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Shelf, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
 | Decorations | Zen Garden, Wall Art, Tapestry, Statue, Towel Hanger, Tea Set Display, Monkey Wall Art, Okran Diorama, Bonedog Statue, Gorillo Statue | Carpet: Rusty Rug, banner_empire, banner_holy, Emperor Statue, Wall Shelf 1, Wall Shelf 2 |
 
 The Wall Art and Tapestry keep their banners' look but not their build data: the game's faction banners are town signs (an exterior
@@ -144,7 +144,7 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
   scrubber; a boiler the hours its building's Water lasts the lit boilers (Water x 24 / (lit x Water per day)) and the seats they heat; a tea
   bench and a used tea rack Steam boiler (lit, none, switched off or no power) and Water, which they need (Tea works), the rack also its rinse
-  and whether a teaware shelf has room; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and
+  and the Teaware in its output; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and
   towels; a massage station its bed, attendant and towels; a tea table its set and tea server; a water cistern its Water stored and carrier.
   The bars come from a Harmony postfix on the engine's `BuildingSelection.BuildingRows` (`ConditionBars`, reached by name; `ConditionBars.Supported` is tested); in a game without it a
   tub's water and seats and a tea piece's hot water stay a line among the buttons. A tub also shows the bath button; a boiler its building's
@@ -164,7 +164,11 @@ following the water's heat needs an engine hook.
 
 `Bathing/TeaWorks`, stepped in the slow check right after the heat. Both pieces work only in a hot or lukewarm building (Heating), like the tubs.
 
-- **Used tea rack**: rinses one Used Tea Set an hour into Teaware on a teaware shelf in the same building with room; no shelf with room, it waits.
+- **Used tea rack** (`MachineRecords.Rack`): a machine like the game's auto-looms: its functionality copies the well (`function` 4, max
+  operators 0, so unattended and given the Auto-Haul jobs), `consumes` Used Tea Set 20 (rate 100) and `produces` Teaware 20, no storage grid.
+  The building's `output rate` 0 keeps the engine from running it; the check moves one Used Tea Set from its input to one Teaware in its output
+  each game hour while the building is warm (the output's progress shows the rinse), and waits while the output is full. The Tea server loads
+  used sets into its input; a hauler on its Auto-Haul job fills the input and carries the Teaware to a storage that takes it (a teaware shelf).
 - **Tea bench**: its first queued craft does not advance while the building is cold (its progress is held at the last check's value). The
   engine draws a bench's ingredient sections as its operator works, so a cold bench also gets each section's items and level back to the last
   check's (`TeaWorks.GiveBack`; a section loaded since keeps what it has). Without that, a bench in a building with no boiler ate its
@@ -294,8 +298,8 @@ saved: a loaded staff member plans again.
   out of the washer to those places; fetches from a hamper only as many dirty goods (up to 10) as the queued washes of the current kind still
   need, since the washer drops what is left in its sections when the next wash takes another item; keeps 3 Soap in the washer from a store in
   the building (not a hamper or the counter). Queue the washes and set Repeat Queue at the washer; it also needs an operator.
-- **Tea server** (tea table): puts carried Used Tea Sets in a used tea rack; brings Tea Sets (from a tea set cabinet first) to a table with room,
-  up to four sets on it fresh and used together; takes a table's Used Tea Sets to a used tea rack. The used tea rack rinses them back into Teaware (Tea works).
+- **Tea server** (tea table): puts carried Used Tea Sets in a used tea rack's input; brings Tea Sets (from a tea set cabinet first) to a table with room,
+  up to four sets on it fresh and used together; takes a table's Used Tea Sets to a used tea rack with room in its input. The used tea rack rinses them back into Teaware (Tea works).
 - **Water carrier** (water cistern): while the cistern has room, draws up to 10 Water from the nearest of the player's wells within 3000
   units that holds some (a machine whose output is Water; never a storage, so it does not undo the haulers filling tanks from the cistern) and
   pours it in.
