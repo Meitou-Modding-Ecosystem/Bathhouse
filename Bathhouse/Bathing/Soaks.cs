@@ -419,7 +419,7 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
     /// <summary>
     /// Stands the character at a point, on the floor nearest the point's height there, as the debug menu's teleport does.
     /// </summary>
-    static void Place(World world, int slot, Vector3 point)
+    internal static void Place(World world, int slot, Vector3 point)
     {
         var table = world.Characters;
         TaskStart.Stand(table, slot);
