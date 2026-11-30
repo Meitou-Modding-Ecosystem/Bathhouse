@@ -136,6 +136,24 @@ static class FurnitureRecords
     public static int CapacityOf(string record) => Capacity.GetValueOrDefault(record);
 
     /// <summary>
+    /// What a wall hanging costs to build, in Building Materials (the Tea Set Display's).
+    /// </summary>
+    const int WallHangingMaterials = 2;
+
+    /// <summary>
+    /// The wall art and tapestry look like the game's faction banners, which are town signs: an exterior obstacle (<c>path mode</c> 2) costing 300
+    /// Building Materials. A hanging is interior furniture that leaves the navmesh alone and costs <see cref="WallHangingMaterials"/>.
+    /// </summary>
+    static void SetWallHanging(FcsRecord record)
+    {
+        record.Ints["build materials"] = WallHangingMaterials;
+        record.Ints["path mode"] = 0;
+        record.Bools["is sign"] = false;
+        record.Bools["is exterior furniture"] = false;
+        record.Bools["is interior furniture"] = true;
+    }
+
+    /// <summary>
     /// The tea table's grid, in inventory cells: four tea sets' footprints (2 x 2 each), so it holds <see cref="Customers.TeaTables.Sets"/> sets.
     /// </summary>
     const int TeaTableCells = 4;
@@ -254,6 +272,7 @@ static class FurnitureRecords
         EffectRecords.Attach(record, spec.Id);
         if (spec.Id == Ids.Counter) SetGrid(record, CounterWidth, CounterHeight);
         if (spec.Id == Ids.TeaTable) SetTeaTable(record);
+        if (spec.Id is Ids.WallArt or Ids.Tapestry) SetWallHanging(record);
         return record;
     }
 
