@@ -735,8 +735,10 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         }
 
         var kind = CustomerTypes.Find(visit.Kind);
+        var tub = world.Buildings.Find(soak.Tub);
+        float decor = Decorations.BonusIn(world, tub?.Parent);
         var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, end == SoakEnd.Cold, visit.DirtyTub, visit.Towel, visit.Soap,
-            soak.Robed == true, visit.LateTea);
+            soak.Robed == true, visit.LateTea, decor);
         visit.Quality = quality.Total;
         if (end == SoakEnd.Cold) Barks.Say(world, world.Characters.IdOf(slot), visit.Kind, BarkEvent.Cold, purpose);
         if (kind is null || quality.Total < kind.Demand)
@@ -745,7 +747,6 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
             return;
         }
 
-        var tub = world.Buildings.Find(soak.Tub);
         visit.Owed += quality.Pay(visit.Price);
         if (!OfferMassage(world, slot, visit, tub?.Parent)) Pay(world, slot, visit, kind, quality.Losses());
     }

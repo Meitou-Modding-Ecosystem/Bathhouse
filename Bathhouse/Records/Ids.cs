@@ -122,6 +122,11 @@ public static class Ids
     /// </summary>
     public const string TeawareShelf = "67-" + FileName, TeaSetCabinet = "68-" + FileName, UsedTeaRack = "69-" + FileName;
 
+    /// <summary>
+    /// The monkey wall art: a decoration, numbered past the animations because 60 to 99 are taken.
+    /// </summary>
+    public const string MonkeyWallArt = "100-" + FileName;
+
     #endregion
 
     #region Effects
@@ -150,7 +155,7 @@ public static class Ids
         ZenGardenLook = "902300-" + FileName, TeaDisplayLook = "902400-" + FileName, TeaShelfLook = "902500-" + FileName,
         RobeHamperLook = "902600-" + FileName, SoapShelfLook = "902700-" + FileName, TeawareShelfLook = "902800-" + FileName,
         TeaSetCabinetLook = "902900-" + FileName, UsedTeaRackLook = "903000-" + FileName,
-        CisternLook = "903100-" + FileName;
+        CisternLook = "903100-" + FileName, MonkeyWallArtLook = "903200-" + FileName;
 
     #endregion
 
@@ -244,6 +249,7 @@ public static class Ids
         ZenGarden => ZenGardenLook,
         TeaDisplay => TeaDisplayLook,
         TeaShelf => TeaShelfLook,
+        MonkeyWallArt => MonkeyWallArtLook,
         RobeHamper => RobeHamperLook,
         SoapShelf => SoapShelfLook,
         TeawareShelf => TeawareShelfLook,

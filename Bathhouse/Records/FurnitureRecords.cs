@@ -242,6 +242,8 @@ static class FurnitureRecords
         new(Ids.UsedTeaRack, "Used Tea Rack", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only used tea sets, up to 20. The Tea server clears the tea tables into it. In a building with a lit steam boiler and Water"
             + " it rinses one set an hour into teaware on a teaware shelf with room."),
+        new(Ids.MonkeyWallArt, "Monkey Wall Art", "43324-changes_otto.mod", "banner_empire", Use.None,
+            "Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall."),
     ];
 
     /// <summary>
@@ -272,7 +274,7 @@ static class FurnitureRecords
         EffectRecords.Attach(record, spec.Id);
         if (spec.Id == Ids.Counter) SetGrid(record, CounterWidth, CounterHeight);
         if (spec.Id == Ids.TeaTable) SetTeaTable(record);
-        if (spec.Id is Ids.WallArt or Ids.Tapestry) SetWallHanging(record);
+        if (spec.Id is Ids.WallArt or Ids.Tapestry or Ids.MonkeyWallArt) SetWallHanging(record);
         return record;
     }
 

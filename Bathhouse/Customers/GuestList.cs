@@ -44,7 +44,7 @@ public static class GuestList
             views.Add(visit.Phase switch
             {
                 VisitPhase.Arriving => Arriving(name, kind, visit),
-                VisitPhase.Soaking => Soaking(name, kind, visit, soaks.Of(who), tubs, length),
+                VisitPhase.Soaking => Soaking(world, name, kind, visit, soaks.Of(who), tubs, length),
                 VisitPhase.Tea => Drinking(name, kind, visit),
                 _ => Massaged(name, kind, visit),
             });
@@ -68,13 +68,16 @@ public static class GuestList
     /// <summary>
     /// A guest checked in: walking to its tub or soaking.
     /// </summary>
-    static GuestView Soaking(string name, string kind, Visit visit, Soak? soak, IReadOnlyList<Tub> tubs, Func<TubKind, double> length)
+    static GuestView Soaking(World world, string name, string kind, Visit visit, Soak? soak, IReadOnlyList<Tub> tubs,
+        Func<TubKind, double> length)
     {
         if (soak is null) return new GuestView(name, kind, "going to the tub", "", float.NaN, "");
 
         var tub = tubs.FirstOrDefault(t => t.Site.Id == soak.Tub);
         double hours = tub is null ? 0 : length(tub.Kind);
-        var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, false, visit.DirtyTub, visit.Towel, visit.Soap, soak.Robed != false);
+        float decor = Decorations.BonusIn(world, tub?.Site.Parent);
+        var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, false, visit.DirtyTub, visit.Towel, visit.Soap, soak.Robed != false,
+            decor: decor);
         string where = tub is null ? "tub" : $"{tub.Kind.ToString().ToLowerInvariant()} tub";
         string status = soak.Seated ? $"soaking in the {where}" : "going to the tub";
         return new GuestView(name, kind, status, Hours(hours - soak.Soaked), quality.Total, Issues(quality));
