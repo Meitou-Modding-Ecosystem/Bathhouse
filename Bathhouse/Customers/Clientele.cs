@@ -728,6 +728,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     public void Bathed(World world, int slot, Soak soak, SoakEnd end)
     {
         if (!_visits.TryGetValue(soak.Bather.Value, out var visit) || visit.Phase != VisitPhase.Soaking) return;
+        if (soak.Missing > 0)
+        {
+            Robbed(world, slot, visit, soak.Missing);
+            return;
+        }
+
         if (end == SoakEnd.Abandoned)
         {
             Fail(world, slot, visit, "never got into the tub");
@@ -781,6 +787,39 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         string reason = $"{why}{(fight ? ", and picked a fight" : "")}";
         Note(world, $"{name} ({kind?.Name ?? visit.Kind}) left without paying: {reason}.");
         Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), outcome, 0, visit.Quality, reason));
+        Leave(world, slot, visit);
+    }
+
+    /// <summary>
+    /// A customer finds <paramref name="missing"/> pieces it took off gone (<see cref="MissingGear"/>) and leaves without paying: blaming bandits,
+    /// accusing the player (the visit's quality 0, relation lost) or attacking. A resident, the player's own, accuses instead of attacking and costs
+    /// no relation.
+    /// </summary>
+    void Robbed(World world, int slot, Visit visit, int missing)
+    {
+        var who = world.Characters.IdOf(slot);
+        var kind = CustomerTypes.Find(visit.Kind);
+        bool resident = kind is null || kind.Key == Residents.Kind;
+        var reaction = MissingGear.Roll(world, who, purpose);
+        if (resident && reaction == GearReaction.Hostile) reaction = GearReaction.Accuse;
+
+        MissingGear.Say(world, who, reaction, purpose);
+        if (reaction == GearReaction.Accuse) visit.Quality = 0;
+        if (reaction == GearReaction.Accuse && !resident) Complaints.Accuse(world, slot, BathhouseSettings.Current);
+        if (reaction == GearReaction.Hostile) Complaints.Attack(world, slot);
+
+        string pieces = missing == 1 ? "a piece of its clothes" : $"{missing} pieces of its clothes";
+        string why = reaction switch
+        {
+            GearReaction.Bandits => $"{pieces} went missing; blamed bandits",
+            GearReaction.Accuse => $"{pieces} went missing; accused you of theft",
+            _ => $"{pieces} went missing; attacked",
+        };
+        var outcome = reaction == GearReaction.Bandits ? GuestOutcome.Failed : GuestOutcome.Complained;
+
+        string name = world.Characters.NameOf(who);
+        Note(world, $"{name} ({KindName(visit)}) left without paying: {why}.");
+        Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), outcome, 0, visit.Quality, why));
         Leave(world, slot, visit);
     }
 

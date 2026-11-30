@@ -10,9 +10,10 @@ namespace Bathhouse.Bathing;
 /// <summary>
 /// Changing for the bath (docs/bathhouse.md "Robes"): a bather sitting down in a tub takes off its shirt, body armour, trousers and boots (never
 /// its backpack, headgear, belt or weapons), puts each in its own main grid or bag, else in a locker of the tub's building, and changes into a
-/// bathhouse robe from those lockers when one has a robe. After the soak it drops the robe, now a Dirty Robe, in a robe hamper there (on the floor
-/// without one) and dresses again. One already wearing a robe (staff) keeps it. Each piece taken off carries a mark
-/// (<see cref="ItemInstance.ModTag"/>, saved by the game) naming the bather, so it is found again wherever it lies.
+/// bathhouse robe from a robe rack there when one has a robe. After the soak it drops the robe, now a Dirty Robe, in a robe hamper there (on the
+/// floor without one) and dresses again. One already wearing a robe (staff) keeps it. Each piece taken off carries a mark
+/// (<see cref="ItemInstance.ModTag"/>, saved by the game) naming the bather, so it is found again wherever it lies, and one found nowhere is missing
+/// (<see cref="TakeOff"/>).
 /// </summary>
 public static class Robes
 {
@@ -24,7 +25,8 @@ public static class Robes
     public static readonly IReadOnlyList<string> Undressed = ["shirt", "armour", "legs", "boots"];
 
     /// <summary>
-    /// <see cref="Soak.Stowed"/> for a bather changed by marks; any other value is a save from before them (one stowed record, or none).
+    /// The start of <see cref="Soak.Stowed"/> for a bather changed by marks, then the count of pieces it took off; any other value is a save from
+    /// before them (one stowed record, or none).
     /// </summary>
     const string Marked = "*";
 
@@ -52,29 +54,48 @@ public static class Robes
         bool robed = own || TakeRobe(world, root, cold, building, bather);
 
         soak.Changed = stripped > 0 || robed && !own;
-        soak.Stowed = Marked;
+        soak.Stowed = Marked + stripped.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (soak.Changed) Redress(cold, data);
         return robed;
     }
 
     /// <summary>
-    /// The bather takes off the robe it took from the lockers, drops it dirty in a robe hamper of the building and dresses again.
+    /// The bather takes off the robe it took from the rack, drops it dirty in a robe hamper of the building and dresses again: the count of pieces
+    /// it took off and found nowhere (taken from the locker or its pack).
     /// </summary>
-    public static void TakeOff(World world, int slot, string? building, Soak soak, PopulationData? data)
+    public static int TakeOff(World world, int slot, string? building, Soak soak, PopulationData? data)
     {
-        if (!soak.Changed || world.Characters.Cold(slot) is not { Inventory: { } root } cold) return;
+        if (!soak.Changed || world.Characters.Cold(slot) is not { Inventory: { } root } cold) return 0;
 
-        if (soak.Stowed == Marked)
+        int missing = 0;
+        if (soak.Stowed.StartsWith(Marked, StringComparison.Ordinal))
         {
             string bather = BatherOf(soak);
             bool robe = DropRobe(root, item => item.ModTag == RobeMark + bather);
-            Dress(root, Lockers(world, building), bather, cold, item => Drop(world, slot, item));
+            int found = Dress(root, Lockers(world, building), bather, cold, item => Drop(world, slot, item));
+            missing = Math.Max(0, StrippedOf(soak) - found);
             if (robe && Create(world, Ids.DirtyRobe) is { } dirty) Discard(world, slot, building, dirty);
         }
         else TakeOffOld(world, slot, building, soak, root, cold);
 
         soak.Changed = false;
         Redress(cold, data);
+        return missing;
+    }
+
+    /// <summary>
+    /// The bather a piece was taken off by (its mark's lasting id); null for a piece no bather took off.
+    /// </summary>
+    public static LastingId? OwnerOf(ItemInstance item)
+    {
+        if (!item.ModTag.StartsWith(StowedMark, StringComparison.Ordinal)) return null;
+
+        var rest = item.ModTag.AsSpan(StowedMark.Length);
+        int bar = rest.IndexOf('|');
+        if (bar < 0) return null;
+
+        var style = System.Globalization.NumberStyles.None;
+        return ulong.TryParse(rest[..bar], style, System.Globalization.CultureInfo.InvariantCulture, out ulong id) ? new LastingId(id) : null;
     }
 
     /// <summary>
@@ -90,11 +111,12 @@ public static class Robes
 
     /// <summary>
     /// Puts back on every piece marked for <paramref name="bather"/>, from <paramref name="root"/>'s grids or <paramref name="lockers"/>, with its
-    /// own mark again; one no slot takes goes into the grid, and one with no room there to <paramref name="drop"/>.
+    /// own mark again; one no slot takes goes into the grid, and one with no room there to <paramref name="drop"/>. The count found.
     /// </summary>
-    public static void Dress(Inventory root, IReadOnlyList<Inventory> lockers, string bather, CharacterCold? cold, Action<ItemInstance> drop)
+    public static int Dress(Inventory root, IReadOnlyList<Inventory> lockers, string bather, CharacterCold? cold, Action<ItemInstance> drop)
     {
         string mark = StowedMark + bather + "|";
+        int found = 0;
         foreach (var store in lockers.Prepend(root))
         {
             foreach (var item in store.All().Where(i => i.ModTag.StartsWith(mark, StringComparison.Ordinal) && IsGrid(i.Section)).ToList())
@@ -102,8 +124,11 @@ public static class Robes
                 store.Remove(item);
                 item.ModTag = item.ModTag[mark.Length..];
                 if (!InventoryCommands.TryEquip(root, item, cold) && !root.Add(item)) drop(item);
+                found++;
             }
         }
+
+        return found;
     }
 
     #endregion
@@ -111,12 +136,17 @@ public static class Robes
     #region Robe
 
     /// <summary>
-    /// The bather puts on a robe from the building's lockers, marked as taken for <paramref name="bather"/>: false when no locker has one or the
+    /// Where bathers find robes, in order: the robe racks, then the lockers (robes kept there before the racks).
+    /// </summary>
+    static readonly string[] RobeStores = [Ids.RobeRack, Ids.Lockers];
+
+    /// <summary>
+    /// The bather puts on a robe from the building's robe racks, marked as taken for <paramref name="bather"/>: false when no rack has one or the
     /// robe's slot does not take it.
     /// </summary>
     static bool TakeRobe(World world, Inventory root, CharacterCold cold, string? building, string bather)
     {
-        if (LockerWithRobe(world, building) is not { } locker || Create(world, Ids.Robe) is not { } robe) return false;
+        if (StoreWithRobe(world, building) is not { } locker || Create(world, Ids.Robe) is not { } robe) return false;
 
         robe.ModTag = RobeMark + bather;
         if (!InventoryCommands.TryEquip(root, robe, cold)) return false;
@@ -163,16 +193,21 @@ public static class Robes
     static bool IsGrid(string section) => section is "main" or "backpack_content";
 
     /// <summary>
-    /// The first finished locker of the building holding a robe, with that robe; null for none.
+    /// The first finished robe rack of the building holding a robe, else the first locker (robes kept there before the racks), with that robe; null
+    /// for none.
     /// </summary>
-    static (Inventory Inventory, ItemInstance Robe)? LockerWithRobe(World world, string? building)
+    static (Inventory Inventory, ItemInstance Robe)? StoreWithRobe(World world, string? building)
     {
         if (building is null) return null;
 
-        foreach (var site in world.Buildings.All)
+        foreach (string piece in RobeStores)
         {
-            if (site.Record != Ids.Lockers || site.Parent != building || !site.Complete) continue;
-            if (world.Machines.Find(site.Id)?.Storage is { } store && store.Items.Find(i => i.Record == Ids.Robe) is { } robe) return (store, robe);
+            foreach (var site in world.Buildings.All)
+            {
+                if (site.Record != piece || site.Parent != building || !site.Complete) continue;
+                if (world.Machines.Find(site.Id)?.Storage is not { } store) continue;
+                if (store.Items.Find(i => i.Record == Ids.Robe) is { } robe) return (store, robe);
+            }
         }
 
         return null;
@@ -193,6 +228,15 @@ public static class Robes
                 .OfType<Inventory>(),
         ];
     }
+
+    /// <summary>
+    /// The count of pieces the bather took off (<see cref="Soak.Stowed"/> after <see cref="Marked"/>); 0 for a save from before the count.
+    /// </summary>
+    static int StrippedOf(Soak soak) =>
+        int.TryParse(soak.Stowed.AsSpan(Marked.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
+            out int count)
+            ? count
+            : 0;
 
     /// <summary>
     /// The mark naming the bather on what it takes off: its lasting id.

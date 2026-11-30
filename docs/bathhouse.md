@@ -17,7 +17,7 @@ for its look (a stand-in until the mod's models land) and links game items by id
 | Power | Steam Boiler: draws 10, functionality the game's Lights (a consumer with no operator, so the Power switch shows) | Boiler Tank |
 | Water | Bathhouse Water Tank: Resource storage limited to Water, as the game's Water Tower; Water Cistern (Water cistern) | Small Water Tank, own model (build cost of the Old Water Tower) |
 | Tubs (Resource storage that takes nothing: `itemtype limit` BUILDING, so only a Shift + right click uses it) | Small Tub (1 seat), Medium Tub (2), Large Bath (4), Oil Bath, Blood Bath (+10 Raw Meat to build) | own model (below), Large Barrels, Booze Barrels, Booze Barrel, Cannibal Butcher Table |
-| Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; haulers store only Robes: `itemtype limit` ARMOUR and `limit inventory` Robe and Dirty Robe, two items so the grid stays 8 x 8 instead of one robe's footprint), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
+| Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; bathers' clothes only: Resource storage with `itemtype limit` BUILDING and no `limit inventory`, so haulers bring nothing and the player may put anything in by hand; grid 8 x 8), Robe Rack (Robes only), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Shelf, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
 | Decorations | Zen Garden, Wall Art, Tapestry, Statue, Towel Hanger, Tea Set Display, Monkey Wall Art, Okran Diorama, Bonedog Statue, Gorillo Statue | Carpet: Rusty Rug, banner_empire, banner_holy, Emperor Statue, Wall Shelf 1, Wall Shelf 2 |
 
 The Wall Art and Tapestry keep their banners' look but not their build data: the game's faction banners are town signs (an exterior
@@ -123,14 +123,22 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   hamper with room, else on the floor. A player's character right-clicks a towel to use it the same way (the dirty one back in its inventory).
 - **Robes** (`Robes`): the first time a bather sits down it takes off its shirt, body armour, trousers and boots (`shirt`, `armour`, `legs`,
   `boots`; never the backpack, headgear, belt or weapons, nor a piece locked on or a robe it wears). Each goes into its main grid, else its bag,
-  else the first locker of the tub's building with room; with room nowhere it stays on. Then it puts on a Bathhouse Robe from a locker there,
-  when one has a robe. Each piece taken off, and the robe, carries a mark naming the bather (`ItemInstance.ModTag`, saved by the game; a piece's
+  else the first locker of the tub's building with room; with room nowhere it stays on. Then it puts on a Bathhouse Robe from a robe rack
+  there, else a locker (robes kept there before the racks). Each piece taken off, and the robe, carries a mark naming the bather (`ItemInstance.ModTag`, saved by the game; a piece's
   own mark is kept behind it). When the soak ends (any end) it drops the robe as a Dirty Robe in the building's first robe hamper with room,
   else on the floor, and puts every marked piece back on from its grids or the lockers (into its grid when no slot takes it, on the floor
-  without room). One already wearing a robe keeps it, and still takes off the rest. A soak saved before the marks undoes the old way: the robe
+  without room); a piece found nowhere is missing (below). One already wearing a robe keeps it, and still takes off the rest. A soak saved before the marks undoes the old way: the robe
   off and its one stowed piece back on. The look is rebuilt from the worn kit as the engine does
   (`SavedKit.LoadoutOf`, `IAppearanceSource.Create`); the engine has no public re-dress call, so the fighter's armour cover catches up at its
-  next refresh. Saved with the soak (sidecar version 5 on).
+  next refresh. Saved with the soak (sidecar version 5 on; `Stowed` is "*" and the count taken off, so a bare "*" counts none missing).
+- **Missing clothes** (`LockerTheft`, `MissingGear`): one of the player's people taking a marked piece out of a locker (the engine's
+  `IGoodsTakenObserver`, which hears takes from the player's own storage too) is a theft from that bather, unless the bather is of the taker's
+  faction. At the next check up to 3 onlookers within `CrimeSystem.WatchDistance` of the locker (alive, awake, not of the taker's faction),
+  nearest first, each roll the game's container steal roll (`CrimeSystem.StealChance` with the taker's thievery, the distance and whether the
+  onlooker is outside the building) through `CrimeSystem.StealRoll`, until one catches the taker: event 8, a Theft against the bather's faction
+  with the bather as victim. A customer that dresses with pieces missing leaves without paying: 20% blames bandits (no relation lost), 60%
+  accuses the player (quality 0, a complaint's relation lost within the day's cap and 1 more beyond it), 20% turns hostile (its squad against the
+  player's people near it, as a complaint's fight). A Fiefdom resident accuses instead of attacking and costs no relation.
 - **Panels** (`BathhouseUi`): under its Condition bar each piece that works under conditions or with other pieces shows bars (`PanelBars`,
   worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
   scrubber; a boiler the hours its building's Water lasts the lit boilers (Water x 24 / (lit x Water per day)) and the seats they heat; a tea
@@ -219,7 +227,7 @@ following the water's heat needs an engine hook.
   `limit inventory`, so haulers (who fill the nearest store that `Accepts` an item) never put other goods in them. The game makes a store limited to
   one item one cell of that item's footprint (engine `MachineData.StorageGrid`), and a limited store's stack starts from 1 times its `stackable
   bonus mult` (engine `Inventory.LimitOf`), so the mult is the capacity (`FurnitureRecords.Capacity`: hamper, towel rack and tea shelf 50, soap
-  shelf 100, robe hamper and the teaware, tea set and used tea stores 20), as the game's own (Storage: Hemp 250, Water Tank 100).
+  shelf 100, robe hamper, robe rack and the teaware, tea set and used tea stores 20), as the game's own (Storage: Hemp 250, Water Tank 100).
 - **Private beds** (`PrivateBeds`): only customers and the player's orders use a massage bed. Every game bed search (sleeping, "Sleep when
   injured", rescuing or putting someone in the nearest bed, NPC sleep, rented beds) passes over a bed `FixtureRegistry.Reachable` refuses for
   the searcher's faction, so each massage bed is marked unreachable for every faction (`MarkUnreachable`, until the end of the next 24-hour
@@ -281,7 +289,7 @@ saved: a loaded staff member plans again.
   in it) or busy (another task). Like any job, it runs only
   when no job above it in the list has work: hauling jobs above it keep a hauler from scrubbing.
 - **Laundry runner** (washing machine): loads what it carries that the current wash takes; puts carried clean goods away (towels to the first
-  towel rack, else the counter, robes to the first lockers, with room) and dirty goods it cannot load back in their hamper; takes finished goods
+  towel rack, else the counter, robes to the first robe rack, with room) and dirty goods it cannot load back in their hamper; takes finished goods
   out of the washer to those places; fetches from a hamper only as many dirty goods (up to 10) as the queued washes of the current kind still
   need, since the washer drops what is left in its sections when the next wash takes another item; keeps 3 Soap in the washer from a store in
   the building (not a hamper or the counter). Queue the washes and set Repeat Queue at the washer; it also needs an operator.
@@ -360,7 +368,7 @@ its race packs in the mod list, or their characters scrub, bathe and sit at tea 
 ## Research
 
 All in the Crafting list, no cost: Bathhouse Basics (level 1; loom, press, washer, boiler, water tank, water cistern, small tub, counter, lockers, hamper,
-rack, robe hamper, soap shelf, robe), then Hot Baths (medium and large tubs, review board, decorations), Massage, Tea Service (dryer, kiln, bench, tea table, tea shelf, teaware shelf, tea set cabinet, used tea rack, display)
+rack, robe rack, robe hamper, soap shelf, robe), then Hot Baths (medium and large tubs, review board, decorations), Massage, Tea Service (dryer, kiln, bench, tea table, tea shelf, teaware shelf, tea set cabinet, used tea rack, display)
 and Oil Baths (level 2), and Blood Baths after Hot Baths (level 3).
 Bathhouse Basics also enables the Towel and Bathhouse Robe washes, Tea Service the Tea Set (`enable item`): a bench lists and makes only
 the crafts a finished research has enabled (MeitouClient `ProductionSystem.CanCraft`, the original's bench too), so without it the washing
