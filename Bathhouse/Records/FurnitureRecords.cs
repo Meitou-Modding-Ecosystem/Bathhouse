@@ -99,7 +99,9 @@ static class FurnitureRecords
         [Ids.Counter] = [Ids.Towel, Ids.Soap],
         [Ids.MassageStation] = [Ids.Towel],
         [Ids.RobeHamper] = [Ids.DirtyRobe],
-        [Ids.RobeRack] = [Ids.Robe],
+        // Two listed so the grid is the rack's own (one listed item makes it that item's footprint, and a robe never stacks); the ARMOUR type
+        // limit keeps the Dirty Robe (an ITEM) out of haulers' reach (SetRobeRack).
+        [Ids.RobeRack] = [Ids.Robe, Ids.DirtyRobe],
         [Ids.TowelRack] = [Ids.Towel],
         [Ids.SoapShelf] = [Ids.Soap],
         // Two items in a grid of four tea sets' footprints: the table holds four sets, fresh or used.
@@ -118,7 +120,6 @@ static class FurnitureRecords
     {
         [Ids.Hamper] = 50,
         [Ids.RobeHamper] = 20,
-        [Ids.RobeRack] = 20,
         [Ids.TowelRack] = 50,
         // Few, so the station does not hoard the clean towels.
         [Ids.MassageStation] = 5,
@@ -222,7 +223,7 @@ static class FurnitureRecords
         new(Ids.TeaShelf, "Tea Shelf", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only greenfruit tea, up to 50. Haulers bring it from the tea dryer; the tea bench's worker takes it from here."),
         new(Ids.RobeRack, "Robe Rack", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only clean bathhouse robes, up to 20. Bathers in the same building put on a robe from here while they soak, and a Laundry"
+            "Holds only clean bathhouse robes, up to 10. Bathers in the same building put on a robe from here while they soak, and a Laundry"
             + " runner refills it from the washing machine."),
         new(Ids.RobeHamper, "Robe Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty robes. Bathers drop their robe here after a soak (on the floor without one)."),
@@ -279,6 +280,7 @@ static class FurnitureRecords
         EffectRecords.Attach(record, spec.Id);
         if (spec.Id == Ids.Counter) SetGrid(record, CounterWidth, CounterHeight);
         if (spec.Id == Ids.TeaTable) SetTeaTable(record);
+        if (spec.Id == Ids.RobeRack) SetRobeRack(game, record);
         if (spec.Id is Ids.WallArt or Ids.Tapestry or Ids.MonkeyWallArt) SetWallHanging(record);
         return record;
     }
@@ -441,6 +443,35 @@ static class FurnitureRecords
         record.Ints["storage size width"] = StorageWidth;
         record.Ints["storage size height"] = StorageHeight;
     }
+
+    /// <summary>
+    /// The robe rack's robes: <see cref="RobeRackColumns"/> side by side, <see cref="RobeRackRows"/> rows of them.
+    /// </summary>
+    const int RobeRackColumns = 5, RobeRackRows = 2;
+
+    /// <summary>
+    /// The game's Monk Robe, which the bathhouse robe copies (its footprint too).
+    /// </summary>
+    const string MonkRobe = "2189-gamedata.base";
+
+    /// <summary>
+    /// The robe rack takes ARMOUR (<c>itemtype limit</c>), so of its two listed items haulers bring only robes (<c>MachineData.Accepts</c>), in a
+    /// grid of <see cref="RobeRackColumns"/> x <see cref="RobeRackRows"/> robes' footprints (<see cref="RobeRackGrid"/>).
+    /// </summary>
+    static void SetRobeRack(GameDatabase game, FcsRecord record)
+    {
+        var robe = RecordKit.Model(game, FcsRecordType.Armour, MonkRobe, "Monk Robe");
+        var (width, height) = RobeRackGrid(robe.GetInt("inventory footprint width", 1), robe.GetInt("inventory footprint height", 1));
+
+        record.Ints["itemtype limit"] = (int)FcsRecordType.Armour;
+        SetGrid(record, width, height);
+    }
+
+    /// <summary>
+    /// The robe rack's grid in cells for a robe of the given footprint.
+    /// </summary>
+    static (int Width, int Height) RobeRackGrid(int robeWidth, int robeHeight) =>
+        (Math.Max(1, robeWidth) * RobeRackColumns, Math.Max(1, robeHeight) * RobeRackRows);
 
     /// <summary>
     /// The tea table's grid (<see cref="TeaTableCells"/>) and build cost (<see cref="TeaTableCost"/>, in place of the model's).

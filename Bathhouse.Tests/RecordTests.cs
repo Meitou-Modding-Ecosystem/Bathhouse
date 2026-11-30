@@ -63,7 +63,6 @@ public sealed class RecordTests
     [InlineData(Ids.TeaShelf, Ids.GreenfruitTea, 50)]
     [InlineData(Ids.TeawareShelf, Ids.Teaware, 20)]
     [InlineData(Ids.TeaSetCabinet, Ids.TeaSet, 20)]
-    [InlineData(Ids.RobeRack, Ids.Robe, 20)]
     [InlineData(Ids.TowelRack, Ids.Towel, 50)]
     [InlineData(Ids.MassageStation, Ids.Towel, 5)]
     public void Each_store_holds_only_its_item_up_to_its_capacity(string piece, string item, int capacity)
@@ -265,12 +264,19 @@ public sealed class RecordTests
     }
 
     [Fact]
-    public void The_robe_rack_stores_only_robes_and_is_researched_with_the_basics()
+    public void The_robe_rack_takes_only_robes_holds_at_least_five_and_is_researched_with_the_basics()
     {
         var game = Game();
 
-        Assert.True(Machine(Ids.RobeRack).IsStorage);
-        Assert.Equal([Ids.Robe], game.Find(Ids.RobeRack)!.GetReferences("limit inventory").Select(l => l.TargetStringId));
+        var rack = Machine(Ids.RobeRack);
+        var robe = game.Find(Ids.Robe)!;
+        int robes = rack.StorageWidth / robe.GetInt("inventory footprint width", 1) * (rack.StorageHeight / robe.GetInt("inventory footprint height", 1));
+
+        Assert.True(rack.IsStorage);
+        Assert.True(rack.Accepts(Ids.Robe, FcsRecordType.Armour));
+        Assert.False(rack.Accepts(Ids.DirtyRobe, FcsRecordType.Item));
+        Assert.False(rack.Accepts("any-shirt", FcsRecordType.Armour));
+        Assert.True(robes >= 5, $"The rack's grid holds {robes} robes.");
         Assert.Contains(Ids.RobeRack, game.Find(Ids.BasicsResearch)!.GetReferences("enable buildings").Select(l => l.TargetStringId));
     }
 
