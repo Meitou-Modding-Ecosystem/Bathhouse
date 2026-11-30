@@ -4,7 +4,7 @@ using Meitou.Simulation;
 namespace Bathhouse.Customers;
 
 /// <summary>
-/// The customers' part of the sidecar (layout versions 2 to 9) and of the state hash: open, prices, schedule, the complaints' day, groups, visits
+/// The customers' part of the sidecar (layout versions 2 to 10) and of the state hash: open, prices, schedule, the complaints' day, groups, visits
 /// and, from version 3, the tea and massage prices, the visits' massage and the dirty tubs (from version 9 the used tubs with their uses); from version 4, the visits' towel and soap; from
 /// version 6, the guest book (not hashed); from version 7, the visits' tea.
 /// </summary>
@@ -205,6 +205,7 @@ public static class ClienteleSave
             w.Write(visit.TeaOffered);
             w.Write(visit.ServeWait);
             w.Write(visit.LateTea);
+            w.Write(visit.Seat);
         }
     }
 
@@ -226,6 +227,7 @@ public static class ClienteleSave
             if (version >= 7) ReadTea(r, visit);
             if (version >= 8) ReadTeaFirst(r, visit);
             else visit.TeaOffered = visit.Phase != VisitPhase.Arriving;
+            if (version >= 10) visit.Seat = r.ReadInt32();
             clientele.Restore(visit);
         }
     }

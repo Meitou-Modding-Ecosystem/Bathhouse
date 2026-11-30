@@ -103,7 +103,7 @@ static class FurnitureRecords
         [Ids.Lockers] = [Ids.Robe, Ids.DirtyRobe],
         [Ids.TowelRack] = [Ids.Towel],
         [Ids.SoapShelf] = [Ids.Soap],
-        // Two items in a grid of one tea set's footprint: the table holds one set, fresh or used.
+        // Two items in a grid of four tea sets' footprints: the table holds four sets, fresh or used.
         [Ids.TeaTable] = [Ids.TeaSet, Ids.UsedTeaSet],
         [Ids.TeaShelf] = [Ids.GreenfruitTea],
         [Ids.TeawareShelf] = [Ids.Teaware],
@@ -136,9 +136,14 @@ static class FurnitureRecords
     public static int CapacityOf(string record) => Capacity.GetValueOrDefault(record);
 
     /// <summary>
-    /// The tea table's grid, in inventory cells: one tea set's footprint, so it holds one set.
+    /// The tea table's grid, in inventory cells: four tea sets' footprints (2 x 2 each), so it holds <see cref="Customers.TeaTables.Sets"/> sets.
     /// </summary>
-    const int TeaTableCells = 2;
+    const int TeaTableCells = 4;
+
+    /// <summary>
+    /// The tea table's build cost (Matthew's): the game's Building Materials, Iron Plates and Fabrics.
+    /// </summary>
+    static readonly (string Item, int Count, int Unused)[] TeaTableCost = [("580-gamedata.base", 3, 0), ("42159-gamedata.base", 1, 0), ("584-gamedata.base", 4, 0)];
 
     /// <summary>
     /// The game's Raw Meat, the blood bath's extra build cost.
@@ -194,8 +199,9 @@ static class FurnitureRecords
         new(Ids.TowelRack, "Towel Rack", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only clean towels, up to 50. Check-ins and soaks take towels from it, and a Laundry runner refills it from the washing machine."),
         new(Ids.TeaTable, "Tea Table", "3471-otto.mod", "Small Table", Use.Limited,
-            "Holds one tea set. Bathers in the same building buy tea here after a soak and leave the used set on it. A Tea server (panel button)"
-            + " brings a tea set from a tea set cabinet and takes the used one to a used tea rack. Set the tea price on its panel."),
+            "Seats four, one on each edge, and holds up to four tea sets. Arriving customers have tea here before their bath, each drinking from"
+            + " its own set and leaving it used on the table; one sits only where a tea set is ready. A Tea server (panel button) brings tea sets"
+            + " from a tea set cabinet and takes the used ones to a used tea rack. Set the tea price on its panel."),
         new(Ids.TeaShelf, "Tea Shelf", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only greenfruit tea, up to 50. Haulers bring it from the tea dryer; the tea bench's worker takes it from here."),
         new(Ids.RobeHamper, "Robe Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
@@ -247,7 +253,7 @@ static class FurnitureRecords
         if (spec.Id == Ids.BloodBath) AddMeat(record);
         EffectRecords.Attach(record, spec.Id);
         if (spec.Id == Ids.Counter) SetGrid(record, CounterWidth, CounterHeight);
-        if (spec.Id == Ids.TeaTable) SetGrid(record, TeaTableCells, TeaTableCells);
+        if (spec.Id == Ids.TeaTable) SetTeaTable(record);
         return record;
     }
 
@@ -398,6 +404,15 @@ static class FurnitureRecords
         RecordKit.Links(record, "limit inventory", (Water, 0, 100));
         record.Ints["storage size width"] = StorageWidth;
         record.Ints["storage size height"] = StorageHeight;
+    }
+
+    /// <summary>
+    /// The tea table's grid (<see cref="TeaTableCells"/>) and build cost (<see cref="TeaTableCost"/>, in place of the model's).
+    /// </summary>
+    static void SetTeaTable(FcsRecord record)
+    {
+        SetGrid(record, TeaTableCells, TeaTableCells);
+        RecordKit.Links(record, "construction", TeaTableCost);
     }
 
     /// <summary>

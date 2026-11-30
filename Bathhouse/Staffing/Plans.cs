@@ -323,8 +323,8 @@ public sealed class Plans(Soaks soaks, TubCare care)
     #region Tea
 
     /// <summary>
-    /// The tea server's next errand: put carried Used Tea Sets in a used tea rack, deliver a carried Tea Set to an empty table, take a table's
-    /// Used Tea Set to a rack, or bring a Tea Set from a store to an empty table.
+    /// The tea server's next errand: put carried Used Tea Sets in a used tea rack, deliver carried Tea Sets to a table with room, take a table's
+    /// Used Tea Sets to a rack, or bring Tea Sets from a store to a table with room (up to <see cref="TeaTables.Sets"/> on it).
     /// </summary>
     static Leg[]? Tea(World world, int slot, string? building)
     {
@@ -335,26 +335,30 @@ public sealed class Plans(Soaks soaks, TubCare care)
             return [new Leg(WorkSpots.Front(rack), Handling, (w, s) => Put(w, s, rack, Ids.UsedTeaSet))];
 
         var tables = Goods.PiecesIn(world, building, Ids.TeaTable).ToList();
-        var empty = tables.FirstOrDefault(t => TableEmpty(world, t));
-        if (Goods.Count(bag, Ids.TeaSet) > 0 && empty is not null)
-            return [new Leg(WorkSpots.Front(empty), Handling, (w, s) => Put(w, s, empty, Ids.TeaSet, 1))];
+        var open = tables.FirstOrDefault(t => TableRoom(world, t) > 0);
+        if (Goods.Count(bag, Ids.TeaSet) > 0 && open is not null)
+        {
+            int room = TableRoom(world, open);
+            return [new Leg(WorkSpots.Front(open), Handling, (w, s) => Put(w, s, open, Ids.TeaSet, room))];
+        }
 
         var used = tables.FirstOrDefault(t => Goods.Count(Goods.StoreOf(world, t), Ids.UsedTeaSet) > 0);
         if (used is not null && TeaStore(world, building, Ids.UsedTeaSet, room: true) is { } bin)
-            return [Pick(used, Ids.UsedTeaSet, 1), new Leg(WorkSpots.Front(bin), Handling, (w, s) => Put(w, s, bin, Ids.UsedTeaSet))];
+            return [Pick(used, Ids.UsedTeaSet, TeaTables.Sets), new Leg(WorkSpots.Front(bin), Handling, (w, s) => Put(w, s, bin, Ids.UsedTeaSet))];
 
-        if (empty is null || TeaStore(world, building, Ids.TeaSet, room: false) is not { } stock) return null;
+        if (open is null || TeaStore(world, building, Ids.TeaSet, room: false) is not { } stock) return null;
 
-        return [Pick(stock, Ids.TeaSet, 1), new Leg(WorkSpots.Front(empty), Handling, (w, s) => Put(w, s, empty, Ids.TeaSet, 1))];
+        int most = TableRoom(world, open);
+        return [Pick(stock, Ids.TeaSet, most), new Leg(WorkSpots.Front(open), Handling, (w, s) => Put(w, s, open, Ids.TeaSet, most))];
     }
 
     /// <summary>
-    /// Whether a tea table holds neither a Tea Set nor a Used Tea Set: its one place is free for a set.
+    /// How many more Tea Sets a tea table takes: <see cref="TeaTables.Sets"/> less the sets on it, fresh and used.
     /// </summary>
-    static bool TableEmpty(World world, BuildSite table)
+    static int TableRoom(World world, BuildSite table)
     {
         var store = Goods.StoreOf(world, table);
-        return Goods.Count(store, Ids.TeaSet) == 0 && Goods.Count(store, Ids.UsedTeaSet) == 0;
+        return Math.Max(0, TeaTables.Sets - Goods.Count(store, Ids.TeaSet) - Goods.Count(store, Ids.UsedTeaSet));
     }
 
     /// <summary>
