@@ -305,6 +305,10 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
   kind `residents`, no platoon; outside the 2-group cap) and goes through the visit as any customer. It pays from its household's purse (as much
   as is in it) into the player's money; an unhappy one leaves without paying but costs no relation and never fights. A resident on a visit
   does not staff the counter.
+- **Paying for everything**: a resident takes tea, a massage or a bath at check-in only when its household's purse holds the whole bill so far
+  (what it owes plus the new price); check-in turns away one that can't pay. A resident the player orders into a tub pays that tub's visit
+  price from its household's purse (as much as is in it), booked in the ledger as "sent to soak". Any customer turned away at check-in after
+  tea pays for the tea.
 - **Beds**: Fiefdom counts any bed in a Home building as a resident's bed, the massage bed included; a bathhouse building should not be marked
   Home or Guests. Its own people are got out of massage beds (Private beds, above).
 

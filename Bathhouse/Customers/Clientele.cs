@@ -627,7 +627,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         bool towel = stock.Towels is not null;
         bool soap = stock.Soap is not null;
         var (price, suggested) = Prices.Visit(tub.Kind, towel, soap);
-        if (!Accepts(world, slot, visit, price / suggested))
+        if (!Accepts(world, slot, visit, price / suggested) || !Residents.Covers(world, slot, visit.Kind, visit.Owed + price))
         {
             TurnedAway(world, slot, visit, price);
             return true;
@@ -784,12 +784,47 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
+    /// The most a customer is asked to cover before taking tea: the tea and the cheapest bath after it.
+    /// </summary>
+    long TeaBill => Prices.Price(Service.Tea, TubKind.Small) + Prices.Visit(TubKind.Small).Price;
+
+    /// <summary>
+    /// The most a massage can cost: its hourly price for the whole <see cref="Massage.Hours"/> (an attendant's pay factor is at most 1).
+    /// </summary>
+    long MassageBill => (long)Math.Ceiling(Prices.Price(Service.Massage, TubKind.Small) * Massage.Hours);
+
+    /// <summary>
+    /// A Fiefdom resident the player sent to soak pays the tub's price from its household's purse (<see cref="Residents.ChargeSoak"/>), and the
+    /// board lists it.
+    /// </summary>
+    public void ChargeResident(World world, int slot, Soak soak)
+    {
+        if (world.Buildings.Find(soak.Tub) is not { } tub) return;
+
+        long paid = Residents.ChargeSoak(world, slot, tub, Prices);
+        if (paid <= 0) return;
+
+        string name = world.Characters.NameOf(world.Characters.IdOf(slot));
+        string kind = CustomerTypes.Find(Residents.Kind)?.Name ?? Residents.Kind;
+        Note(world, $"{name} ({kind}) paid {paid} cats for a soak.");
+        Book.Add(new GuestRecord(world.GameHours, name, kind, GuestOutcome.Paid, paid, float.NaN, "sent to soak"));
+    }
+
+    /// <summary>
     /// The customer leaves without a visit: the price was too high for it.
     /// </summary>
     void TurnedAway(World world, int slot, Visit visit, long price)
     {
         var who = world.Characters.IdOf(slot);
         Barks.Say(world, who, visit.Kind, BarkEvent.Pricey, purpose);
+
+        // One that had tea first still pays for it.
+        if (visit.Owed > 0 && CustomerTypes.Find(visit.Kind) is { } kind)
+        {
+            Pay(world, slot, visit, kind, $"tea, then would not pay {price} cats for the bath");
+            return;
+        }
+
         string name = world.Characters.NameOf(who);
         Note(world, $"{name} ({KindName(visit)}) would not pay {price} cats.");
         Book.Add(new GuestRecord(world.GameHours, name, KindName(visit), GuestOutcome.TurnedAway, 0, float.NaN, $"would not pay {price} cats"));
@@ -889,6 +924,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     bool OfferTea(World world, int slot, Visit visit, BuildSite counter)
     {
         if (FreeTable(world, counter) is not { } table || !Accepts(world, slot, visit, Prices.Percent(Service.Tea) / 100.0, TeaSalt)) return false;
+        if (!Residents.Covers(world, slot, visit.Kind, visit.Owed + TeaBill)) return false;
 
         visit.Table = table.Id;
         visit.Seat = TeaTables.FreeSeat(AtTable(table.Id).Select(v => v.Seat)) ?? 0;
@@ -1104,6 +1140,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         if (Massage.FreeBed(world, building, _visits.Values, IsOpen) is not { } bed) return false;
         if (!Accepts(world, slot, visit, Prices.Percent(Service.Massage) / 100.0, MassageSalt)) return false;
+        if (!Residents.Covers(world, slot, visit.Kind, visit.Owed + MassageBill)) return false;
 
         visit.Bed = bed.Id;
         visit.Phase = VisitPhase.Massage;

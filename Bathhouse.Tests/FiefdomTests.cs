@@ -1,8 +1,11 @@
 using System.Numerics;
+using Bathhouse.Bathing;
 using Bathhouse.Customers;
+using Bathhouse.Records;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Construction;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Production;
 
@@ -70,6 +73,37 @@ public sealed class FiefdomTests
         Assert.Equal(30, squad.Money);
         Assert.Equal(30, Residents.Take(world, who.Slot, 50));
         Assert.Equal(0, squad.Money);
+    }
+
+    [Fact]
+    public void A_resident_takes_on_tea_a_bath_or_a_massage_only_when_its_purse_holds_the_whole_bill()
+    {
+        var world = NewWorld();
+        var resident = Put(world, Household("home:a", money: 120), Vector3.Zero);
+        var drifter = Put(world, Household("guards:b"), Vector3.Zero);
+
+        Assert.True(Residents.Covers(world, resident.Slot, Residents.Kind, 120));
+        Assert.False(Residents.Covers(world, resident.Slot, Residents.Kind, 121));
+        Assert.True(Residents.Covers(world, drifter.Slot, "drifters", 10_000));
+    }
+
+    [Fact]
+    public void A_resident_sent_to_soak_pays_the_tub_price_from_its_household_purse()
+    {
+        var world = NewWorld();
+        var prices = new Pricing();
+        var tub = new BuildSite { Id = "tub-1", Record = Ids.SmallTub, Materials = [] };
+        var household = Household("home:a", money: 10_000);
+        var resident = Put(world, household, Vector3.Zero);
+        var guard = Put(world, Household("guards:b", money: 10_000), Vector3.Zero);
+        long price = prices.Visit(TubKind.Small).Price;
+        long before = world.Player.Money;
+
+        Assert.Equal(price, Residents.ChargeSoak(world, resident.Slot, tub, prices));
+        Assert.Equal(10_000 - price, household.Money);
+        Assert.Equal(before + price, world.Player.Money);
+        Assert.Equal(0, Residents.ChargeSoak(world, guard.Slot, tub, prices));
+        Assert.Equal(0, Residents.ChargeSoak(world, resident.Slot, new BuildSite { Id = "x", Record = Ids.TeaTable, Materials = [] }, prices));
     }
 
     /// <summary>

@@ -309,6 +309,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         string? building = world.Buildings.Find(soak.Tub)?.Parent;
         Towels.Dry(world, slot, building, _purpose, settings.DirtyChance);
         if (!soak.Player) _clientele.Bathed(world, slot, soak, end);
+        else _clientele.ChargeResident(world, slot, soak);
     }
 
     /// <summary>
