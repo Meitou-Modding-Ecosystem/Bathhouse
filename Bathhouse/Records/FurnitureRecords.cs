@@ -210,8 +210,8 @@ static class FurnitureRecords
             + " and soap in it or in the building's stores, have someone stand by it (Bathhouse clerk: panel button, or Shift + right click the counter), and set prices and open it"
             + " on its panel."),
         new(Ids.Lockers, "Lockers", "1532622-rebirth.mod", "Crossbow Locker", Use.LockedLimited,
-            "Holds only bathhouse robes, and locks. Bathers in the same building take a robe here and keep the armour it replaces in their"
-            + " backpack while they soak; the worn robe goes to a robe hamper."),
+            "Holds bathhouse robes, and locks. Bathers in the same building take off their shirt, armour, trousers and boots, keep them in"
+            + " their inventory (here when it is full) and put on a robe from here while they soak; the worn robe goes to a robe hamper."),
         new(Ids.Hamper, "Laundry Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty towels. Used towels land here, and a Laundry runner takes them to the washing machine."),
         new(Ids.TowelRack, "Towel Rack", "3470-otto.mod", "Shelf", Use.Limited,

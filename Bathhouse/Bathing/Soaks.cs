@@ -56,12 +56,13 @@ public sealed class Soak
     public bool? Robed { get; set; }
 
     /// <summary>
-    /// Whether it changed into a robe from the lockers, which it takes off after the soak.
+    /// Whether it undressed or changed into a robe from the lockers, which it undoes after the soak.
     /// </summary>
     public bool Changed { get; set; }
 
     /// <summary>
-    /// The record of the piece it took off for the robe, now in its main grid or bag; empty for none.
+    /// "*" when what it took off carries its mark (<see cref="Robes"/>); in a save from before the marks, the record of the one piece it took
+    /// off for the robe, now in its main grid or bag, or empty for none.
     /// </summary>
     public string Stowed { get; set; } = "";
 

@@ -8,55 +8,144 @@ using Meitou.Simulation.Saving;
 namespace Bathhouse.Bathing;
 
 /// <summary>
-/// Robes (docs/bathhouse.md "Robes"): a bather sitting down in a tub changes into a bathhouse robe from the lockers of the tub's building. Only the
-/// robe's equipment slot changes: what is worn there goes into the bather's main grid or bag, and without room for it (or with it locked on) the
-/// bather soaks as it is. After the soak it puts that back on and drops the robe, now a Dirty Robe, in a robe hamper there (on the floor without
-/// one). One already wearing a robe (staff) keeps it.
+/// Changing for the bath (docs/bathhouse.md "Robes"): a bather sitting down in a tub takes off its shirt, body armour, trousers and boots (never
+/// its backpack, headgear, belt or weapons), puts each in its own main grid or bag, else in a locker of the tub's building, and changes into a
+/// bathhouse robe from those lockers when one has a robe. After the soak it drops the robe, now a Dirty Robe, in a robe hamper there (on the floor
+/// without one) and dresses again. One already wearing a robe (staff) keeps it. Each piece taken off carries a mark
+/// (<see cref="ItemInstance.ModTag"/>, saved by the game) naming the bather, so it is found again wherever it lies.
 /// </summary>
 public static class Robes
 {
     #region Changing
 
     /// <summary>
-    /// The bather changes into a robe from the building's lockers: true when it wears a robe now (<see cref="Soak.Changed"/> and
-    /// <see cref="Soak.Stowed"/> say what to undo); false when no locker has one, it has no room for its own piece or that is locked on.
+    /// The equipment sections a bather takes off: shirt, body armour, trousers and boots.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Undressed = ["shirt", "armour", "legs", "boots"];
+
+    /// <summary>
+    /// <see cref="Soak.Stowed"/> for a bather changed by marks; any other value is a save from before them (one stowed record, or none).
+    /// </summary>
+    const string Marked = "*";
+
+    /// <summary>
+    /// The start of the mark on a piece a bather took off: then the bather's lasting id, a bar, and the piece's own mark from before.
+    /// </summary>
+    const string StowedMark = "bathhouse.stowed|";
+
+    /// <summary>
+    /// The mark on a robe a bather took from the lockers: then the bather's lasting id.
+    /// </summary>
+    const string RobeMark = "bathhouse.robe|";
+
+    /// <summary>
+    /// The bather undresses and changes into a robe from the building's lockers: true when it wears a robe now. <see cref="Soak.Changed"/> says
+    /// whether there is anything to undo after the soak.
     /// </summary>
     public static bool PutOn(World world, int slot, string? building, Soak soak, PopulationData? data)
     {
         if (world.Characters.Cold(slot) is not { Inventory: { } root } cold) return false;
-        if (Worn(root) is not null) return true;
-        if (LockerWithRobe(world, building) is not { } locker || Create(world, Ids.Robe) is not { } robe) return false;
 
-        var worn = root.Items.Find(i => i.Section == robe.EquipmentSection);
-        if (worn is { LockedOn: true } || worn is not null && !Stow(root, worn)) return false;
-        if (!InventoryCommands.TryEquip(root, robe, cold))
-        {
-            if (worn is not null) Unstow(root, worn, cold);
-            return false;
-        }
+        string bather = BatherOf(soak);
+        int stripped = Strip(root, Lockers(world, building), bather);
+        bool own = Worn(root) is not null;
+        bool robed = own || TakeRobe(world, root, cold, building, bather);
 
-        locker.Inventory.RemoveOne(locker.Robe);
-        soak.Changed = true;
-        soak.Stowed = worn?.Record ?? "";
-        Redress(cold, data);
-        return true;
+        soak.Changed = stripped > 0 || robed && !own;
+        soak.Stowed = Marked;
+        if (soak.Changed) Redress(cold, data);
+        return robed;
     }
 
     /// <summary>
-    /// The bather takes off the robe it changed into: puts its stowed piece back on and drops the robe, dirty, in a robe hamper of the building.
+    /// The bather takes off the robe it took from the lockers, drops it dirty in a robe hamper of the building and dresses again.
     /// </summary>
     public static void TakeOff(World world, int slot, string? building, Soak soak, PopulationData? data)
     {
         if (!soak.Changed || world.Characters.Cold(slot) is not { Inventory: { } root } cold) return;
-        if (Worn(root) is not { } robe) return;
 
-        root.Items.Remove(robe);
-        var stowed = soak.Stowed.Length == 0 ? null : root.All().FirstOrDefault(i => i.Record == soak.Stowed && IsGrid(i.Section));
-        if (stowed is not null) Unstow(root, stowed, cold);
+        if (soak.Stowed == Marked)
+        {
+            string bather = BatherOf(soak);
+            bool robe = DropRobe(root, item => item.ModTag == RobeMark + bather);
+            Dress(root, Lockers(world, building), bather, cold, item => Drop(world, slot, item));
+            if (robe && Create(world, Ids.DirtyRobe) is { } dirty) Discard(world, slot, building, dirty);
+        }
+        else TakeOffOld(world, slot, building, soak, root, cold);
 
-        if (Create(world, Ids.DirtyRobe) is { } dirty) Discard(world, slot, building, dirty);
         soak.Changed = false;
         Redress(cold, data);
+    }
+
+    /// <summary>
+    /// Takes off the worn pieces in <see cref="Undressed"/> (not a robe, not one locked on), each into <paramref name="root"/>'s main grid or bag,
+    /// else the first of <paramref name="lockers"/> with room, marked for <paramref name="bather"/>; a piece with room nowhere stays on. The count
+    /// taken off.
+    /// </summary>
+    public static int Strip(Inventory root, IReadOnlyList<Inventory> lockers, string bather)
+    {
+        var worn = root.Items.Where(i => Undressed.Contains(i.Section) && i.Record != Ids.Robe && !i.LockedOn).ToList();
+        return worn.Count(item => Stow(root, lockers, item, StowedMark + bather + "|" + item.ModTag));
+    }
+
+    /// <summary>
+    /// Puts back on every piece marked for <paramref name="bather"/>, from <paramref name="root"/>'s grids or <paramref name="lockers"/>, with its
+    /// own mark again; one no slot takes goes into the grid, and one with no room there to <paramref name="drop"/>.
+    /// </summary>
+    public static void Dress(Inventory root, IReadOnlyList<Inventory> lockers, string bather, CharacterCold? cold, Action<ItemInstance> drop)
+    {
+        string mark = StowedMark + bather + "|";
+        foreach (var store in lockers.Prepend(root))
+        {
+            foreach (var item in store.All().Where(i => i.ModTag.StartsWith(mark, StringComparison.Ordinal) && IsGrid(i.Section)).ToList())
+            {
+                store.Remove(item);
+                item.ModTag = item.ModTag[mark.Length..];
+                if (!InventoryCommands.TryEquip(root, item, cold) && !root.Add(item)) drop(item);
+            }
+        }
+    }
+
+    #endregion
+
+    #region Robe
+
+    /// <summary>
+    /// The bather puts on a robe from the building's lockers, marked as taken for <paramref name="bather"/>: false when no locker has one or the
+    /// robe's slot does not take it.
+    /// </summary>
+    static bool TakeRobe(World world, Inventory root, CharacterCold cold, string? building, string bather)
+    {
+        if (LockerWithRobe(world, building) is not { } locker || Create(world, Ids.Robe) is not { } robe) return false;
+
+        robe.ModTag = RobeMark + bather;
+        if (!InventoryCommands.TryEquip(root, robe, cold)) return false;
+
+        locker.Inventory.RemoveOne(locker.Robe);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes off the worn robe <paramref name="taken"/> picks; false for none.
+    /// </summary>
+    static bool DropRobe(Inventory root, Func<ItemInstance, bool> taken)
+    {
+        if (Worn(root) is not { } robe || !taken(robe)) return false;
+
+        root.Items.Remove(robe);
+        return true;
+    }
+
+    /// <summary>
+    /// A save from before the marks: the bather drops the robe it wears and puts back on the one piece it stowed, by record.
+    /// </summary>
+    static void TakeOffOld(World world, int slot, string? building, Soak soak, Inventory root, CharacterCold cold)
+    {
+        if (!DropRobe(root, _ => true)) return;
+
+        var stowed = soak.Stowed.Length == 0 ? null : root.All().FirstOrDefault(i => i.Record == soak.Stowed && IsGrid(i.Section));
+        if (stowed is not null) Unstow(root, stowed, cold);
+        if (Create(world, Ids.DirtyRobe) is { } dirty) Discard(world, slot, building, dirty);
     }
 
     #endregion
@@ -90,14 +179,38 @@ public static class Robes
     }
 
     /// <summary>
-    /// Moves a worn piece into the main grid, else the bag; false (and still worn) without room.
+    /// The building's finished lockers' stores.
     /// </summary>
-    static bool Stow(Inventory root, ItemInstance worn)
+    static IReadOnlyList<Inventory> Lockers(World world, string? building)
     {
-        var (section, x, y) = (worn.Section, worn.X, worn.Y);
-        root.Items.Remove(worn);
-        if (root.Add(worn)) return true;
+        if (building is null) return [];
 
+        return
+        [
+            .. world.Buildings.All
+                .Where(s => s.Record == Ids.Lockers && s.Parent == building && s.Complete)
+                .Select(s => world.Machines.Find(s.Id)?.Storage)
+                .OfType<Inventory>(),
+        ];
+    }
+
+    /// <summary>
+    /// The mark naming the bather on what it takes off: its lasting id.
+    /// </summary>
+    static string BatherOf(Soak soak) => soak.Bather.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Moves a worn piece, marked <paramref name="mark"/>, into the main grid, else the bag, else the first locker with room; false (still worn,
+    /// its own mark back) with room nowhere.
+    /// </summary>
+    static bool Stow(Inventory root, IReadOnlyList<Inventory> lockers, ItemInstance worn, string mark)
+    {
+        var (section, x, y, own) = (worn.Section, worn.X, worn.Y, worn.ModTag);
+        root.Items.Remove(worn);
+        worn.ModTag = mark;
+        if (root.Add(worn) || lockers.Any(locker => locker.Add(worn))) return true;
+
+        worn.ModTag = own;
         worn.Section = section;
         worn.X = x;
         worn.Y = y;
@@ -131,8 +244,16 @@ public static class Robes
             if (world.Machines.Find(site.Id)?.Storage is { } hamper && hamper.Add(dirty)) return;
         }
 
+        Drop(world, slot, dirty);
+    }
+
+    /// <summary>
+    /// Drops an item on the floor at the character's feet.
+    /// </summary>
+    static void Drop(World world, int slot, ItemInstance item)
+    {
         ref readonly var hot = ref world.Characters.Next[slot];
-        world.GroundItems.Drop(dirty, hot.Position, hot.Yaw);
+        world.GroundItems.Drop(item, hot.Position, hot.Yaw);
     }
 
     /// <summary>
