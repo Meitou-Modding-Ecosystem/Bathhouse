@@ -188,6 +188,16 @@ public sealed class BathingTests
     }
 
     [Fact]
+    public void Bathers_hold_their_own_fraction_of_a_second_before_kneeling_in()
+    {
+        var delays = Enumerable.Range(0, 8).Select(slot => AnimationRecords.BathDelay((ulong)slot)).ToArray();
+
+        Assert.All(delays, d => Assert.InRange(d, 0, AnimationRecords.MostBathDelay));
+        Assert.Equal(delays.Length, delays.Distinct().Count());
+        Assert.Equal(AnimationRecords.BathDelay(5), AnimationRecords.BathDelay(5));
+    }
+
+    [Fact]
     public void A_bather_kneels_in_once_then_washes_on_a_loop()
     {
         Assert.Equal((true, 0f), AnimationRecords.BathFrame(0));

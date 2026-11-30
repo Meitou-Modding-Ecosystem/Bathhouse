@@ -53,6 +53,21 @@ public static class AnimationRecords
     }
 
     /// <summary>
+    /// The longest a bather holds the kneel's first pose before kneeling in, in seconds (<see cref="BathDelay"/>).
+    /// </summary>
+    public const float MostBathDelay = 0.8f;
+
+    /// <summary>
+    /// How long a bather (by <see cref="Rng.Key(CharacterId)"/>) holds the kneel's first pose before kneeling in: a fixed share of
+    /// <see cref="MostBathDelay"/> per character, so bathers who sit down together kneel and wash out of step.
+    /// </summary>
+    public static float BathDelay(ulong key)
+    {
+        ulong mixed = (key + 0x9E37_79B9_7F4A_7C15UL) * 0xBF58_476D_1CE4_E5B9UL;
+        return (mixed >> 40) / (float)(1 << 24) * MostBathDelay;
+    }
+
+    /// <summary>
     /// Which bath clip plays <paramref name="seconds"/> after the bather sat down, and how far through it (0 to 1): the kneel once, then the wash
     /// looping until the soak ends.
     /// </summary>
