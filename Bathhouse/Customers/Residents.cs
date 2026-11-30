@@ -1,6 +1,7 @@
 using System.Numerics;
 using Bathhouse.Bathing;
 using Meitou.Simulation;
+using Meitou.Simulation.Construction;
 using Meitou.Simulation.Factions;
 
 namespace Bathhouse.Customers;
@@ -104,6 +105,26 @@ public sealed class Residents
 
         long paid = Math.Clamp(owed, 0, Math.Max(0, squad.Money));
         squad.Money -= paid;
+        return paid;
+    }
+
+    /// <summary>
+    /// Whether a visitor of <paramref name="kind"/> can take on a bill of <paramref name="owed"/>: anyone but a resident, and a resident whose
+    /// household purse holds it, so a resident takes tea, a bath or a massage only when it can pay for all of it.
+    /// </summary>
+    public static bool Covers(World world, int slot, string kind, long owed) =>
+        kind != Kind || SquadOf(world, slot) is { } squad && squad.Money >= owed;
+
+    /// <summary>
+    /// A resident sent to soak by order pays the tub's visit price from its household's purse (as much as is in it) into the player's money; what
+    /// was paid, 0 for anyone else or a piece that is no tub.
+    /// </summary>
+    public static long ChargeSoak(World world, int slot, BuildSite tub, Pricing prices)
+    {
+        if (!IsHousehold(SquadOf(world, slot)) || Tubs.KindOf(tub.Record) is not { } kind) return 0;
+
+        long paid = Take(world, slot, prices.Visit(kind).Price);
+        world.Player.Money += paid;
         return paid;
     }
 
