@@ -264,6 +264,17 @@ public sealed class RecordTests
     }
 
     [Fact]
+    public void The_clothing_bench_makes_the_bathhouse_robe_once_bathhouse_basics_is_done()
+    {
+        var game = Game();
+        var function = game.Find(game.Find("2929-gamedata.base")!.GetReferences("functionality")[0].TargetStringId)!;
+        var bench = CraftBench.From(game, function)!;
+
+        Assert.Contains(bench.Options, o => o.Kind == CraftKind.Armour && o.Item == Ids.Robe);
+        Assert.Contains(game.Find(Ids.BasicsResearch)!.GetReferences("enable armour"), l => l.TargetStringId == Ids.Robe);
+    }
+
+    [Fact]
     public void Every_spawnable_customer_kind_names_a_squad_and_a_faction_of_the_game()
     {
         var game = Game();
