@@ -97,6 +97,20 @@ public sealed class RecordTests
         Assert.Equal(1, data.StackBonusMult);
     }
 
+    [Theory]
+    [InlineData(Ids.WallArt)]
+    [InlineData(Ids.Tapestry)]
+    public void A_wall_hanging_is_cheap_interior_furniture_that_leaves_the_navmesh_alone(string id)
+    {
+        var record = Game().Find(id)!;
+
+        Assert.Equal(2, record.GetInt("build materials"));
+        Assert.Equal(0, record.GetInt("path mode"));
+        Assert.False(record.GetBool("is sign"));
+        Assert.False(record.GetBool("is exterior furniture"));
+        Assert.True(record.GetBool("is interior furniture"));
+    }
+
     [Fact]
     public void The_tea_table_costs_building_materials_an_iron_plate_and_fabrics()
     {

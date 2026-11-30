@@ -20,6 +20,9 @@ for its look (a stand-in until the mod's models land) and links game items by id
 | Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; haulers store only Robes: `itemtype limit` ARMOUR and `limit inventory` Robe and Dirty Robe, two items so the grid stays 8 x 8 instead of one robe's footprint), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
 | Decorations | Zen Garden, Wall Art, Tapestry, Statue, Towel Hanger, Tea Set Display | Carpet: Rusty Rug, banner_empire, banner_holy, Emperor Statue, Wall Shelf 1, Wall Shelf 2 |
 
+The Wall Art and Tapestry keep their banners' look but not their build data: the game's faction banners are town signs (an exterior
+obstacle, `path mode` 2, 300 Building Materials), so a hanging is interior furniture with `path mode` 0 and costs 2 Building Materials.
+
 Operating trains the stand-in functionality's `stat used`: cooking for the tea dryer (set by the mod; the distillery's is labouring), the tea bench and
 the washing machine (the stove's), labouring for the loom and the kiln, science for the soap press.
 
