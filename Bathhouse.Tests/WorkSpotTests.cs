@@ -16,7 +16,8 @@ public sealed class WorkSpotTests
     /// </summary>
     static readonly HashSet<string> Unworked =
     [
-        Ids.Statue, Ids.ZenGarden, Ids.TeaDisplay, Ids.ReviewBoard, Ids.MonkeyWallArt, Ids.OkranDiorama, Ids.BonedogStatue, Ids.Boiler, Ids.MassageBed,
+        Ids.Statue, Ids.ZenGarden, Ids.TeaDisplay, Ids.ReviewBoard, Ids.MonkeyWallArt, Ids.OkranDiorama, Ids.BonedogStatue, Ids.GorilloStatue,
+        Ids.Boiler, Ids.MassageBed,
     ];
 
     /// <summary>

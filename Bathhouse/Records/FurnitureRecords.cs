@@ -248,6 +248,8 @@ static class FurnitureRecords
             "Decoration: a carved diorama of Okran striking down a skeleton samurai."),
         new(Ids.BonedogStatue, "Bonedog Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
             "Decoration: an armoured bonedog on a plinth, a sword in its jaws."),
+        new(Ids.GorilloStatue, "Gorillo Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            "Decoration: a squatting gorillo on a plinth, grinning down at the guests."),
     ];
 
     /// <summary>
