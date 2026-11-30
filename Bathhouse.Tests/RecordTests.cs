@@ -88,13 +88,21 @@ public sealed class RecordTests
     }
 
     [Fact]
-    public void The_tea_table_holds_one_tea_set_fresh_or_used()
+    public void The_tea_table_holds_four_tea_sets_fresh_or_used()
     {
         var data = Machine(Ids.TeaTable);
 
         Assert.Equal([Ids.TeaSet, Ids.UsedTeaSet], data.StorageLimit);
-        Assert.Equal((2, 2), (data.StorageWidth, data.StorageHeight));
+        Assert.Equal((4, 4), (data.StorageWidth, data.StorageHeight));
         Assert.Equal(1, data.StackBonusMult);
+    }
+
+    [Fact]
+    public void The_tea_table_costs_building_materials_an_iron_plate_and_fabrics()
+    {
+        var cost = Game().Find(Ids.TeaTable)!.GetReferences("construction").Select(l => (l.TargetStringId, l.Values.Value0));
+
+        Assert.Equal([("580-gamedata.base", 3), ("42159-gamedata.base", 1), ("584-gamedata.base", 4)], cost);
     }
 
     [Fact]

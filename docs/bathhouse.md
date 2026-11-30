@@ -17,7 +17,7 @@ for its look (a stand-in until the mod's models land) and links game items by id
 | Power | Steam Boiler: draws 10, functionality the game's Lights (a consumer with no operator, so the Power switch shows) | Boiler Tank |
 | Water | Bathhouse Water Tank: Resource storage limited to Water, as the game's Water Tower; Water Cistern (Water cistern) | Small Water Tank, own model (build cost of the Old Water Tower) |
 | Tubs (Resource storage that takes nothing: `itemtype limit` BUILDING, so only a Shift + right click uses it) | Small Tub (1 seat), Medium Tub (2), Large Bath (4), Oil Bath, Blood Bath (+10 Raw Meat to build) | own model (below), Large Barrels, Booze Barrels, Booze Barrel, Cannibal Butcher Table |
-| Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; haulers store only Robes: `itemtype limit` ARMOUR and `limit inventory` Robe and Dirty Robe, two items so the grid stays 8 x 8 instead of one robe's footprint), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (one Tea Set or Used Tea Set: both listed, grid 2 x 2, one set's footprint), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
+| Service | Massage Bed (bed), Massage Station (Towels only, 5), Check-in Counter (Towels and Soap only, so haulers stock it; grid 12 x 10), Lockers (locks; haulers store only Robes: `itemtype limit` ARMOUR and `limit inventory` Robe and Dirty Robe, two items so the grid stays 8 x 8 instead of one robe's footprint), Laundry Hamper (Dirty Towels only), Robe Hamper (Dirty Robes only), Towel Rack (Towels only), Soap Shelf (Soap only), Tea Table (up to four Tea Sets or Used Tea Sets: both listed, grid 4 x 4, four sets' footprints; costs 3 Building Materials, 1 Iron Plates, 4 Fabrics), Tea Shelf (Greenfruit Tea only), Teaware Shelf (Teaware only), Tea Set Cabinet (Tea Sets only), Used Tea Rack (Used Tea Sets only), Review Board | Bed, Small Table, Shop Counter, Crossbow Locker, Small Barrel, Small Barrel, Shelf, Shelf, Small Table, Shelf, Shelf, Shelf, Shelf, banner_traders |
 | Decorations | Zen Garden, Wall Art, Tapestry, Statue, Towel Hanger, Tea Set Display | Carpet: Rusty Rug, banner_empire, banner_holy, Emperor Statue, Wall Shelf 1, Wall Shelf 2 |
 
 Operating trains the stand-in functionality's `stat used`: cooking for the tea dryer (set by the mod; the distillery's is labouring), the tea bench and
@@ -187,14 +187,15 @@ following the water's heat needs an engine hook.
 - **Quality and payment** (`Quality`): 1 less 0.5 x the lukewarm share of the soak, 0.15 a game hour waited (at most 0.3), 0.3 for a soak cut
   short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe and 0.15 for late tea. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
   clean tub. After a good enough soak it may take a massage, then pays what it owes, the tea included (added to the player's money and posted).
-- **Tea**: before check-in, the nearest open tea table of the player's within 3000 units of the counter that no other customer sits at, holding a
-  Tea Set, else one a Tea server holds the job at, is offered; with the tea price taken (the same chance rule, ratio = percent / 100) the visit
-  goal walks the customer to the table's work spot, where it sits on the floor facing the table (`CharacterTask.Rest` on row 4402, as in a tub;
-  drawn cross-legged, see Animations) and waits for a Tea Set, then drinks for 0.5 h. Then the set becomes a Used Tea Set on the table, the
+- **Tea**: before check-in, the nearest open tea table of the player's within 3000 units of the counter with a free seat and a Tea Set for one
+  more customer (`TeaTables`: four seats, one per edge, at the work spot's distance; each customer holding a seat holds a set) is offered; with
+  none the customer skips tea. With the tea price taken (the same chance rule, ratio = percent / 100) the visit goal walks the customer to its
+  seat, where it sits on the floor facing the table (`CharacterTask.Rest` on row 4402, as in a tub; drawn cross-legged, see Animations) only
+  while a Tea Set is on the table, and drinks for 0.5 h. Then one set becomes a Used Tea Set on the table, the
   tea's price (100 cats suggested) is owed, and it goes back to the counter to check in. Waiting more than 2 h for the set makes it late tea
   (quality -0.15, posted once); after 4 h it goes on without. 15% of drinks (seeded per customer and tick) breaks the set instead: no Used Tea
   Set is left, a message names the customer, and it offers to pay 37 cats for it (added to what it owes). Not sitting there within 1 h, the
-  table gone or closed, or no tea and no server, it goes on without tea.
+  table gone or closed, no Tea Set when it arrives, or (seated) no set and no server, it goes on without tea.
 - **Massage** (`Massage`): each massage bed is paired with the nearest massage station in its building within 50 units (5 m) of it. With a free
   bed (one whose bed fixture no other visit holds, and whose station somebody holds the Massage attendant job at) and the massage price taken, the customer walks to the bed (visit goal) and lies in it
   (`EnterBed`). While the station's Massage attendant (Staff) stands within 40 units of it and it holds a Towel, each hour pays 300 cats suggested x the attendant's pay
@@ -271,8 +272,8 @@ saved: a loaded staff member plans again.
   out of the washer to those places; fetches from a hamper only as many dirty goods (up to 10) as the queued washes of the current kind still
   need, since the washer drops what is left in its sections when the next wash takes another item; keeps 3 Soap in the washer from a store in
   the building (not a hamper or the counter). Queue the washes and set Repeat Queue at the washer; it also needs an operator.
-- **Tea server** (tea table): puts carried Used Tea Sets in a used tea rack; brings a Tea Set (from a tea set cabinet first) to an empty table; takes a
-  table's Used Tea Set to a used tea rack. The used tea rack rinses them back into Teaware (Tea works).
+- **Tea server** (tea table): puts carried Used Tea Sets in a used tea rack; brings Tea Sets (from a tea set cabinet first) to a table with room,
+  up to four sets on it fresh and used together; takes a table's Used Tea Sets to a used tea rack. The used tea rack rinses them back into Teaware (Tea works).
 - **Water carrier** (water cistern): while the cistern has room, draws up to 10 Water from the nearest of the player's wells within 3000
   units that holds some (a machine whose output is Water; never a storage, so it does not undo the haulers filling tanks from the cistern) and
   pours it in.
@@ -344,7 +345,7 @@ machine and the tea bench show no recipe.
 `BathhouseSettings`, on the Settings screen's Mods page: seats per boiler (4), Water per boiler a day (2), soak length by tub (small 2 h,
 medium 3, large 4, oil and blood 3), Soothed buff (3 days), soaks clear debuffs (on), towels kept (80%), hours between customers (6), most bathers per group (3),
 relation lost per complaint (1), most relation lost a day (5), fight chance (5%). Prices and the open switch are on the counter, saved with the
-game (sidecar version 9, which saves each used tub's uses (older sidecars' dirty tubs come back with none left); 8 added the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
+game (sidecar version 10, which saves each tea customer's seat; 9 saved each used tub's uses (older sidecars' dirty tubs come back with none left); 8 added the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
 
 ## Tests
 

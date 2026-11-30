@@ -231,4 +231,33 @@ public sealed class StaffTests
         Assert.Equal(site.Position, leg.WorkAt);
         Assert.NotEqual(leg.Point, leg.WorkAt);
     }
+
+    [Fact]
+    public void A_tea_table_seats_one_customer_on_each_edge()
+    {
+        var table = new BuildSite { Id = "table-1", Record = Ids.TeaTable, Materials = [], Position = new Vector3(100, 0, 50) };
+        float out_ = WorkSpots.Out(Ids.TeaTable);
+
+        Assert.Equal(WorkSpots.Front(table), TeaTables.SeatAt(table, 0));
+        Vector3[] edges = [new(0, 0, out_), new(out_, 0, 0), new(0, 0, -out_), new(-out_, 0, 0)];
+        for (int seat = 0; seat < TeaTables.Seats; seat++)
+        {
+            var offset = TeaTables.SeatAt(table, seat) - table.Position;
+            Assert.True(Vector3.Distance(offset, edges[seat]) < 0.01f, $"seat {seat} at {offset}");
+        }
+    }
+
+    [Fact]
+    public void A_tea_table_takes_a_customer_only_with_a_free_seat_and_a_tea_set_for_it()
+    {
+        Assert.False(TeaTables.Takes(holders: 0, teaSets: 0));
+        Assert.True(TeaTables.Takes(holders: 0, teaSets: 1));
+        Assert.False(TeaTables.Takes(holders: 1, teaSets: 1));
+        Assert.True(TeaTables.Takes(holders: 3, teaSets: 4));
+        Assert.False(TeaTables.Takes(holders: 4, teaSets: 4));
+
+        Assert.Equal(0, TeaTables.FreeSeat([]));
+        Assert.Equal(1, TeaTables.FreeSeat([0, 2]));
+        Assert.Null(TeaTables.FreeSeat([0, 1, 2, 3]));
+    }
 }

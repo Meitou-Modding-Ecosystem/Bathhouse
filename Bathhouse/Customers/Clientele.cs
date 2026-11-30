@@ -875,14 +875,15 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     const ulong BreakSalt = 0xB2EA;
 
     /// <summary>
-    /// Offers an arrived customer tea before its bath: an open tea table of the player's near the counter that no other customer sits at, holding a
-    /// Tea Set or with a Tea server to bring one, and the tea price taken, send it to the table. False for none.
+    /// Offers an arrived customer tea before its bath: an open tea table of the player's near the counter with a free seat and a Tea Set for it
+    /// (<see cref="TeaTables.Takes"/>), and the tea price taken, send it to that seat. False for none: the customer skips tea.
     /// </summary>
     bool OfferTea(World world, int slot, Visit visit, BuildSite counter)
     {
         if (FreeTable(world, counter) is not { } table || !Accepts(world, slot, visit, Prices.Percent(Service.Tea) / 100.0, TeaSalt)) return false;
 
         visit.Table = table.Id;
+        visit.Seat = TeaTables.FreeSeat(AtTable(table.Id).Select(v => v.Seat)) ?? 0;
         visit.Sitting = false;
         visit.Drunk = 0;
         visit.TeaWait = 0;
@@ -892,20 +893,22 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// The nearest open, unheld tea table of the player's within <see cref="TeaReach"/> of the counter holding a Tea Set, else the nearest one a Tea
-    /// server works (tea houses often stand apart from the baths); null for none.
+    /// The nearest open tea table of the player's within <see cref="TeaReach"/> of the counter (tea houses often stand apart from the baths) with a
+    /// free seat and a Tea Set for one more customer; null for none.
     /// </summary>
-    BuildSite? FreeTable(World world, BuildSite counter)
-    {
-        var held = _visits.Values.Where(v => v.Phase == VisitPhase.Tea).Select(v => v.Table).ToHashSet();
-        var tables = world.Buildings.All
-            .Where(t => t.Record == Ids.TeaTable && t.Complete && !t.Destroyed && t.Owner == world.Player.Faction && IsOpen(t.Id) && !held.Contains(t.Id))
+    BuildSite? FreeTable(World world, BuildSite counter) =>
+        world.Buildings.All
+            .Where(t => t.Record == Ids.TeaTable && t.Complete && !t.Destroyed && t.Owner == world.Player.Faction && IsOpen(t.Id))
             .Where(t => Soaks.Flat(t.Position, counter.Position) <= TeaReach)
+            .Where(t => TeaTables.Takes(AtTable(t.Id).Count(), TeaSets(world, t)))
             .OrderBy(t => Soaks.Flat(t.Position, counter.Position))
             .ThenBy(t => t.Id, StringComparer.Ordinal)
-            .ToList();
-        return tables.FirstOrDefault(t => HasTea(world, t)) ?? tables.FirstOrDefault(t => Served(world, t));
-    }
+            .FirstOrDefault();
+
+    /// <summary>
+    /// The visits holding a seat at a tea table.
+    /// </summary>
+    IEnumerable<Visit> AtTable(string table) => _visits.Values.Where(v => v.Phase == VisitPhase.Tea && v.Table == table);
 
     /// <summary>
     /// Whether one of the player's people holds the Tea server job at the table, so a Tea Set comes to it.
@@ -913,19 +916,23 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     static bool Served(World world, BuildSite table) => StaffRoles.StaffsPiece(world, table.Id, StaffRole.Tea);
 
     /// <summary>
-    /// Walks the customer to its tea table's front, or sits it down there when it has arrived (the visit goal's start); true when it sits.
+    /// Walks the customer to its seat at the tea table, or sits it down there when it has arrived and a Tea Set is on the table (the visit goal's
+    /// start); true when it sits.
     /// </summary>
     bool ToTable(World world, int slot, Visit visit)
     {
         if (TableOf(world, visit) is not { } table) return false;
-        if (Soaks.Flat(world.Characters.Next[slot].Position, WorkSpots.Front(table)) <= Reach) return SitAtTable(world, slot, visit, table);
 
-        return TaskStart.Walk(world, slot, WorkSpots.Front(table), SpeedMode.Walk, Row, TaskSource.Goal) == StartResult.Started;
+        var seat = TeaTables.SeatAt(table, visit.Seat);
+        if (Soaks.Flat(world.Characters.Next[slot].Position, seat) <= Reach) return HasTea(world, table) && SitAtTable(world, slot, visit, table);
+
+        return TaskStart.Walk(world, slot, seat, SpeedMode.Walk, Row, TaskSource.Goal) == StartResult.Started;
     }
 
     /// <summary>
-    /// A customer on its tea: sits down on arrival and waits for a Tea Set, drinking once there is one; done drinking, it owes the tea and goes on;
-    /// one that cannot get to the table in time, whose table is gone or closed, or whose table has no tea nor a server, goes on without.
+    /// A customer on its tea: sits down on arrival, drinking once there is a Tea Set; done drinking, it owes the tea and goes on. One that cannot get
+    /// to the table in time, whose table is gone or closed, or that arrives at a table with no Tea Set, goes on without; a seated one whose set is
+    /// gone waits for the Tea server, without one it goes on.
     /// </summary>
     void Drinking(World world, int slot, Visit visit, double hours)
     {
@@ -936,9 +943,9 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         }
 
         bool tea = HasTea(world, table);
-        if (!tea && !Served(world, table))
+        if (!tea && (!visit.Sitting || !Served(world, table)))
         {
-            AfterTea(world, slot, visit, "nobody serves tea");
+            AfterTea(world, slot, visit, visit.Sitting ? "nobody serves tea" : "no tea set on the table");
             return;
         }
 
@@ -976,25 +983,25 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
-    /// A customer not sitting yet: sits at the table once it stands at its front; gives up the tea after <see cref="TeaMostWait"/> not walking
+    /// A customer not sitting yet: sits at the table once it stands at its seat; gives up the tea after <see cref="TeaMostWait"/> not walking
     /// there (a tea house may stand far from the counter, so the walk does not count).
     /// </summary>
     void ApproachTable(World world, int slot, Visit visit, BuildSite table, double hours)
     {
         ref readonly var hot = ref world.Characters.Next[slot];
         if (hot.Task == (byte)CharacterTask.GoTo) return;
-        if (Soaks.Flat(hot.Position, WorkSpots.Front(table)) <= Reach && SitAtTable(world, slot, visit, table)) return;
+        if (Soaks.Flat(hot.Position, TeaTables.SeatAt(table, visit.Seat)) <= Reach && SitAtTable(world, slot, visit, table)) return;
 
         visit.TeaWait += hours;
         if (visit.TeaWait > TeaMostWait) AfterTea(world, slot, visit, "could not get to the tea table");
     }
 
     /// <summary>
-    /// Sits the customer on the floor at the table's front, facing it, resting on the visit goal's row; true when it sits.
+    /// Sits the customer on the floor at its seat, facing the table, resting on the visit goal's row; true when it sits.
     /// </summary>
     bool SitAtTable(World world, int slot, Visit visit, BuildSite table)
     {
-        var at = WorkSpots.Front(table);
+        var at = TeaTables.SeatAt(table, visit.Seat);
         ref var hot = ref world.Characters.Next[slot];
         hot.Position = new Vector3(at.X, world.Walkability.GroundHeight(at.X, at.Z, at.Y), at.Z);
         hot.Yaw = MathF.Atan2(table.Position.X - at.X, table.Position.Z - at.Z);
@@ -1071,7 +1078,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     /// <summary>
     /// Whether a tea table holds a Tea Set.
     /// </summary>
-    static bool HasTea(World world, BuildSite table) => Goods.Count(Goods.StoreOf(world, table), Ids.TeaSet) > 0;
+    static bool HasTea(World world, BuildSite table) => TeaSets(world, table) > 0;
+
+    /// <summary>
+    /// The Tea Sets on a tea table.
+    /// </summary>
+    static int TeaSets(World world, BuildSite table) => Goods.Count(Goods.StoreOf(world, table), Ids.TeaSet);
 
     #endregion
 

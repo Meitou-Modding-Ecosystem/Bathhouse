@@ -134,6 +134,11 @@ public sealed class Visit
     public string? Table { get; set; }
 
     /// <summary>
+    /// Its seat at the tea table (<see cref="TeaTables.SeatAt"/>).
+    /// </summary>
+    public int Seat { get; set; }
+
+    /// <summary>
     /// Whether it sits at its tea table.
     /// </summary>
     public bool Sitting { get; set; }

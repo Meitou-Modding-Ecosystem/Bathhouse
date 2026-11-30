@@ -208,15 +208,16 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     }
 
     /// <summary>
-    /// A tea table's bars: the set on it, and who serves it.
+    /// A tea table's bars: the Tea Sets on it, the used ones to clear, and who serves it.
     /// </summary>
     static IEnumerable<Bar> TableBars(World world, BuildSite table)
     {
         var store = Goods.StoreOf(world, table);
-        var set = Goods.Count(store, Ids.TeaSet) > 0 ? new Bar("Tea Set ready", 1, "", "An arriving customer can have tea here before the bath.")
-            : Goods.Count(store, Ids.UsedTeaSet) > 0 ? new Bar("Used Tea Set to clear", 0, "", "The tea server takes it to a used tea rack.")
-            : new Bar("No Tea Set", 0, "", "The tea server brings one from a tea set cabinet.");
-        yield return set;
+        int fresh = Goods.Count(store, Ids.TeaSet);
+        int used = Goods.Count(store, Ids.UsedTeaSet);
+        const string setsTip = "Each customer drinks from its own Tea Set and sits only where one is ready; the tea server brings them from a tea set cabinet.";
+        yield return new Bar(fresh > 0 ? "Tea Sets ready" : "No Tea Set", fresh / (float)TeaTables.Sets, $"{fresh}/{TeaTables.Sets}", setsTip);
+        if (used > 0) yield return new Bar("Used Tea Sets to clear", 0, $"{used}", "The tea server takes them to a used tea rack.");
         yield return Holder(world, table.Id, StaffRole.Tea, "Tea server", "Nobody holds the Tea server job at this table.");
     }
 
