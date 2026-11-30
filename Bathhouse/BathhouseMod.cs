@@ -103,14 +103,16 @@ public sealed class BathhouseMod : IMod, IModDataPhase
     }
 
     /// <summary>
-    /// The bath clips for a bather in the water: kneeling in from the tick it sat down, then washing on a loop (a mod combat move: read-only, from
+    /// The bath clips for a bather in the water: kneeling in from the tick it sat down plus its own short hold
+    /// (<see cref="AnimationRecords.BathDelay"/>), then washing on a loop (a mod combat move: read-only, from
     /// the last serial step's view).
     /// </summary>
     CombatMove? BathMove(World world, CharacterId id, long tick)
     {
         if (_bathEnter is null || _bathWash is null || _latest?.BathingSince(id) is not { } since) return null;
 
-        var (enter, progress) = AnimationRecords.BathFrame((tick - since) * world.TickSeconds);
+        float seconds = (tick - since) * world.TickSeconds - AnimationRecords.BathDelay(Rng.Key(id));
+        var (enter, progress) = AnimationRecords.BathFrame(seconds);
         return new CombatMove(enter ? _bathEnter : _bathWash, progress);
     }
 
