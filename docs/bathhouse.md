@@ -240,7 +240,7 @@ following the water's heat needs an engine hook.
   `limit inventory`, so haulers (who fill the nearest store that `Accepts` an item) never put other goods in them. The game makes a store limited to
   one item one cell of that item's footprint (engine `MachineData.StorageGrid`), and a limited store's stack starts from 1 times its `stackable
   bonus mult` (engine `Inventory.LimitOf`), so the mult is the capacity (`FurnitureRecords.Capacity`: hamper, towel rack and tea shelf 50, soap
-  shelf 100, robe hamper, robe rack and the teaware, tea set and used tea stores 20), as the game's own (Storage: Hemp 250, Water Tank 100).
+  shelf 100, robe hamper and the teaware and tea set stores 20; the robe rack has its own grid, Records), as the game's own (Storage: Hemp 250, Water Tank 100).
 - **Private beds** (`PrivateBeds`): only customers and the player's orders use a massage bed. Every game bed search (sleeping, "Sleep when
   injured", rescuing or putting someone in the nearest bed, NPC sleep, rented beds) passes over a bed `FixtureRegistry.Reachable` refuses for
   the searcher's faction, so each massage bed is marked unreachable for every faction (`MarkUnreachable`, until the end of the next 24-hour
@@ -275,7 +275,7 @@ following the water's heat needs an engine hook.
   also counts guests who ever soaked (paid or complained). The daily average is over the days the record covers (one to three). Saved in the
   sidecar (version 6), not hashed.
 - **Debug rows**: "Bathhouse: tubs and bathers" lists groups, visits, staff errands and used tubs with their uses; "Bathhouse: send customers (kind)" sends a
-  group now.
+  group now; "Bathhouse: send tea customers (kind)" sends one come only for tea, to the open tea table nearest the counter (or any).
 
 ## Staff
 
@@ -368,7 +368,8 @@ its race packs in the mod list, or their characters scrub, bathe and sit at tea 
   sitters `Clientele` publishes each step), cross-legged facing the table. Meshy's Sit_Cross_Legged_on_Floor retargeted onto both skeletons
   with the Motion Lab (Meitou-Modding-Ecosystem/PZAKenshiMotionLab, `rig --reference`, then `motionlab.kenshi_export`), played in place.
 - `bathhouse_bath_enter` (`97-`, 1.3 s) and `bathhouse_bath_wash` (`98-`, 6.37 s loop): a bather in the water (`Soaks.SeatedSince`, published
-  at each sit-down and serial step) plays the kneel once from the tick it sat down, then the wash on a loop until it gets out
+  at each sit-down and serial step) holds the kneel's first pose for its own share of 0.8 s (`AnimationRecords.BathDelay`, from its character
+  id, so bathers who sit down together kneel and wash out of step), then plays the kneel once, then the wash on a loop until it gets out
   (`BathhouseMod.BathMove`, `AnimationRecords.BathFrame`); sitting down again kneels again. From the Kat-Lon rig's 10 s `Bathing_Loop`
   (Bip001 bones renamed to Mixamo roles, retargeted like the tea sit): the kneel is 0 to 1.3 s, the wash 1.3 to 7.67 s, the pair whose
   poses match best after the kneel; its last 0.5 s blends into the frames before 1.3 s, so its last key is its first pose and the kneel's

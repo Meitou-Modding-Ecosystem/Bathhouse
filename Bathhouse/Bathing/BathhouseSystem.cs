@@ -36,9 +36,9 @@ public sealed record OpenPieceCommand(string Site, bool Open) : SimCommand;
 public sealed record PriceCommand(Service Service, int Percent) : SimCommand;
 
 /// <summary>
-/// Sends a group of a customer kind to the open counter now (the debug row).
+/// Sends a group of a customer kind now (the debug rows): as usual, or only for tea (<paramref name="Tea"/>).
 /// </summary>
-public sealed record SendCustomersCommand(string Kind) : SimCommand;
+public sealed record SendCustomersCommand(string Kind, bool Tea = false) : SimCommand;
 
 /// <summary>
 /// Gives the player's selected characters a staff job at a piece (a piece's "Assign selected" button).
@@ -148,9 +148,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     readonly LockerTheft _theft = new();
 
     /// <summary>
-    /// The customer kinds the debug row asked to send since the last check.
+    /// The customer kinds the debug rows asked to send since the last check, and whether each comes only for tea.
     /// </summary>
-    readonly List<string> _sendKinds = [];
+    readonly List<(string Kind, bool Tea)> _sendKinds = [];
 
     /// <summary>
     /// The mod's random purpose, for towel rolls.
@@ -197,7 +197,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             else if (command is OpenCommand open) _clientele.Open = open.Open;
             else if (command is OpenPieceCommand piece) OpenPiece(piece);
             else if (command is PriceCommand price) _clientele.Prices.Set(price.Service, price.Percent);
-            else if (command is SendCustomersCommand send) _sendKinds.Add(send.Kind);
+            else if (command is SendCustomersCommand send) _sendKinds.Add((send.Kind, send.Tea));
             else if (command is AssignStaffCommand assign) StaffRoles.Assign(world, assign.Site, assign.Role);
         }
     }
@@ -268,15 +268,23 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// </summary>
     void SendCustomers(World world, List<Tub> tubs)
     {
-        foreach (string key in _sendKinds)
+        foreach (var (key, tea) in _sendKinds)
         {
-            if (CustomerTypes.Find(key) is { } kind && _clientele.SendNow(world, tubs, kind)) continue;
+            if (CustomerTypes.Find(key) is { } kind && Send(world, tubs, kind, tea)) continue;
 
-            world.Post($"Bathhouse: no {key} group sent (needs a known kind with a source, and a counter in a building with a warm tub).");
+            world.Post(tea
+                ? $"Bathhouse: no {key} group sent for tea (needs a known kind with a source, and an open tea table)."
+                : $"Bathhouse: no {key} group sent (needs a known kind with a source, and an open counter or tea table).");
         }
 
         _sendKinds.Clear();
     }
+
+    /// <summary>
+    /// Sends one group of a kind, come as usual or only for tea; false when it could not.
+    /// </summary>
+    bool Send(World world, List<Tub> tubs, CustomerType kind, bool tea) =>
+        tea ? _clientele.SendForTea(world, tubs, kind) : _clientele.SendNow(world, tubs, kind);
 
     /// <summary>
     /// Sends the player's characters sent to bathe to their tub; one that cannot go says why.
