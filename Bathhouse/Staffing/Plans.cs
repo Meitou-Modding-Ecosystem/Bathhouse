@@ -82,7 +82,8 @@ public sealed class Plans(Soaks soaks, TubCare care)
         Massage.Busy(world, station) ? [new Leg(WorkSpots.Front(station), AttendSpell, (_, _) => true)] : null;
 
     /// <summary>
-    /// The scrubber scrubs the tub its job is at once it was used and nobody soaks in it, which gives back every clean use.
+    /// The scrubber scrubs the tub its job is at once it was used and nobody soaks in it, which gives back every clean use. It walks to the tub's
+    /// front, steps in and scrubs inside the tub, then steps back out.
     /// </summary>
     Leg[]? Scrub(World world, BuildSite piece)
     {
@@ -90,8 +91,9 @@ public sealed class Plans(Soaks soaks, TubCare care)
         if (tub is null || !care.NeedsScrub(tub.Site.Id) || !Empty(tub)) return null;
 
         string id = tub.Site.Id;
+        double hours = AnimationRecords.WholeScrubs(TubCare.HoursFor(tub.Kind));
         string bar = tub.Kind == TubKind.Blood ? WorkBars.Mopping : WorkBars.Scrubbing;
-        return [new Leg(Tubs.ApproachOf(tub), AnimationRecords.WholeScrubs(TubCare.HoursFor(tub.Kind)), (_, _) => Scrubbed(id), bar)];
+        return [new Leg(Tubs.ApproachOf(tub), hours, (_, _) => Scrubbed(id), Tubs.ScrubAt(tub), bar)];
     }
 
     /// <summary>

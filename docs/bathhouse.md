@@ -256,7 +256,8 @@ saved: a loaded staff member plans again.
 - **Massage attendant** (massage station): stands at the station's work spot, 0.1 h at a time, while someone lies on a bed paired with it and it
   holds a Towel; otherwise it has no work and the next job in the list runs. Only the attendant running the job at that station counts for it
   (an attendant at the next station within reach does not).
-- **Tub scrubber** (a tub): scrubs the tub its job is at once it was used and nobody soaks in it, 0.5 h (the blood bath 1.5 h), rounded up to
+- **Tub scrubber** (a tub): scrubs the tub its job is at once it was used and nobody soaks in it: it walks to the tub's front, steps in and
+  scrubs at the tub's centre, and steps back out when done or called away (`Leg.WorkAt`). 0.5 h (the blood bath 1.5 h), rounded up to
   whole loops of the floor scrub clip (Animations), which it plays meanwhile. A tub has one clean use per seat; each soak in it that ends uses
   one, a scrub gives them all back, and with none left it is dirty (`TubCare`, uses saved). A bather getting in finds it dirty when the clean
   uses left are no more than the bathers already in it (each of them will use one), so a party filling a fresh tub all get a clean soak.

@@ -5,6 +5,8 @@ using Bathhouse.Staffing;
 using System.Numerics;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Movement;
 using Meitou.Simulation.Construction;
 
 namespace Bathhouse.Tests;
@@ -210,5 +212,23 @@ public sealed class StaffTests
         Assert.Equal(Cisterns.OutsideOnly, Cisterns.Refuse(Ask(Ids.Cistern, "house")));
         Assert.Null(Cisterns.Refuse(Ask(Ids.Cistern, null)));
         Assert.Null(Cisterns.Refuse(Ask(Ids.Counter, "house")));
+    }
+
+    [Fact]
+    public void A_scrubber_walks_to_the_tub_front_and_scrubs_inside_the_tub()
+    {
+        var world = new World(new WorldSettings(), new OpenGroundWalkability((_, _) => 0));
+        var site = new BuildSite { Id = "tub-1", Record = Ids.LargeTub, Materials = [], Position = new Vector3(100, 0, 50), Complete = true };
+        world.Buildings.Add(site);
+        var care = new TubCare();
+        care.Used("tub-1");
+        var plans = new Plans(new Soaks(new Heating(), (_, _, _, _) => { }), care);
+
+        var leg = Assert.Single(plans.Plan(world, 0, StaffRole.Scrubber, "tub-1")!);
+
+        var tub = new Tub(site, TubKind.Large);
+        Assert.Equal(Tubs.ApproachOf(tub), leg.Point);
+        Assert.Equal(site.Position, leg.WorkAt);
+        Assert.NotEqual(leg.Point, leg.WorkAt);
     }
 }
