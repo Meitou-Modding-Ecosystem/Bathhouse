@@ -29,11 +29,11 @@ static class ResearchRecords
         new(Ids.BasicsResearch, "Bathhouse Basics", 1, 6, [],
             [
                 Ids.TowelLoom, Ids.SoapPress, Ids.WashingMachine, Ids.Boiler, Ids.WaterTank, Ids.SmallTub, Ids.Counter, Ids.Lockers, Ids.Hamper,
-                Ids.TowelRack, Ids.RobeHamper, Ids.SoapShelf, Ids.Cistern
+                Ids.TowelRack, Ids.RobeHamper, Ids.SoapShelf, Ids.Cistern, Ids.RobeRack
             ],
             [Ids.Robe], "Hot water, clean towels and a place to soak. Unlocks the towel loom, soap press, washing machine, steam boiler, water tank,"
             + " water cistern, small tub,"
-            + " check-in counter, lockers, laundry hamper, towel rack, robe hamper, soap shelf and the bathhouse robe.",
+            + " check-in counter, lockers, laundry hamper, towel rack, robe rack, robe hamper, soap shelf and the bathhouse robe.",
             [Ids.Towel, Ids.Robe]),
         new(Ids.HotBathsResearch, "Hot Baths", 2, 8, [Ids.BasicsResearch],
             [Ids.MediumTub, Ids.LargeTub, Ids.ReviewBoard, Ids.ZenGarden, Ids.WallArt, Ids.Tapestry, Ids.Statue, Ids.TowelHanger,

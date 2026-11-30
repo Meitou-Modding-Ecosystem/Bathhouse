@@ -10,6 +10,19 @@ namespace Bathhouse.Tests;
 public sealed class CustomerTests
 {
     [Theory]
+    [InlineData(0f, GearReaction.Bandits)]
+    [InlineData(0.19f, GearReaction.Bandits)]
+    [InlineData(0.2f, GearReaction.Accuse)]
+    [InlineData(0.79f, GearReaction.Accuse)]
+    [InlineData(0.8f, GearReaction.Hostile)]
+    [InlineData(0.99f, GearReaction.Hostile)]
+    public void A_bather_missing_its_clothes_blames_bandits_a_fifth_of_the_time_accuses_three_fifths_and_attacks_the_rest(float draw,
+        GearReaction reaction)
+    {
+        Assert.Equal(reaction, MissingGear.Pick(draw));
+    }
+
+    [Theory]
     [InlineData(0.8, 0.8, 1.0)]
     [InlineData(1.0, 1.0, 1.0)]
     [InlineData(0.5, 1.0, 1.0)]

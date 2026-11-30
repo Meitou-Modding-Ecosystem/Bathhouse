@@ -5,6 +5,7 @@ using Bathhouse.Staffing;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Crime;
 using Meitou.Simulation.Population;
 
 namespace Bathhouse.Bathing;
@@ -82,7 +83,7 @@ public readonly record struct PieceView(BuildingHeat Heat, int Taken, int Seats,
 /// errands stepped once a game second in its serial step; the soaks, the water owed, the kept debuffs, the customers and the dirty tubs saved in
 /// the mod's sidecar and hashed.
 /// </summary>
-public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, IChooserOwner
+public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, IChooserOwner, IGoodsTakenObserver
 {
     #region Ticking
 
@@ -140,6 +141,11 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// The bars under each piece's Condition bar.
     /// </summary>
     readonly PanelBars _panelBars;
+
+    /// <summary>
+    /// Bathers' clothes taken out of the lockers, waiting for the onlookers' roll.
+    /// </summary>
+    readonly LockerTheft _theft = new();
 
     /// <summary>
     /// The customer kinds the debug row asked to send since the last check.
@@ -229,9 +235,13 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _keptView = new SortedSet<string>(_kept, StringComparer.Ordinal);
     }
 
+    public void GoodsTaken(World world, in GoodsTaken take) => _theft.Heard(world, take);
+
     public void SlowWorld(World world)
     {
         if (world.Tick % CheckEveryTicks != 0) return;
+
+        _theft.Step(world);
 
         var settings = BathhouseSettings.Current;
         double hours = double.IsNaN(_lastHours) ? 0 : Math.Max(0, world.GameHours - _lastHours);
@@ -660,6 +670,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             hasher.Add(soak.Seated);
         }
 
+        hasher.Add(_theft.Waiting);
         ClienteleSave.Hash(ref hasher, _clientele, _care);
     }
 

@@ -1,6 +1,7 @@
 using Bathhouse.Bathing;
 using Bathhouse.Records;
 using Meitou.Data.Characters;
+using Meitou.Simulation;
 using Meitou.Simulation.Items;
 
 namespace Bathhouse.Tests;
@@ -75,6 +76,35 @@ public sealed class RobeTests
 
         Assert.Contains(root.Items, i => i.Record == Ids.Robe && i.Section == "armour");
         Assert.Contains(others, locker.Items);
+    }
+
+    [Fact]
+    public void Dressing_counts_the_pieces_found_so_a_taken_one_is_missing()
+    {
+        var root = new Inventory(1, 1);
+        var locker = new Inventory(8, 8);
+        WearAll(root, AttachSlot.Body, AttachSlot.Boots);
+        Assert.Equal(2, Robes.Strip(root, [locker], "7"));
+
+        var taken = locker.Items.First(i => i.Record == "armour-piece");
+        locker.Remove(taken);
+
+        Assert.Equal(1, Robes.Dress(root, [locker], "7", null, _ => { }));
+        Assert.Equal(new LastingId(7), Robes.OwnerOf(taken));
+    }
+
+    [Theory]
+    [InlineData("bathhouse.stowed|42|", 42ul)]
+    [InlineData("bathhouse.stowed|42|other.mod", 42ul)]
+    [InlineData("", null)]
+    [InlineData("bathhouse.robe|42", null)]
+    [InlineData("bathhouse.stowed|x|", null)]
+    public void A_pieces_mark_names_the_bather_who_took_it_off(string mark, ulong? bather)
+    {
+        var item = Piece("shirt", AttachSlot.Shirt, 2, 2, "main");
+        item.ModTag = mark;
+
+        Assert.Equal(bather is { } id ? new LastingId(id) : null, Robes.OwnerOf(item));
     }
 
     /// <summary>

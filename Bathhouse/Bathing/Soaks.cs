@@ -56,12 +56,13 @@ public sealed class Soak
     public bool? Robed { get; set; }
 
     /// <summary>
-    /// Whether it undressed or changed into a robe from the lockers, which it undoes after the soak.
+    /// Whether it undressed or changed into a robe from a robe rack, which it undoes after the soak.
     /// </summary>
     public bool Changed { get; set; }
 
     /// <summary>
-    /// "*" when what it took off carries its mark (<see cref="Robes"/>); in a save from before the marks, the record of the one piece it took
+    /// "*" and the count of pieces it took off when they carry its mark (<see cref="Robes"/>; a bare "*" from before the count); in a save from
+    /// before the marks, the record of the one piece it took
     /// off for the robe, now in its main grid or bag, or empty for none.
     /// </summary>
     public string Stowed { get; set; } = "";
@@ -75,6 +76,12 @@ public sealed class Soak
     /// The tick it last sat down in the water, which starts its bath clips (not saved, as <see cref="Seated"/>).
     /// </summary>
     public long SeatedAt { get; set; }
+
+    /// <summary>
+    /// The pieces it took off and found nowhere when it dressed again (<see cref="Robes.TakeOff"/>), for the owner's callback (not saved: set just
+    /// before it).
+    /// </summary>
+    public int Missing { get; set; }
 }
 
 /// <summary>
@@ -362,7 +369,7 @@ public sealed class Soaks(Heating heating, Action<World, int, Soak, SoakEnd> fin
     /// </summary>
     void Drop(World world, int slot, Soak soak, SoakEnd end)
     {
-        Robes.TakeOff(world, slot, world.Buildings.Find(soak.Tub)?.Parent, soak, data);
+        soak.Missing = Robes.TakeOff(world, slot, world.Buildings.Find(soak.Tub)?.Parent, soak, data);
         _soaks.Remove(soak.Bather.Value);
         _present.Remove(world.Characters.IdOf(slot));
         if (ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);

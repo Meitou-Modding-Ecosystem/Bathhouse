@@ -38,9 +38,9 @@ static class FurnitureRecords
         Limited,
 
         /// <summary>
-        /// A <see cref="Limited"/> store that locks.
+        /// A lockable store haulers never fill: the lockers, which hold only what bathers take off (<see cref="SetPrivate"/>).
         /// </summary>
-        LockedLimited,
+        LockedPrivate,
 
         /// <summary>
         /// Keeps the model's own functionality (the bed, the shop counter).
@@ -91,7 +91,7 @@ static class FurnitureRecords
     const int CounterWidth = 12, CounterHeight = 10;
 
     /// <summary>
-    /// The only items each <see cref="Use.Limited"/> and <see cref="Use.LockedLimited"/> piece takes.
+    /// The only items each <see cref="Use.Limited"/> piece takes.
     /// </summary>
     static readonly Dictionary<string, string[]> Limits = new()
     {
@@ -99,8 +99,7 @@ static class FurnitureRecords
         [Ids.Counter] = [Ids.Towel, Ids.Soap],
         [Ids.MassageStation] = [Ids.Towel],
         [Ids.RobeHamper] = [Ids.DirtyRobe],
-        // Two items, so the grid is the storage size rather than one robe's footprint; haulers store only the robe (itemtype limit ARMOUR).
-        [Ids.Lockers] = [Ids.Robe, Ids.DirtyRobe],
+        [Ids.RobeRack] = [Ids.Robe],
         [Ids.TowelRack] = [Ids.Towel],
         [Ids.SoapShelf] = [Ids.Soap],
         // Two items in a grid of four tea sets' footprints: the table holds four sets, fresh or used.
@@ -120,6 +119,7 @@ static class FurnitureRecords
     {
         [Ids.Hamper] = 50,
         [Ids.RobeHamper] = 20,
+        [Ids.RobeRack] = 20,
         [Ids.TowelRack] = 50,
         // Few, so the station does not hoard the clean towels.
         [Ids.MassageStation] = 5,
@@ -209,9 +209,10 @@ static class FurnitureRecords
             "The heart of the bathhouse: customers come to it from 6:00 to 22:00 while it stands in a building with a warm tub. Keep towels"
             + " and soap in it or in the building's stores, have someone stand by it (Bathhouse clerk: panel button, or Shift + right click the counter), and set prices and open it"
             + " on its panel."),
-        new(Ids.Lockers, "Lockers", "1532622-rebirth.mod", "Crossbow Locker", Use.LockedLimited,
-            "Holds bathhouse robes, and locks. Bathers in the same building take off their shirt, armour, trousers and boots, keep them in"
-            + " their inventory (here when it is full) and put on a robe from here while they soak; the worn robe goes to a robe hamper."),
+        new(Ids.Lockers, "Lockers", "1532622-rebirth.mod", "Crossbow Locker", Use.LockedPrivate,
+            "Holds bathers' clothes, and locks; haulers leave it alone. Bathers in the same building take off their shirt, armour, trousers"
+            + " and boots and keep them in their inventory, or here when it is full. Taking a bather's things out of here is theft to anyone"
+            + " who sees it, and a bather who finds its things gone may blame bandits, accuse you or attack."),
         new(Ids.Hamper, "Laundry Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty towels. Used towels land here, and a Laundry runner takes them to the washing machine."),
         new(Ids.TowelRack, "Towel Rack", "3470-otto.mod", "Shelf", Use.Limited,
@@ -222,6 +223,9 @@ static class FurnitureRecords
             + " from a tea set cabinet and takes the used ones to a used tea rack. Set the tea price on its panel."),
         new(Ids.TeaShelf, "Tea Shelf", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only greenfruit tea, up to 50. Haulers bring it from the tea dryer; the tea bench's worker takes it from here."),
+        new(Ids.RobeRack, "Robe Rack", "3470-otto.mod", "Shelf", Use.Limited,
+            "Holds only clean bathhouse robes, up to 20. Bathers in the same building put on a robe from here while they soak, and a Laundry"
+            + " runner refills it from the washing machine."),
         new(Ids.RobeHamper, "Robe Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty robes. Bathers drop their robe here after a soak (on the floor without one)."),
         new(Ids.ReviewBoard, "Review Board", "54552-Newwworld.mod", "banner_traders", Use.None,
@@ -380,7 +384,7 @@ static class FurnitureRecords
         var use = spec.Use;
         bool storage = use is Use.Storage or Use.LockedStorage;
         record.Bools["has inventory"] = storage || use == Use.Model && record.Bools.GetValueOrDefault("has inventory");
-        record.Bools["has lock"] = use is Use.LockedStorage or Use.LockedLimited;
+        record.Bools["has lock"] = use is Use.LockedStorage or Use.LockedPrivate;
 
         if (storage)
         {
@@ -391,8 +395,8 @@ static class FurnitureRecords
 
         if (use == Use.Water) SetWater(record);
         if (use == Use.JobPost) SetJobPost(record);
-        if (use is Use.Limited or Use.LockedLimited) SetLimited(record, Limits[spec.Id], Capacity.GetValueOrDefault(spec.Id, 1));
-        if (spec.Id == Ids.Lockers) record.Ints["itemtype limit"] = (int)FcsRecordType.Armour;
+        if (use == Use.Limited) SetLimited(record, Limits[spec.Id], Capacity.GetValueOrDefault(spec.Id, 1));
+        if (use == Use.LockedPrivate) SetPrivate(record);
     }
 
     /// <summary>
@@ -419,6 +423,16 @@ static class FurnitureRecords
         record.References.Remove("limit inventory");
         record.Ints["itemtype limit"] = (int)FcsRecordType.Building;
         SetGrid(record, 1, 1);
+    }
+
+    /// <summary>
+    /// Makes the piece a store haulers never fill (a <see cref="SetJobPost"/> store, nothing has its type) with the storage grid: the player may
+    /// still put anything in by hand (<c>MachineData.TakesByHand</c>).
+    /// </summary>
+    static void SetPrivate(FcsRecord record)
+    {
+        SetJobPost(record);
+        SetGrid(record, StorageWidth, StorageHeight);
     }
 
     /// <summary>

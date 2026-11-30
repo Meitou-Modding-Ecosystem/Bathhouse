@@ -129,6 +129,11 @@ public static class Ids
     public const string MonkeyWallArt = "100-" + FileName, OkranDiorama = "101-" + FileName, BonedogStatue = "102-" + FileName,
         GorilloStatue = "103-" + FileName;
 
+    /// <summary>
+    /// The robe rack: service furniture holding only clean robes, numbered after the decorations of 100 to 103.
+    /// </summary>
+    public const string RobeRack = "104-" + FileName;
+
     #endregion
 
     #region Effects

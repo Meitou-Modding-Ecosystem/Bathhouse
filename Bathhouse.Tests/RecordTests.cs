@@ -249,6 +249,29 @@ public sealed class RecordTests
         Assert.Contains(Ids.SoapShelf, game.Find(Ids.BasicsResearch)!.GetReferences("enable buildings").Select(l => l.TargetStringId));
     }
 
+    [Fact]
+    public void The_robe_rack_stores_only_robes_and_is_researched_with_the_basics()
+    {
+        var game = Game();
+
+        Assert.True(Machine(Ids.RobeRack).IsStorage);
+        Assert.Equal([Ids.Robe], game.Find(Ids.RobeRack)!.GetReferences("limit inventory").Select(l => l.TargetStringId));
+        Assert.Contains(Ids.RobeRack, game.Find(Ids.BasicsResearch)!.GetReferences("enable buildings").Select(l => l.TargetStringId));
+    }
+
+    [Fact]
+    public void The_lockers_lock_and_haulers_bring_them_nothing_but_the_player_may_put_clothes_in()
+    {
+        var game = Game();
+        var lockers = Machine(Ids.Lockers);
+
+        Assert.True(game.Find(Ids.Lockers)!.GetBool("has lock"));
+        Assert.Empty(game.Find(Ids.Lockers)!.GetReferences("limit inventory"));
+        Assert.False(lockers.Accepts(Ids.Robe, FcsRecordType.Armour));
+        Assert.False(lockers.Accepts("any-item", FcsRecordType.Item));
+        Assert.True(lockers.TakesByHand("any-shirt", FcsRecordType.Armour));
+    }
+
     [Theory]
     [InlineData(Ids.BathGoal, Ids.BathGoalType)]
     [InlineData(Ids.VisitGoal, Ids.VisitGoalType)]
