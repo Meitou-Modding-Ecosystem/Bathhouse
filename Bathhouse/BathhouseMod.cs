@@ -87,7 +87,8 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         context.Harmony.PatchAll(typeof(BathhouseMod).Assembly);
         context.AddUi(new BathhouseUi(() => _latest, new CounterLedger(() => _latest, context.Enqueue, () => context.Tick)));
         context.AddDebugCommand("Bathhouse: tubs and bathers", _ => Told(context, _latest?.View ?? "no world yet"));
-        context.AddDebugCommand("Bathhouse: send customers (kind)", SendCustomers, hasField: true);
+        context.AddDebugCommand("Bathhouse: send customers (kind)", debug => SendCustomers(debug, tea: false), hasField: true);
+        context.AddDebugCommand("Bathhouse: send tea customers (kind)", debug => SendCustomers(debug, tea: true), hasField: true);
     }
 
     /// <summary>
@@ -124,16 +125,17 @@ public sealed class BathhouseMod : IMod, IModDataPhase
     }
 
     /// <summary>
-    /// The debug row that sends a group of the typed customer kind now (drifters, traders, hunters or shek).
+    /// The debug rows that send a group of the typed customer kind now (drifters, traders, hunters or shek): come as usual, or come only for tea
+    /// (<paramref name="tea"/>).
     /// </summary>
-    static string SendCustomers(DebugCommandContext debug)
+    static string SendCustomers(DebugCommandContext debug, bool tea)
     {
         string kind = debug.Field.Trim().ToLowerInvariant();
         if (CustomerTypes.Find(kind) is not { Spawnable: true })
             return $"Kinds: {string.Join(", ", CustomerTypes.All.Where(k => k.Spawnable).Select(k => k.Key))}";
 
-        debug.Enqueue(new SendCustomersCommand(kind) { Tick = debug.Tick });
-        return $"Sending {kind}.";
+        debug.Enqueue(new SendCustomersCommand(kind, tea) { Tick = debug.Tick });
+        return tea ? $"Sending {kind} for tea." : $"Sending {kind}.";
     }
 
     /// <summary>

@@ -275,7 +275,7 @@ following the water's heat needs an engine hook.
   also counts guests who ever soaked (paid or complained). The daily average is over the days the record covers (one to three). Saved in the
   sidecar (version 6), not hashed.
 - **Debug rows**: "Bathhouse: tubs and bathers" lists groups, visits, staff errands and used tubs with their uses; "Bathhouse: send customers (kind)" sends a
-  group now.
+  group now; "Bathhouse: send tea customers (kind)" sends one come only for tea, to the open tea table nearest the counter (or any).
 
 ## Staff
 
