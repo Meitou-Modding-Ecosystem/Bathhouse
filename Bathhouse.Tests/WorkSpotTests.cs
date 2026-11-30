@@ -14,8 +14,10 @@ public sealed class WorkSpotTests
     /// The pieces with a model of their own that nobody works at or uses from a spot: ornaments, the boiler (lit from its panel), the review board,
     /// and the massage bed (it keeps its stand-in's own use nodes).
     /// </summary>
-    static readonly HashSet<string> Unworked = [Ids.Statue, Ids.ZenGarden, Ids.TeaDisplay, Ids.ReviewBoard, Ids.MonkeyWallArt, Ids.OkranDiorama,
-        Ids.Boiler, Ids.MassageBed];
+    static readonly HashSet<string> Unworked =
+    [
+        Ids.Statue, Ids.ZenGarden, Ids.TeaDisplay, Ids.ReviewBoard, Ids.MonkeyWallArt, Ids.OkranDiorama, Ids.BonedogStatue, Ids.Boiler, Ids.MassageBed,
+    ];
 
     /// <summary>
     /// How far (ground units) a measured face may fall short of its model's front before the spot counts as inside the model's reach.

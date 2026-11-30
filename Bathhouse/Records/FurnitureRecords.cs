@@ -246,6 +246,8 @@ static class FurnitureRecords
             "Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall."),
         new(Ids.OkranDiorama, "Okran Diorama", "42325-changes_otto.mod", "Emperor Statue", Use.None,
             "Decoration: a carved diorama of Okran striking down a skeleton samurai."),
+        new(Ids.BonedogStatue, "Bonedog Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            "Decoration: an armoured bonedog on a plinth, a sword in its jaws."),
     ];
 
     /// <summary>
