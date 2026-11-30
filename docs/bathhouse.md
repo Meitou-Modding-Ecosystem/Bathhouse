@@ -121,10 +121,14 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
 - **Towels** (`Towels`): from the bather's inventory, else the building's first store holding one. A used towel comes back dirty at the
   towels-kept chance (`Rng.Hash` of the world seed, the character and the tick), else it is ruined; a dirty one goes into the building's first
   hamper with room, else on the floor. A player's character right-clicks a towel to use it the same way (the dirty one back in its inventory).
-- **Robes** (`Robes`): the first time a bather sits down it takes a Bathhouse Robe from a locker of the tub's building. Only the robe's
-  equipment slot changes: what is worn there goes into its main grid, else its bag; with no room for it, or with it locked on, or no robe in a
-  locker, it soaks as it is. When the soak ends (any end) it puts that piece back on and drops the robe as a Dirty Robe in the building's first
-  robe hamper with room, else on the floor. One already wearing a robe keeps it. The look is rebuilt from the worn kit as the engine does
+- **Robes** (`Robes`): the first time a bather sits down it takes off its shirt, body armour, trousers and boots (`shirt`, `armour`, `legs`,
+  `boots`; never the backpack, headgear, belt or weapons, nor a piece locked on or a robe it wears). Each goes into its main grid, else its bag,
+  else the first locker of the tub's building with room; with room nowhere it stays on. Then it puts on a Bathhouse Robe from a locker there,
+  when one has a robe. Each piece taken off, and the robe, carries a mark naming the bather (`ItemInstance.ModTag`, saved by the game; a piece's
+  own mark is kept behind it). When the soak ends (any end) it drops the robe as a Dirty Robe in the building's first robe hamper with room,
+  else on the floor, and puts every marked piece back on from its grids or the lockers (into its grid when no slot takes it, on the floor
+  without room). One already wearing a robe keeps it, and still takes off the rest. A soak saved before the marks undoes the old way: the robe
+  off and its one stowed piece back on. The look is rebuilt from the worn kit as the engine does
   (`SavedKit.LoadoutOf`, `IAppearanceSource.Create`); the engine has no public re-dress call, so the fighter's armour cover catches up at its
   next refresh. Saved with the soak (sidecar version 5 on).
 - **Panels** (`BathhouseUi`): under its Condition bar each piece that works under conditions or with other pieces shows bars (`PanelBars`,
