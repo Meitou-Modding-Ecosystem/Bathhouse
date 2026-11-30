@@ -183,24 +183,27 @@ following the water's heat needs an engine hook.
   1.0), traders (1161, Traders Guild, 1.0), bounty hunters (5337, 1.0, reputation 2), Shek (51336-rebirth.mod wandering duelists, 1.0, rowdy,
   reputation 2). Skeletons (1.2), crab raiders (rowdy), nobles (2.0) and cannibals (1.5, rowdy) have lines but no source yet. Reputation is 1
   until milestone 5, so drifters and traders come. Townsfolk (1.0) are never sent: they are Fiefdom's residents ([Fiefdom](#fiefdom)). Demand (the least quality a kind leaves without complaining) is tolerance / 4.
-- **Groups** (`Spawner`): while the bathhouse is open, every hours-between-customers setting, from 6:00 to 22:00, at most 2 groups at once, when
-  a finished counter stands in a building with a warm tub. A kind whose faction is not hostile to the player's either way is picked with
-  `Rng.Hash`, sized (below), spawned with `SpawnPlatoon` 800 to 1500 units from the counter (homed at the nearest town), tagged `Platoon.ModTag`
-  `bathhouse.customers.<n>` (saved by the game: a group finds its platoon again by it), held and sent to the counter's front (20 units along its
-  local +Z). Once the platoon loads its living people get visits. A group is let go (hold off, `ModSpawned` off, tag cleared, so the game's
-  travel takes it on and may despawn it) when every visit is done, its counter is gone, or after 24 game hours.
+- **Groups** (`Spawner`): every hours-between-customers setting, from 6:00 to 22:00, at most 2 groups at once, when the bathhouse is open with
+  a finished open counter in a building with a warm tub, or an open tea table of the player's stands (the one nearest the counter within 3000
+  units, else the first). What the group comes for (`VisitPlans`, `Rng.Hash`, saved with the group and each visit from layout 11): with both
+  open, 75% tea then a bath, 12.5% a bath only, 12.5% tea only; with one open, that one. A kind whose faction is not hostile to the player's
+  either way is picked with `Rng.Hash`, sized (below), spawned with `SpawnPlatoon` 800 to 1500 units from the counter (the tea table for tea
+  only; homed at the nearest town), tagged `Platoon.ModTag` `bathhouse.customers.<n>` (saved by the game: a group finds its platoon again by
+  it), held and sent to the tea table's door (Tea visits) when it came for tea, else the counter's front (20 units along its local +Z). Once
+  the platoon loads its living people get visits. A group is let go (hold off, `ModSpawned` off, tag cleared, so the game's travel takes it on
+  and may despawn it) when every visit is done, its counter (tea table) is gone, or after 24 game hours.
 - **Group size** (`GroupSize`, `SquadRecords`): 1 to a cap, rolled with `Rng.Hash`. The cap is the most-bathers-per-group setting (3) plus 2 a
-  reputation level past 1, at most the tub seats in the counter's building plus 2 and at most 12. Each spawnable kind's game template has a copy
+  reputation level past 1, at most the tub seats in the counter's building (for tea only, 4 a tea table in the table's building) plus 2 and at
+  most 12. Each spawnable kind's game template has a copy
   per size 1 to 12 (ids 1000 + 100 x kind + size): its leader, AI packages, faction and dialogue, plus size - 1 of its first `squad` member (the
   leader's record for the Shek duelist, which has none), no animals or other lists, and `dont multiply`, so the world's Squad size setting does
   not change it (engine `SquadFactory.Count`).
   A group whose platoon disappears is posted and the next may set out at once. A held stand-in takes part in Meitou's off-screen fights
   (Settings > Advanced > Fights far away, on by default), so a group can be wiped out on the road; kept on purpose (README).
-- **Order of a visit**: arrive at the counter, tea (optional), check in and bathe, massage (optional), pay. Counters, tea tables and massage
-  beds each have an open switch on their panel (`OpenPieceCommand`, saved): a closed counter gets no groups and sends its arrivals away (one
-  who had tea pays for it), a closed table or bed is not offered.
-- **Check-in**: the visit goal (desire 0.7) walks the customer to the counter's front and stands it there; on its first arrival there it is
-  offered tea (below), and comes back to the counter after. It checks in when one of the player's
+- **Order of a visit**: tea (when it came for tea; paid at the table), then at the counter check in and bathe, massage (optional), pay.
+  Counters, tea tables and massage beds each have an open switch on their panel (`OpenPieceCommand`, saved): a closed counter gets no bath
+  groups and sends its arrivals away, a closed table gets no tea groups and seats nobody, a closed bed is not offered.
+- **Check-in**: the visit goal (desire 0.7) walks the customer to the counter's front and stands it there. It checks in when one of the player's
   people (not a customer) stands within 80 units of the counter and a tub in the building is warm with a free seat. It gets a Towel and a Soap when each is found
   in the counter, else in a store in its building (`Stock`; they may come from different stores), and bathes without one that is not. It takes
   the price (below: the bath plus the towel and soap it gets), a Soap is used up and a Towel goes into its inventory (it dries with it), and it
@@ -209,17 +212,22 @@ following the water's heat needs an engine hook.
   milestone 5) for the suggested price. The counter's panel sets each service to 50, 75, 100, 125, 150 or 200% of it. A customer takes a visit
   price at or under tolerance x suggested; above it with chance e^(-8 (ratio / tolerance - 1)), 13% at a quarter over, else it leaves.
 - **Quality and payment** (`Quality`): 1 less 0.5 x the lukewarm share of the soak, 0.15 a game hour waited (at most 0.3), 0.3 for a soak cut
-  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe and 0.15 for late tea, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues; at most 0.1), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
-  clean tub. After a good enough soak it may take a massage, then pays what it owes, the tea included (added to the player's money and posted).
-- **Tea**: before check-in, the nearest open tea table of the player's within 3000 units of the counter with a free seat and a Tea Set for one
-  more customer (`TeaTables`: four seats, one per edge, at the work spot's distance; each customer holding a seat holds a set) is offered; with
-  none the customer skips tea. With the tea price taken (the same chance rule, ratio = percent / 100) the visit goal walks the customer to its
-  seat, where it sits on the floor facing the table (`CharacterTask.Rest` on row 4402, as in a tub; drawn cross-legged, see Animations) only
+  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues; at most 0.1), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
+  clean tub. After a good enough soak it may take a massage, then pays what it owes (added to the player's money and posted).
+- **Tea visits** (`TeaVisits`, phase `TeaWaiting`): a guest come for tea walks to 60 units outside the first door of its tea table's building
+  (along the door leaf's way through, on the side away from the building's middle; in front of the table when it stands outside or the door's
+  place is unknown) and waits there while no seat has a Tea Set. As soon as the nearest open tea table of the player's within 3000 units of
+  its table has a free seat and a Tea Set for one more customer (`TeaTables`: four seats, one per edge, at the work spot's distance; each
+  customer holding a seat holds a set), it takes the tea price (the same chance rule, ratio = percent / 100) or goes without. After 2 h
+  waiting at the door, or with no open tea table, it goes without: one come for a bath too walks on to the counter, one come for tea only
+  leaves (a complaint after the wait, refused at the price, else a failed visit).
+- **Tea**: the visit goal walks the customer to its seat, where it sits on the floor facing the table (`CharacterTask.Rest` on row 4402, as in a tub; drawn cross-legged, see Animations) only
   while a Tea Set is on the table, and drinks for 0.5 h. Then one set becomes a Used Tea Set on the table, the
-  tea's price (100 cats suggested) is owed, and it goes back to the counter to check in. Waiting more than 2 h for the set makes it late tea
-  (quality -0.15, posted once); after 4 h it goes on without. 15% of drinks (seeded per customer and tick) breaks the set instead: no Used Tea
-  Set is left, a message names the customer, and it offers to pay 37 cats for it (added to what it owes). Not sitting there within 1 h, the
-  table gone or closed, no Tea Set when it arrives, or (seated) no set and no server, it goes on without tea.
+  tea's price (100 cats suggested) is owed and paid there, listed on the review board as a visit of its own ("tea"); then it goes on to the
+  counter to check in when it came for a bath too, else leaves happy. Waiting more than 2 h for the set is posted once; after 4 h it goes on
+  without. 15% of drinks (seeded per customer and tick) breaks the set instead: no Used Tea
+  Set is left, a message names the customer, and it offers to pay 37 cats for it (added to what it owes). Finding the table's sets gone on the way, it
+  goes back to wait at the door; not sitting there within 1 h, the table gone or closed, or (seated) no set and no server, it goes on without.
 - **Massage** (`Massage`): each massage bed is paired with the nearest massage station in its building within 50 units (5 m) of it. With a free
   bed (one whose bed fixture no other visit holds, and whose station somebody holds the Massage attendant job at) and the massage price taken, the customer walks to the bed (visit goal) and lies in it
   (`EnterBed`). While the station's Massage attendant (Staff) stands within 40 units of it and it holds a Towel, each hour pays 300 cats suggested x the attendant's pay
