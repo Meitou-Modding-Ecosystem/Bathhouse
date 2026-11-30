@@ -212,7 +212,7 @@ static class FurnitureRecords
             "Holds bathers' clothes, and locks; haulers leave it alone. Bathers in the same building take off their shirt, armour, trousers"
             + " and boots and keep them in their inventory, or here when it is full. Taking a bather's things out of here is theft to anyone"
             + " who sees it, and a bather who finds its things gone may blame bandits, accuse you or attack."),
-        new(Ids.Hamper, "Laundry Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
+        new(Ids.Hamper, "Towel Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
             "Holds only dirty towels. Used towels land here, and a Laundry runner takes them to the washing machine."),
         new(Ids.TowelRack, "Towel Rack", "3470-otto.mod", "Shelf", Use.Limited,
             "Holds only clean towels, up to 50. Check-ins and soaks take towels from it, and a Laundry runner refills it from the washing machine."),
