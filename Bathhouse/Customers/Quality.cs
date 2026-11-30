@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Bathhouse.Customers;
 
 /// <summary>
@@ -81,7 +83,22 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
     public long Pay(long price) => (long)Math.Round(price * Math.Min(1, Total / FullPay));
 
     /// <summary>
-    /// The parts as the debug row and the payment message show them.
+    /// Only the parts that took something off, each with what it took ("waited -5%, no soap -10%"), as the review board's Why shows them
+    /// beside its Quality column; "nothing amiss" when none did.
+    /// </summary>
+    public string Losses()
+    {
+        (string Name, float Lost)[] parts =
+        [
+            ("lukewarm water", Heat), ("waited", Wait), ("cut short by cold water", Cold), ("dirty tub", Dirt), ("no towel", NoTowel),
+            ("no soap", NoSoap), ("no robe", NoRobe), ("late tea", LateTea),
+        ];
+        var lost = parts.Where(p => p.Lost > 0).Select(p => $"{p.Name} -{Math.Round(p.Lost * 100).ToString(CultureInfo.InvariantCulture)}%").ToArray();
+        return lost.Length == 0 ? "nothing amiss" : string.Join(", ", lost);
+    }
+
+    /// <summary>
+    /// The parts as the debug row shows them.
     /// </summary>
     public override string ToString() =>
         $"{Total:P0} (heat -{Heat:P0}, wait -{Wait:P0}, cold -{Cold:P0}, dirty tub -{Dirt:P0}, no towel -{NoTowel:P0}, no soap -{NoSoap:P0}, "

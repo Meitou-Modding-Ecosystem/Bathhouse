@@ -18,7 +18,7 @@ public sealed class LedgerRows(LedgerKeys keys)
     /// <summary>
     /// The window's width in pixels.
     /// </summary>
-    public const float Width = 900;
+    public const float Width = 1200;
 
     /// <summary>
     /// The window's top, below the HUD's top bar.
@@ -121,18 +121,25 @@ public sealed class LedgerRows(LedgerKeys keys)
     }
 
     /// <summary>
-    /// A table row: each cell cut to its column's width, in the text style or the dimmer <paramref name="header"/> style.
+    /// A table row in the text style or the dimmer <paramref name="header"/> style: each cell cut to its column's width, except the last,
+    /// which wraps onto as many rows as it needs (<see cref="Wrap"/>).
     /// </summary>
     public void Cells(IReadOnlyList<string> cells, IReadOnlyList<float> widths, bool header = false)
     {
+        string style = header ? keys.HintStyle : keys.TextStyle;
         float left = Margin;
-        for (int k = 0; k < cells.Count; k++)
+        for (int k = 0; k < cells.Count - 1; k++)
         {
-            Label(Fit(cells[k], widths[k] - 8), header ? keys.HintStyle : keys.TextStyle, widths[k] - 8, left, Row);
+            Label(Fit(cells[k], widths[k] - 8), style, widths[k] - 8, left, Row);
             left += widths[k];
         }
 
-        _top += Row;
+        float last = widths[cells.Count - 1] - 8;
+        foreach (string line in Wrap(cells[^1], last))
+        {
+            Label(line, style, last, left, Row);
+            _top += Row;
+        }
     }
 
     /// <summary>
@@ -197,6 +204,30 @@ public sealed class LedgerRows(LedgerKeys keys)
     {
         int most = Math.Max(1, (int)(width / CharWidth));
         return text.Length <= most ? text : text[..(most - 1)] + "…";
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> broken at spaces into lines that fit <paramref name="width"/> pixels (a word longer than a line is cut); one
+    /// empty line for no text.
+    /// </summary>
+    public static IReadOnlyList<string> Wrap(string text, float width)
+    {
+        int most = Math.Max(1, (int)(width / CharWidth));
+        var lines = new List<string>();
+        string line = "";
+        foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > most)
+            {
+                lines.Add(line);
+                line = "";
+            }
+
+            line = line.Length == 0 ? Fit(word, width) : $"{line} {word}";
+        }
+
+        lines.Add(line);
+        return lines;
     }
 
     /// <summary>

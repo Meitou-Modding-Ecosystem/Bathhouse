@@ -230,14 +230,16 @@ following the water's heat needs an engine hook.
 - **Panels**: the counter has its clerk button, a check-in line ("ready" with the towel and soap it has, or the first of clerk, warm tub, scrubbed tub it lacks;
   tooltip: the fix) and the ledger button; the counter, tea table and massage bed their open switch; the tea table and the massage station have their price line; the review board shows guests of the
   last three days (and their daily average), those ever, failed arrivals and the reviews button. The building panel holds about six lines, so
-  the details are in the **ledger** window (`CounterLedger`, the HUD overlay, 900 pixels wide, fits a 1280 x 720 screen) with three tabs. The
+  the details are in the **ledger** window (`CounterLedger`, the HUD overlay, 1200 pixels wide, fits a 1280 x 720 screen) with three tabs. The
   ledger button opens it on Counter, the reviews button on Reviews; either again, or Close, closes it.
   - Counter: check-in and its fix, the open switch with the groups and customers under way, each service's price (- and + step it through 50
     to 200% of suggested, with the price in cats) and the latest six payments and complaints (not saved).
   - Guests (`GuestList`): each group on its way (hours since it set out, hours before it gives up), then up to 14 guests: name, kind, what it
     does (walking to or waiting at the counter, going to or soaking in a tub, on a massage bed), hours left (of the wait, soak or massage),
     quality so far by the payment rule and what costs it (lukewarm water, wait, dirty tub, no towel, soap or robe).
-  - Reviews: the last three days' totals and every finished visit, newest first, 16 at a time (Newer, Older).
+  - Reviews: the last three days' totals and every finished visit, newest first, 16 table rows at a time (Newer, Older). The Why column
+    wraps onto more rows instead of cutting; for a soak it names only what took quality off and by how much (`Quality.Losses`, e.g.
+    "waited -5%, no soap -10%", or "nothing amiss"), since the Quality column shows the total.
 - **Guest book** (`GuestBook`): every finished visit of the last 72 game hours: time, name, kind, outcome (paid, complained, refused the
   price, failed to arrive) with the cats, quality and reason. Failed: a group gave up on the way (24 h) or was lost, a guest was hurt on the
   way in, gave up before reaching the counter, found the bathhouse closed or its counter gone, waited too long or never got into its tub. It
