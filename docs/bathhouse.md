@@ -343,6 +343,19 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
 - **Beds**: Fiefdom counts any bed in a Home building as a resident's bed, the massage bed included; a bathhouse building should not be marked
   Home or Guests. Its own people are got out of massage beds (Private beds, above).
 
+## The Wasteland Remembers
+
+`Customers/WastelandLink`. When The Wasteland Remembers (TWR, `LivingWastelandMeitou`) is installed, the bathhouse tells it three moments
+through TWR's public `WastelandApi` (version 2 or later: `Note` for the squad's History, `Report` for town gossip), found by reflection,
+so Bathhouse never depends on it; without TWR nothing happens. Gossip goes to the placed town nearest the counter within 4000 units
+(none farther out), under the kind `bathhouse` and source `bathhouse`. The texts are `WastelandMoments` (tested):
+
+- **First paying guest** (the guest book's first paid visit): a History line and gossip that a bathhouse has opened past the walls.
+- **A fight** (a guest who picked a fight instead of paying): a History line and gossip about the brawl.
+- **A group lost on the road** (never made it): gossip only.
+
+A call that throws switches the link off for the session with one message.
+
 ## Water cistern
 
 The game's haulers draw only from machine outputs, never from a storage (`ProductionSystem.HaulSource`), so a Water Tower or water tank never
