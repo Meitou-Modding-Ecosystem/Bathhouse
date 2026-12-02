@@ -1,10 +1,10 @@
 {
   "id": "bathhouse",
-  "version": "0.1.72",
+  "version": "0.1.73",
   "apiVersion": 3,
   "assemblies": [
     "Bathhouse.dll"
   ],
   "entry": "Bathhouse.BathhouseMod",
-  "gameVersion": ">=0.24.5"
+  "gameVersion": ">=0.25.1"
 }
