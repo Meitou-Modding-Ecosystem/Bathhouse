@@ -92,10 +92,46 @@ public sealed class StaffTests
         Assert.Equal(("Dirty", 0f, "0/4"), (dirty.Name, dirty.Fraction, dirty.Value));
     }
 
+    [Theory]
+    [InlineData(0.0, 0.1f, "1/10")]
+    [InlineData(0.05, 0.1f, "1/10")]
+    [InlineData(0.42, 0.5f, "5/10")]
+    [InlineData(1.0, 1f, "10/10")]
+    public void While_scrubbed_the_tub_bar_ticks_up_in_tenths(double done, float fraction, string value)
+    {
+        var hot = new BuildingHeat(Heat.Hot, 1, 1, 1, 2, 4, 10);
+
+        var bar = PanelBars.TubBars(hot, 0, 4, left: 0, scrub: done).First();
+
+        Assert.Equal(("Scrubbing", fraction, value), (bar.Name, bar.Fraction, bar.Value));
+    }
+
     /// <summary>
     /// A Large Bath (four seats) at site <paramref name="id"/>.
     /// </summary>
     static Tub LargeTub(string id) => new(new BuildSite { Id = id, Record = Ids.LargeTub, Materials = [] }, TubKind.Large);
+
+    [Fact]
+    public void One_scrub_cleans_every_seat_in_the_same_time_so_a_large_tub_is_four_times_as_quick_per_bather()
+    {
+        var care = new TubCare();
+        var small = new Tub(new BuildSite { Id = "tub-s", Record = Ids.SmallTub, Materials = [] }, TubKind.Small);
+        var large = LargeTub("tub-l");
+
+        care.Used(small.Site.Id);
+        for (int k = 0; k < 4; k++) care.Used(large.Site.Id);
+        Assert.True(care.IsDirty(small));
+        Assert.True(care.IsDirty(large));
+
+        care.Scrubbed(small.Site.Id);
+        care.Scrubbed(large.Site.Id);
+        Assert.Equal((1, 4), (care.Left(small), care.Left(large)));
+        Assert.Equal(TubCare.HoursFor(TubKind.Small), TubCare.HoursFor(TubKind.Large));
+        Assert.Equal(4 * TubCare.HoursFor(TubKind.Large) / large.Seats, TubCare.HoursFor(TubKind.Small) / small.Seats);
+    }
+
+    [Fact]
+    public void A_scrub_takes_three_quarters_of_an_hour() => Assert.Equal(0.75, TubCare.ScrubHours);
 
     [Fact]
     public void The_blood_bath_takes_longer_to_clean()

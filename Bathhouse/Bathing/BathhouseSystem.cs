@@ -178,7 +178,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _clientele = new Clientele(_heating, _soaks, _care, data, purpose);
         _staff = new Staff(new Plans(_soaks, _care));
         _privateBeds = new PrivateBeds(data.Relations);
-        _panelBars = new PanelBars(_heating, _care, _clientele, _teaWorks);
+        _panelBars = new PanelBars(_heating, _care, _clientele, _teaWorks, _staff);
     }
 
     public void Register(ChooserRegistry chooser)

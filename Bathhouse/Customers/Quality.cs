@@ -1,15 +1,21 @@
 using System.Globalization;
+using Bathhouse.Bathing;
 
 namespace Bathhouse.Customers;
 
 /// <summary>
 /// A visit's quality and its parts (docs/bathhouse.md "Quality and payment"): 1 less what lukewarm water, waiting, a soak cut short by cold, a
-/// dirty tub, bathing without a towel, soap or robe and a long wait for tea took off, plus the building's decoration bonus (<see cref="Decorations"/>),
-/// from 0 to 1.
+/// dirty tub, bathing without a towel, soap or robe and a long wait for tea took off, plus the building's decoration bonus (<see cref="Decorations"/>)
+/// and the tub's size bonus (<see cref="SizeBonus"/>), from 0 to 1.
 /// </summary>
 public readonly record struct Quality(float Heat, float Wait, float Cold, float Dirt = 0, float NoTowel = 0, float NoSoap = 0, float NoRobe = 0,
-    float LateTea = 0, float Decor = 0)
+    float LateTea = 0, float Decor = 0, float Size = 0)
 {
+    /// <summary>
+    /// What each step up in bath size adds: a medium (or oil or blood) bath one step over the small, the large two.
+    /// </summary>
+    public const float SizeStep = 0.1f;
+
     /// <summary>
     /// What soaking without a robe takes off.
     /// </summary>
@@ -61,22 +67,33 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
     public const float FullPay = 0.8f;
 
     /// <summary>
-    /// The score: 1 less each part, plus the decoration bonus, from 0 to 1.
+    /// The score: 1 less each part, plus the decoration and size bonuses, from 0 to 1.
     /// </summary>
-    public float Total => Math.Clamp(1 - Heat - Wait - Cold - Dirt - NoTowel - NoSoap - NoRobe - LateTea + Decor, 0, 1);
+    public float Total => Math.Clamp(1 - Heat - Wait - Cold - Dirt - NoTowel - NoSoap - NoRobe - LateTea + Decor + Size, 0, 1);
+
+    /// <summary>
+    /// The size bonus of a kind of tub: <see cref="SizeStep"/> for each step up from the small bath (by seats: two seats one step, four two);
+    /// 0 for no tub.
+    /// </summary>
+    public static float SizeBonus(TubKind? kind) => kind switch
+    {
+        null or TubKind.Small => 0,
+        TubKind.Large => 2 * SizeStep,
+        _ => SizeStep,
+    };
 
     /// <summary>
     /// The parts of a visit that soaked <paramref name="soaked"/> hours, <paramref name="lukewarm"/> of them lukewarm, after waiting
     /// <paramref name="waited"/> hours, whether cold water ended it, whether its tub was dirty, whether it got a towel, soap and a robe, whether its
-    /// tea came late, and the decoration bonus of its building (<paramref name="decor"/>).
+    /// tea came late, the decoration bonus of its building (<paramref name="decor"/>) and its tub's size bonus (<paramref name="size"/>).
     /// </summary>
     public static Quality Of(double soaked, double lukewarm, double waited, bool cold, bool dirty = false, bool towel = true, bool soap = true,
-        bool robe = true, bool lateTea = false, float decor = 0)
+        bool robe = true, bool lateTea = false, float decor = 0, float size = 0)
     {
         float heat = soaked > 0 ? HeatWeight * (float)Math.Clamp(lukewarm / soaked, 0, 1) : 0;
         float wait = Math.Min(MostWait, WaitPerHour * (float)Math.Max(0, waited));
         return new Quality(heat, wait, cold ? ColdWeight : 0, dirty ? DirtWeight : 0, towel ? 0 : TowelWeight, soap ? 0 : SoapWeight,
-            robe ? 0 : RobeWeight, lateTea ? LateTeaWeight : 0, decor);
+            robe ? 0 : RobeWeight, lateTea ? LateTeaWeight : 0, decor, size);
     }
 
     /// <summary>
@@ -85,8 +102,8 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
     public long Pay(long price) => (long)Math.Round(price * Math.Min(1, Total / FullPay));
 
     /// <summary>
-    /// Only the parts that took something off, each with what it took ("waited -5%, no soap -10%"), then the decoration bonus
-    /// ("decorations +3%"), as the review board's Why shows them beside its Quality column; "nothing amiss" when none did.
+    /// Only the parts that took something off, each with what it took ("waited -5%, no soap -10%"), then the decoration and size bonuses
+    /// ("decorations +3%, bath size +20%"), as the review board's Why shows them beside its Quality column; "nothing amiss" when none did.
     /// </summary>
     public string Losses()
     {
@@ -97,6 +114,7 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
         ];
         var lost = parts.Where(p => p.Lost > 0).Select(p => $"{p.Name} -{Percent(p.Lost)}%");
         if (Decor > 0) lost = lost.Append($"decorations +{Percent(Decor)}%");
+        if (Size > 0) lost = lost.Append($"bath size +{Percent(Size)}%");
 
         string[] all = [.. lost];
         return all.Length == 0 ? "nothing amiss" : string.Join(", ", all);
@@ -112,5 +130,5 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
     /// </summary>
     public override string ToString() =>
         $"{Total:P0} (heat -{Heat:P0}, wait -{Wait:P0}, cold -{Cold:P0}, dirty tub -{Dirt:P0}, no towel -{NoTowel:P0}, no soap -{NoSoap:P0}, "
-        + $"no robe -{NoRobe:P0}, late tea -{LateTea:P0}, decor +{Decor:P0})";
+        + $"no robe -{NoRobe:P0}, late tea -{LateTea:P0}, decor +{Decor:P0}, size +{Size:P0})";
 }

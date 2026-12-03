@@ -141,7 +141,8 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   lucky); the rest leave without paying: 60% accuse the player (quality 0, a complaint's relation lost within the day's cap and 1
   more beyond it), 20% turn hostile (the squad against the player's people near it, as a complaint's fight). A Fiefdom resident accuses instead of attacking and costs no relation.
 - **Panels** (`BathhouseUi`): under its Condition bar each piece that works under conditions or with other pieces shows bars (`PanelBars`,
-  worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
+  worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), or Scrubbing while its scrubber
+  works, filling 1/10 to 10/10 with the scrub's progress (`Staff.ScrubProgress`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
   scrubber; a boiler the hours its building's Water lasts the lit boilers (Water x 24 / (lit x Water per day)) and the seats they heat; a tea
   bench and a used tea rack Steam boiler (lit, none, switched off or no power) and Water, which they need (Tea works), the rack also its rinse
   and the Teaware in its output; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and
@@ -212,7 +213,7 @@ following the water's heat needs an engine hook.
   milestone 5) for the suggested price. The counter's panel sets each service to 50, 75, 100, 125, 150 or 200% of it. A customer takes a visit
   price at or under tolerance x suggested; above it with chance e^(-8 (ratio / tolerance - 1)), 13% at a quarter over, else it leaves.
 - **Quality and payment** (`Quality`): 1 less 0.5 x the lukewarm share of the soak, 0.15 a game hour waited (at most 0.3), 0.3 for a soak cut
-  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues; at most 0.1), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
+  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues; at most 0.1) and 0.1 for each step up in bath size (`Quality.SizeBonus`: medium, oil and blood +0.1, large +0.2), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
   clean tub. After a good enough soak it may take a massage, then pays what it owes (added to the player's money and posted).
 - **Tea visits** (`TeaVisits`, phase `TeaWaiting`): a guest come for tea walks to 60 units outside the first door of its tea table's building
   (along the door leaf's way through, on the side away from the building's middle; in front of the table when it stands outside or the door's
@@ -259,7 +260,7 @@ following the water's heat needs an engine hook.
 - **Panels**: the counter has its clerk button, a check-in line ("ready" with the towel and soap it has, or the first of clerk, warm tub, scrubbed tub it lacks;
   tooltip: the fix) and the ledger button; the counter, tea table and massage bed their open switch; the tea table and the massage station have their price line; the review board shows guests of the
   last three days (and their daily average), those ever, failed arrivals and the reviews button. The building panel holds about six lines, so
-  the details are in the **ledger** window (`CounterLedger`, the HUD overlay, 1200 pixels wide, fits a 1280 x 720 screen) with three tabs. The
+  the details are in the **ledger** window (`CounterLedger`, the HUD overlay, 1600 pixels wide, narrower on a screen under 1640 so 20 pixels stay free each side, never under 900; the extra width goes to the tables' last column) with three tabs. The
   ledger button opens it on Counter, the reviews button on Reviews; either again, or Close, closes it.
   - Counter: check-in and its fix, the open switch with the groups and customers under way, each service's price (- and + step it through 50
     to 200% of suggested, with the price in cats) and the latest six payments and complaints (not saved).
@@ -268,7 +269,7 @@ following the water's heat needs an engine hook.
     quality so far by the payment rule and what costs it (lukewarm water, wait, dirty tub, no towel, soap or robe).
   - Reviews: the last three days' totals and every finished visit, newest first, 16 table rows at a time (Newer, Older). The Why column
     wraps onto more rows instead of cutting; for a soak it names only what took quality off and by how much (`Quality.Losses`, e.g.
-    "waited -5%, no soap -10%", or "nothing amiss") and the decoration bonus as one "decorations +N%", since the Quality column shows the total.
+    "waited -5%, no soap -10%", or "nothing amiss"), the decoration bonus as one "decorations +N%" and the size bonus as "bath size +N%", since the Quality column shows the total.
 - **Guest book** (`GuestBook`): every finished visit of the last 72 game hours: time, name, kind, outcome (paid, complained, refused the
   price, failed to arrive) with the cats, quality and reason. Failed: a group gave up on the way (24 h) or was lost, a guest was hurt on the
   way in, gave up before reaching the counter, found the bathhouse closed or its counter gone, waited too long or never got into its tub. It
@@ -292,9 +293,9 @@ saved: a loaded staff member plans again.
   holds a Towel; otherwise it has no work and the next job in the list runs. Only the attendant running the job at that station counts for it
   (an attendant at the next station within reach does not).
 - **Tub scrubber** (a tub): scrubs the tub its job is at once it was used and nobody soaks in it: it walks to the tub's front, steps in and
-  scrubs at the tub's centre, and steps back out when done or called away (`Leg.WorkAt`). 0.5 h (the blood bath 1.5 h), rounded up to
+  scrubs at the tub's centre, and steps back out when done or called away (`Leg.WorkAt`). 0.75 h for the whole tub (the blood bath 2 h), rounded up to
   whole loops of the floor scrub clip (Animations), which it plays meanwhile. A tub has one clean use per seat; each soak in it that ends uses
-  one, a scrub gives them all back, and with none left it is dirty (`TubCare`, uses saved). A bather getting in finds it dirty when the clean
+  one, a scrub gives them all back (so per bather a large tub is four times as quick to keep clean as a small one), and with none left it is dirty (`TubCare`, uses saved). A bather getting in finds it dirty when the clean
   uses left are no more than the bathers already in it (each of them will use one), so a party filling a fresh tub all get a clean soak.
   Check-in seats customers in the first tub clean for them, else in a dirty tub nobody holds the scrubber job at
   (the visit is worse); a dirty tub with a scrubber is left to empty and be scrubbed (customers wait at the counter, which then reads
