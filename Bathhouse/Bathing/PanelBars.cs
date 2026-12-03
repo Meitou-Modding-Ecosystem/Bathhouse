@@ -17,7 +17,7 @@ public readonly record struct Bar(string Name, float Fraction, string Value, str
 /// what it needs and what it is linked to. Worked out in the serial check from the world and the system's parts; <see cref="ConditionBars"/>
 /// draws them.
 /// </summary>
-public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele, TeaWorks tea)
+public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele, TeaWorks tea, Staff staff)
 {
     #region Building
 
@@ -79,11 +79,17 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     #region Tubs and heat
 
     /// <summary>
+    /// The steps the Scrubbing bar fills in.
+    /// </summary>
+    public const int ScrubTicks = 10;
+
+    /// <summary>
     /// A tub's bars: its clean uses left, its water's heat with the seats taken, and who scrubs it.
     /// </summary>
     IEnumerable<Bar> TubBars(World world, Tub tub, int taken)
     {
-        foreach (var bar in TubBars(heating.Of(tub.Building), taken, tub.Seats, care.Left(tub))) yield return bar;
+        var bars = TubBars(heating.Of(tub.Building), taken, tub.Seats, care.Left(tub), staff.ScrubProgress(world, tub.Site.Id));
+        foreach (var bar in bars) yield return bar;
 
         yield return Scrubber(world, tub, taken);
     }
@@ -120,12 +126,12 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     }
 
     /// <summary>
-    /// A tub's state bars: Clean with its clean uses <paramref name="left"/> over its seats, or Dirty with none, then its water's heat with the seats
-    /// taken.
+    /// A tub's state bars: Clean with its clean uses <paramref name="left"/> over its seats, or Dirty with none, or Scrubbing in tenths while a
+    /// scrubber is at it (<paramref name="scrub"/>, 0 to 1), then its water's heat with the seats taken.
     /// </summary>
-    public static IEnumerable<Bar> TubBars(BuildingHeat heat, int taken, int seats, int left)
+    public static IEnumerable<Bar> TubBars(BuildingHeat heat, int taken, int seats, int left, double? scrub = null)
     {
-        yield return Cleanliness(seats, left);
+        yield return scrub is { } done ? Scrubbing(done) : Cleanliness(seats, left);
 
         float warmth = heat.Heat switch
         {
@@ -148,6 +154,17 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
         float fraction = seats == 0 ? 0 : (float)left / seats;
 
         return new Bar(left == 0 ? "Dirty" : "Clean", fraction, $"{left}/{seats}", tip);
+    }
+
+    /// <summary>
+    /// A tub's cleanliness bar while it is scrubbed: the scrub's progress in tenths, 1/10 from its start to 10/10 at its end.
+    /// </summary>
+    static Bar Scrubbing(double done)
+    {
+        const string tip = "Being scrubbed: the bar fills as the scrub goes on, and every clean use comes back when it is done.";
+        int tenths = Math.Clamp((int)Math.Ceiling(done * ScrubTicks), 1, ScrubTicks);
+
+        return new Bar("Scrubbing", tenths / (float)ScrubTicks, $"{tenths}/{ScrubTicks}", tip);
     }
 
     /// <summary>

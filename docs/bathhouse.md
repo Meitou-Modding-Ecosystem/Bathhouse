@@ -141,7 +141,8 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   lucky); the rest leave without paying: 60% accuse the player (quality 0, a complaint's relation lost within the day's cap and 1
   more beyond it), 20% turn hostile (the squad against the player's people near it, as a complaint's fight). A Fiefdom resident accuses instead of attacking and costs no relation.
 - **Panels** (`BathhouseUi`): under its Condition bar each piece that works under conditions or with other pieces shows bars (`PanelBars`,
-  worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
+  worked out in the check): a tub Clean with its clean uses left over its seats, or Dirty with none (`TubCare`), or Scrubbing while its scrubber
+  works, filling 1/10 to 10/10 with the scrub's progress (`Staff.ScrubProgress`), Water (hot full, lukewarm half, cold empty; seats taken over seats) and its
   scrubber; a boiler the hours its building's Water lasts the lit boilers (Water x 24 / (lit x Water per day)) and the seats they heat; a tea
   bench and a used tea rack Steam boiler (lit, none, switched off or no power) and Water, which they need (Tea works), the rack also its rinse
   and the Teaware in its output; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and

@@ -92,6 +92,20 @@ public sealed class StaffTests
         Assert.Equal(("Dirty", 0f, "0/4"), (dirty.Name, dirty.Fraction, dirty.Value));
     }
 
+    [Theory]
+    [InlineData(0.0, 0.1f, "1/10")]
+    [InlineData(0.05, 0.1f, "1/10")]
+    [InlineData(0.42, 0.5f, "5/10")]
+    [InlineData(1.0, 1f, "10/10")]
+    public void While_scrubbed_the_tub_bar_ticks_up_in_tenths(double done, float fraction, string value)
+    {
+        var hot = new BuildingHeat(Heat.Hot, 1, 1, 1, 2, 4, 10);
+
+        var bar = PanelBars.TubBars(hot, 0, 4, left: 0, scrub: done).First();
+
+        Assert.Equal(("Scrubbing", fraction, value), (bar.Name, bar.Fraction, bar.Value));
+    }
+
     /// <summary>
     /// A Large Bath (four seats) at site <paramref name="id"/>.
     /// </summary>
