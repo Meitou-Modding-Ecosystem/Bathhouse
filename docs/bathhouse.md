@@ -180,21 +180,21 @@ following the water's heat needs an engine hook.
 
 `Customers/Clientele`, stepped in the same check after the soaks.
 
-- **Kinds** (`CustomerTypes`): key, squad template, faction, price tolerance, rowdy, reputation needed. Drifters (3950-gamedata.base, Drifters,
-  1.0), traders (1161, Traders Guild, 1.0), bounty hunters (5337, 1.0, reputation 2), Shek (51336-rebirth.mod wandering duelists, 1.0, rowdy,
-  reputation 2). Skeletons (1.2), crab raiders (rowdy), nobles (2.0) and cannibals (1.5, rowdy) have lines but no source yet. Reputation is 1
-  until milestone 5, so drifters and traders come. Townsfolk (1.0) are never sent: they are Fiefdom's residents ([Fiefdom](#fiefdom)). Demand (the least quality a kind leaves without complaining) is tolerance / 4.
+- **Kinds** (`CustomerTypes`): key, squad template, faction, price tolerance, rowdy, rank needed ([Rank](#rank)). Drifters (3950-gamedata.base, Drifters,
+  1.0), traders (1161, Traders Guild, 1.0), bounty hunters (5337, 1.0, rank 2), Shek (51336-rebirth.mod wandering duelists, 1.0, rowdy,
+  rank 2). Skeletons (1.2), crab raiders (rowdy), nobles (2.0) and cannibals (1.5, rowdy) have lines (rank 3) but no source yet. Townsfolk (1.0) are never sent: they are Fiefdom's residents ([Fiefdom](#fiefdom)). Demand (the least quality a kind leaves without complaining) is tolerance / 4.
 - **Groups** (`Spawner`): every hours-between-customers setting, from 6:00 to 22:00, at most 2 groups at once, when the bathhouse is open with
   a finished open counter in a building with a warm tub, or an open tea table of the player's stands (the one nearest the counter within 3000
   units, else the first). What the group comes for (`VisitPlans`, `Rng.Hash`, saved with the group and each visit from layout 11): with both
   open, 75% tea then a bath, 12.5% a bath only, 12.5% tea only; with one open, that one. A kind whose faction is not hostile to the player's
-  either way is picked with `Rng.Hash`, sized (below), spawned with `SpawnPlatoon` 800 to 1500 units from the counter (the tea table for tea
+  either way is picked with `Rng.Hash` (`Spawner.Pick`: 30% from the kinds above rank 1 the rank unlocked, else from the rank 1 kinds,
+  drifters and traders; the other pool when one is empty), sized (below), spawned with `SpawnPlatoon` 800 to 1500 units from the counter (the tea table for tea
   only; homed at the nearest town), tagged `Platoon.ModTag` `bathhouse.customers.<n>` (saved by the game: a group finds its platoon again by
   it), held and sent to the tea table's door (Tea visits) when it came for tea, else the counter's front (20 units along its local +Z). Once
   the platoon loads its living people get visits. A group is let go (hold off, `ModSpawned` off, tag cleared, so the game's travel takes it on
   and may despawn it) when every visit is done, its counter (tea table) is gone, or after 24 game hours.
 - **Group size** (`GroupSize`, `SquadRecords`): 1 to a cap, rolled with `Rng.Hash`. The cap is the most-bathers-per-group setting (3) plus 2 a
-  reputation level past 1, at most the tub seats in the counter's building (for tea only, 4 a tea table in the table's building) plus 2 and at
+  rank past 1 (`GroupSize.Unlocked`), or the review board's lower limit, at most the tub seats in the counter's building (for tea only, 4 a tea table in the table's building) plus 2 and at
   most 12. Each spawnable kind's game template has a copy
   per size 1 to 12 (ids 1000 + 100 x kind + size): its leader, AI packages, faction and dialogue, plus size - 1 of its first `squad` member (the
   leader's record for the Shek duelist, which has none), no animals or other lists, and `dont multiply`, so the world's Squad size setting does
@@ -267,9 +267,16 @@ following the water's heat needs an engine hook.
   - Guests (`GuestList`): each group on its way (hours since it set out, hours before it gives up), then up to 14 guests: name, kind, what it
     does (walking to or waiting at the counter, going to or soaking in a tub, on a massage bed), hours left (of the wait, soak or massage),
     quality so far by the payment rule and what costs it (lukewarm water, wait, dirty tub, no towel, soap or robe).
-  - Reviews: the last three days' totals and every finished visit, newest first, 16 table rows at a time (Newer, Older). The Why column
+  - Reviews: the rank, the last three days' totals and every finished visit, newest first, 16 table rows at a time (Newer, Older). The Why column
     wraps onto more rows instead of cutting; for a soak it names only what took quality off and by how much (`Quality.Losses`, e.g.
     "waited -5%, no soap -10%", or "nothing amiss"), the decoration bonus as one "decorations +N%" and the size bonus as "bath size +N%", since the Quality column shows the total.
+- **Rank** (`Standing`, saved from layout 12 with the group limit): 1 to 5. A soak whose score (its quality before the cap at 1, decoration and
+  size bonuses included, `Quality.Score`) is at least 1 earns a point; a guest complaining of the soak loses one (never below 0). 10 points
+  raise the rank (posted) and start again from 0; a rank is never lost. The review board's panel shows the rank and steps the most bathers per
+  group from 1 up to what the rank unlocked (`GroupLimitCommand`, default all of it); the Reviews page shows the rank above the totals.
+- **What's new** (`WhatsNew`): once a world runs, a window lists what changed for players since 0.1.72 until Okay! (or Close) is pressed,
+  which keeps the mod's version in the hidden setting `SeenVersion`; it shows again only after an update. Each player-facing release updates
+  `WhatsNew.Changes`.
 - **Guest book** (`GuestBook`): every finished visit of the last 72 game hours: time, name, kind, outcome (paid, complained, refused the
   price, failed to arrive) with the cats, quality and reason. Failed: a group gave up on the way (24 h) or was lost, a guest was hurt on the
   way in, gave up before reaching the counter, found the bathhouse closed or its counter gone, waited too long or never got into its tub. It
