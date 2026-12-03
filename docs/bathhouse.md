@@ -277,6 +277,10 @@ following the water's heat needs an engine hook.
 - **What's new** (`WhatsNew`): once a world runs, a window lists what changed for players since 0.1.72 until Okay! (or Close) is pressed,
   which keeps the mod's version in the hidden setting `SeenVersion`; it shows again only after an update. Each player-facing release updates
   `WhatsNew.Changes`.
+- **Waiting status** (`GuestWaits`, `WaitingStatus`): selecting a waiting guest shows the character panel's status box "Waiting: check-in"
+  (at the counter), "a seat at the tea table" (at the tea house door), "a massage bed" (beside a taken bed) or "the attendant" (lying, not yet
+  rubbed), with the game hours left before it gives up (2 h at the counter and the tea door, 1 h for massage). It needs the engine's
+  `UiRegistration.AddCharacterStatus`, found by reflection; on a game without it nothing shows. A game status (slave, bounty) wins.
 - **Guest book** (`GuestBook`): every finished visit of the last 72 game hours: time, name, kind, outcome (paid, complained, refused the
   price, failed to arrive) with the cats, quality and reason. Failed: a group gave up on the way (24 h) or was lost, a guest was hurt on the
   way in, gave up before reaching the counter, found the bathhouse closed or its counter gone, waited too long or never got into its tub. It

@@ -30,6 +30,7 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
         "A scrub cleans the whole tub in 0.75 h (the blood bath 2 h), so a large bath is four times as quick to keep clean per bather.",
         "A tub's cleanliness bar fills from 1/10 to 10/10 while it is scrubbed.",
         "The ledger and review board window is wider and fits your screen.",
+        "Selecting a waiting guest shows what it waits for and how long it will keep waiting, on Meitou versions with mod statuses.",
         "With The Wasteland Remembers, the world remembers your first paying guest, guests' fights and groups lost on the road.",
     ];
 
