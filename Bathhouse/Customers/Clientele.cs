@@ -192,6 +192,11 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     public GuestBook Book { get; } = new();
 
     /// <summary>
+    /// The bathhouse's rank and points (<see cref="Customers.Standing"/>).
+    /// </summary>
+    public Standing Standing { get; } = new();
+
+    /// <summary>
     /// The groups, for saving, hashing and the views.
     /// </summary>
     public IReadOnlyCollection<CustomerGroup> Groups => _groups.Values;
@@ -308,7 +313,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         if (counter is null && table is null) return;
 
         NextGroupAt = world.GameHours + settings.HoursBetweenGroups;
-        if (Spawner.Pick(world, data, Serial, purpose) is { } kind) SpawnGroup(world, kind, counter, table, tubs, settings);
+        if (Spawner.Pick(world, data, Serial, purpose, Standing.Rank) is { } kind) SpawnGroup(world, kind, counter, table, tubs, settings);
     }
 
     /// <summary>
@@ -324,7 +329,8 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         var goal = plan.HasTea() ? TeaVisits.WaitSpot(world, table!) : Spawner.FrontOf(counter!);
 
         string tag = $"bathhouse.customers.{Serial}";
-        int size = GroupSize.Roll(world, Serial, purpose, GroupSize.Cap(CustomerTypes.Reputation, Seats(world, anchor, tubs), settings.StartGroupSize));
+        int cap = GroupSize.Cap(Standing.Rank, Seats(world, anchor, tubs), settings.StartGroupSize, Standing.GroupLimit);
+        int size = GroupSize.Roll(world, Serial, purpose, cap);
         if (!Spawner.Spawn(world, data, kind, size, anchor, goal, tag)) return false;
 
         Serial++;
@@ -811,11 +817,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         var kind = CustomerTypes.Find(visit.Kind);
         var tub = world.Buildings.Find(soak.Tub);
         float decor = Decorations.BonusIn(world, tub?.Parent);
+        float size = Quality.SizeBonus(tub is null ? null : Tubs.KindOf(tub.Record));
         var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, end == SoakEnd.Cold, visit.DirtyTub, visit.Towel, visit.Soap,
-            soak.Robed == true, lateTea: false, decor);
+            soak.Robed == true, lateTea: false, decor, size);
         visit.Quality = quality.Total;
         if (end == SoakEnd.Cold) Barks.Say(world, world.Characters.IdOf(slot), visit.Kind, BarkEvent.Cold, purpose);
-        if (kind is null || quality.Total < kind.Demand)
+        bool complains = kind is null || quality.Total < kind.Demand;
+        Rate(world, quality.Score, complains);
+        if (kind is null || complains)
         {
             Unhappy(world, slot, visit, quality.Losses());
             return;
@@ -823,6 +832,14 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
 
         visit.Owed += quality.Pay(visit.Price);
         if (!OfferMassage(world, slot, visit, tub?.Parent)) Pay(world, slot, visit, kind, quality.Losses());
+    }
+
+    /// <summary>
+    /// Counts a finished soak toward the rank (<see cref="Customers.Standing"/>) and posts a rise.
+    /// </summary>
+    void Rate(World world, float score, bool complained)
+    {
+        if (Standing.Judge(score, complained)) Note(world, $"Your bathhouse rose to rank {Standing.Rank}: better guests may come, in bigger groups.");
     }
 
     /// <summary>

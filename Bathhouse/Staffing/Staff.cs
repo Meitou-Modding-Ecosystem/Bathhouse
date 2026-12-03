@@ -81,6 +81,23 @@ public sealed class Staff(Plans plans) : IJobSource
     /// </summary>
     public long? ScrubbingSince(CharacterId id) => _scrubbers.TryGetValue(id, out long tick) ? tick : null;
 
+    /// <summary>
+    /// How far a tub scrubber has scrubbed <paramref name="tub"/>, 0 to 1, as of now; null while nobody is scrubbing it.
+    /// </summary>
+    public double? ScrubProgress(World world, string tub)
+    {
+        foreach (var (who, errand) in _errands)
+        {
+            if (errand.Role != StaffRole.Scrubber || double.IsNaN(errand.WorkUntil) || errand.Legs.Peek() is not { Hours: > 0 } leg) continue;
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { } cold) continue;
+            if (errand.Job >= cold.Jobs.Count || cold.Jobs[errand.Job].Site != tub) continue;
+
+            return Math.Clamp(1 - (errand.WorkUntil - world.GameHours) / leg.Hours, 0, 1);
+        }
+
+        return null;
+    }
+
     #region Chooser
 
     /// <summary>

@@ -125,6 +125,24 @@ public sealed class CustomerTests
     public void A_robe_raises_the_quality() =>
         Assert.Equal(Quality.RobeWeight, Quality.Of(soaked: 3, lukewarm: 0, waited: 0, cold: false, robe: false).NoRobe);
 
+    [Theory]
+    [InlineData(TubKind.Small, 0f)]
+    [InlineData(TubKind.Medium, 0.1f)]
+    [InlineData(TubKind.Oil, 0.1f)]
+    [InlineData(TubKind.Blood, 0.1f)]
+    [InlineData(TubKind.Large, 0.2f)]
+    public void Each_bath_size_up_adds_ten_percent(TubKind kind, float bonus) => Assert.Equal(bonus, Quality.SizeBonus(kind), 3);
+
+    [Fact]
+    public void The_size_bonus_makes_up_for_losses_and_shows_on_the_board()
+    {
+        var quality = Quality.Of(soaked: 3, lukewarm: 0, waited: 0, cold: false, soap: false, size: Quality.SizeBonus(TubKind.Large));
+
+        Assert.Equal(1f, quality.Total, 3);
+        Assert.Equal("no soap -10%, bath size +20%", quality.Losses());
+        Assert.Equal(0.9f, Quality.Of(soaked: 3, lukewarm: 0, waited: 0, cold: false, soap: false, size: Quality.SizeBonus(TubKind.Small)).Total, 3);
+    }
+
     [Fact]
     public void Late_tea_takes_off_fifteen_percent() =>
         Assert.Equal(0.85f, Quality.Of(soaked: 3, lukewarm: 0, waited: 0, cold: false, lateTea: true).Total, 3);
