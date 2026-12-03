@@ -19,6 +19,11 @@ public sealed class LedgerTests
     /// </summary>
     const int ScreenWidth = 1280, ScreenHeight = 720;
 
+    /// <summary>
+    /// The small screen's width: the window is 1200 wide on it.
+    /// </summary>
+    const float SmallScreenWidth = 1240;
+
     [Fact]
     public void The_window_shows_only_while_open()
     {
@@ -91,7 +96,7 @@ public sealed class LedgerTests
         var guest = new GuestView("Trader Boss Kinnersley the Third", "Traders", "soaking in the medium tub", "1.4 h", 0.75f,
             "lukewarm water, waited, dirty tub, no towel, no soap, no robe");
         var now = new GuestsNow(["Traders on their way: set out 1.0 h ago, give up after 23.0 h more."] , [.. Enumerable.Repeat(guest, 20)]);
-        var rows = new LedgerRows(Keys());
+        var rows = new LedgerRows(Keys(), SmallScreenWidth);
         rows.Title("Bathhouse ledger", [("Counter", "Counter", false), ("Guests", "Guests", true), ("Reviews", "Reviews", false)]);
 
         GuestPages.Guests(rows, now);
@@ -104,7 +109,7 @@ public sealed class LedgerTests
     {
         var record = new GuestRecord(50, "Guild Private", "Traders", GuestOutcome.Paid, 52, 0.9f, "waited -10%");
         var now = new ReviewsNow(new GuestSummary(40, 40, 13.3, 2, 1, 2000), [.. Enumerable.Repeat(record, 40)]);
-        var rows = new LedgerRows(Keys());
+        var rows = new LedgerRows(Keys(), SmallScreenWidth);
         rows.Title("Bathhouse ledger", [("Counter", "Counter", false), ("Guests", "Guests", false), ("Reviews", "Reviews", true)]);
 
         GuestPages.Reviews(rows, now, from: 16, page: "page");
@@ -122,7 +127,7 @@ public sealed class LedgerTests
         string why = string.Join(", ", Enumerable.Repeat("cut short by cold water -30%", 6));
         var record = new GuestRecord(50, "Guild Private", "Traders", GuestOutcome.Complained, 0, 0.1f, why);
         var now = new ReviewsNow(new GuestSummary(40, 40, 13.3, 2, 1, 0), [.. Enumerable.Repeat(record, 40)]);
-        var rows = new LedgerRows(Keys());
+        var rows = new LedgerRows(Keys(), SmallScreenWidth);
 
         GuestPages.Reviews(rows, now, from: 0, page: "page");
         var window = rows.Build();
@@ -146,6 +151,35 @@ public sealed class LedgerTests
     [InlineData(0, "Day 0 00:00")]
     [InlineData(51.5, "Day 2 03:30")]
     public void A_review_shows_its_day_and_time(double hour, string text) => Assert.Equal(text, GuestPages.When(hour));
+
+    [Theory]
+    [InlineData(800, LedgerRows.LeastWidth)]
+    [InlineData(1280, 1240)]
+    [InlineData(1920, LedgerRows.MostWidth)]
+    public void The_ledger_widens_with_the_screen_but_never_past_it(float screen, float width) =>
+        Assert.Equal(width, LedgerRows.WidthFor(screen));
+
+    [Fact]
+    public void A_wider_screen_gives_the_why_column_the_extra_room()
+    {
+        var record = new GuestRecord(50, "Guild Private", "Traders", GuestOutcome.Paid, 52, 0.9f, "waited -10%");
+        var now = new ReviewsNow(new GuestSummary(1, 1, 1, 0, 0, 52), [record]);
+        var narrow = new LedgerRows(Keys(), SmallScreenWidth);
+        var wide = new LedgerRows(Keys(), 1920);
+
+        GuestPages.Reviews(narrow, now, from: 0, page: "page");
+        GuestPages.Reviews(wide, now, from: 0, page: "page");
+        var window = wide.Build();
+
+        Assert.Equal(LedgerRows.MostWidth, window.Placement.Width.Pixels);
+        Assert.Equal(-LedgerRows.MostWidth / 2, window.Placement.Left.Pixels);
+        Assert.Equal(wide.Width - narrow.Width, WhyWidth(window) - WhyWidth(narrow.Build()));
+    }
+
+    /// <summary>
+    /// The width of the review table's Why header cell.
+    /// </summary>
+    static float WhyWidth(UiNode window) => window.Children.First(n => n.Text == "Why").Placement.Width.Pixels;
 
     /// <summary>
     /// Keys for laying pages without a host.

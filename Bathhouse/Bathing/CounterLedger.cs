@@ -109,7 +109,7 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
             registration.RegisterAction("ledger-page", Page),
             registration.Key("ledger"));
 
-        string control = registration.RegisterControl("ledger", _ => Window());
+        string control = registration.RegisterControl("ledger", frame => Window(frame.Viewport.Width));
         registration.Contribute(UiSlots.Overlay, frame => frame.CreateControl(control), order: 10);
     }
 
@@ -130,13 +130,13 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     };
 
     /// <summary>
-    /// The window's node this frame: hidden while closed or before the first world.
+    /// The window's node this frame on a screen <paramref name="screenWidth"/> pixels wide: hidden while closed or before the first world.
     /// </summary>
-    UiNode Window()
+    UiNode Window(float screenWidth)
     {
         if (!_open || system() is not { } bathhouse) return new UiNode(_keys.Window) { Visible = false };
 
-        var rows = new LedgerRows(_keys);
+        var rows = new LedgerRows(_keys, screenWidth);
         rows.Title("Bathhouse ledger", [.. Enum.GetValues<LedgerPage>().Select(p => (p.ToString(), p.ToString(), p == _page))]);
         if (_page == LedgerPage.Counter) CounterPage(rows, bathhouse);
         else if (_page == LedgerPage.Guests) GuestPages.Guests(rows, bathhouse.Guests);

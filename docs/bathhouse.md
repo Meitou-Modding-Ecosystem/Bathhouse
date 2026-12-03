@@ -260,7 +260,7 @@ following the water's heat needs an engine hook.
 - **Panels**: the counter has its clerk button, a check-in line ("ready" with the towel and soap it has, or the first of clerk, warm tub, scrubbed tub it lacks;
   tooltip: the fix) and the ledger button; the counter, tea table and massage bed their open switch; the tea table and the massage station have their price line; the review board shows guests of the
   last three days (and their daily average), those ever, failed arrivals and the reviews button. The building panel holds about six lines, so
-  the details are in the **ledger** window (`CounterLedger`, the HUD overlay, 1200 pixels wide, fits a 1280 x 720 screen) with three tabs. The
+  the details are in the **ledger** window (`CounterLedger`, the HUD overlay, 1600 pixels wide, narrower on a screen under 1640 so 20 pixels stay free each side, never under 900; the extra width goes to the tables' last column) with three tabs. The
   ledger button opens it on Counter, the reviews button on Reviews; either again, or Close, closes it.
   - Counter: check-in and its fix, the open switch with the groups and customers under way, each service's price (- and + step it through 50
     to 200% of suggested, with the price in cats) and the latest six payments and complaints (not saved).
