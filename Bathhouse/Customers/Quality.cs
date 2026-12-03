@@ -67,9 +67,15 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
     public const float FullPay = 0.8f;
 
     /// <summary>
-    /// The score: 1 less each part, plus the decoration and size bonuses, from 0 to 1.
+    /// The score before the cap: 1 less each part, plus the decoration and size bonuses, never below 0 (above 1 with bonuses; the rank counts it,
+    /// <see cref="Standing"/>).
     /// </summary>
-    public float Total => Math.Clamp(1 - Heat - Wait - Cold - Dirt - NoTowel - NoSoap - NoRobe - LateTea + Decor + Size, 0, 1);
+    public float Score => Math.Max(0, 1 - Heat - Wait - Cold - Dirt - NoTowel - NoSoap - NoRobe - LateTea + Decor + Size);
+
+    /// <summary>
+    /// The quality: the score, from 0 to 1.
+    /// </summary>
+    public float Total => Math.Min(1, Score);
 
     /// <summary>
     /// The size bonus of a kind of tub: <see cref="SizeStep"/> for each step up from the small bath (by seats: two seats one step, four two);

@@ -77,6 +77,14 @@ public static class GuestPages
     public static void Reviews(LedgerRows rows, ReviewsNow now, int from, string page)
     {
         var sum = now.Summary;
+        if (now.Rank.Length > 0)
+        {
+            rows.Head("Rank");
+            rows.Text(now.Rank);
+            rows.Hint("A soak scoring 100% or more (bonuses included) earns a point; a complaint loses one. Each rank lets better guests and "
+                + "bigger groups come.");
+        }
+
         rows.Head("Last three days");
         rows.Text($"{sum.Recent} guests soaked ({sum.PerDay:0.0} a day), {sum.Total} since the bathhouse opened; {sum.Earned} cats taken.");
         rows.Text($"{sum.Failed} failed to arrive or get a soak, {sum.Refused} refused the price.");

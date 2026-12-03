@@ -4,7 +4,7 @@ using Meitou.Simulation;
 namespace Bathhouse.Customers;
 
 /// <summary>
-/// The customers' part of the sidecar (layout versions 2 to 11) and of the state hash: open, prices, schedule, the complaints' day, groups, visits
+/// The customers' part of the sidecar (layout versions 2 to 12) and of the state hash: open, prices, schedule, the complaints' day, groups, visits
 /// and, from version 3, the tea and massage prices, the visits' massage and the dirty tubs (from version 9 the used tubs with their uses); from version 4, the visits' towel and soap; from
 /// version 6, the guest book (not hashed); from version 7, the visits' tea; from version 11, the groups' and visits' plans.
 /// </summary>
@@ -32,6 +32,9 @@ public static class ClienteleSave
         clientele.Book.Write(w);
         w.Write(clientele.Closed.Count);
         foreach (string piece in clientele.Closed) w.Write(piece);
+        w.Write(clientele.Standing.Rank);
+        w.Write(clientele.Standing.Points);
+        w.Write(clientele.Standing.GroupLimit);
     }
 
     /// <summary>
@@ -52,6 +55,11 @@ public static class ClienteleSave
         else clientele.Book.Clear();
         int closed = version >= 8 ? r.ReadInt32() : 0;
         for (int k = 0; k < closed; k++) clientele.Closed.Add(r.ReadString());
+        clientele.Standing.Clear();
+        if (version < 12) return;
+
+        clientele.Standing.Set(r.ReadInt32(), r.ReadInt32());
+        clientele.Standing.GroupLimit = Math.Max(0, r.ReadInt32());
     }
 
     /// <summary>
@@ -90,6 +98,9 @@ public static class ClienteleSave
         }
 
         hasher.Add(clientele.Open);
+        hasher.Add(clientele.Standing.Rank);
+        hasher.Add(clientele.Standing.Points);
+        hasher.Add(clientele.Standing.GroupLimit);
         hasher.Add(clientele.Closed.Count);
         foreach (string piece in clientele.Closed) hasher.Add(Rng.StableHash(piece));
         foreach (var service in Enum.GetValues<Service>()) hasher.Add(clientele.Prices.Percent(service));

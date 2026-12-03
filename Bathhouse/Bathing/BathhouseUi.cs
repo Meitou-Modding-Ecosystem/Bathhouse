@@ -74,7 +74,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
         if (building.Record == Ids.Counter && building.SiteId is { } site)
             return [CheckInLine(bathhouse.CheckIn(site)), OpenLine(context, bathhouse, site, "check-in"), LedgerLine(site)];
 
-        if (building.Record == Ids.ReviewBoard) return ReviewLines(bathhouse.Reviews.Summary);
+        if (building.Record == Ids.ReviewBoard) return ReviewLines(context, bathhouse.Reviews);
         if (building.Record == Ids.TeaTable && building.SiteId is { } table)
             return [OpenLine(context, bathhouse, table, "tea"), PriceLine(context, Service.Tea, counter.Percent(Service.Tea), Tooltip(Service.Tea))];
 
@@ -223,19 +223,37 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     }
 
     /// <summary>
-    /// The review board's lines: the last three days' guests and failed arrivals, and the button that opens the reviews.
+    /// The review board's lines: the rank, the last three days' guests and failed arrivals, the most bathers per group (a press steps it), and the
+    /// button that opens the reviews.
     /// </summary>
-    UiBuildingAction[] ReviewLines(GuestSummary summary)
+    UiBuildingAction[] ReviewLines(UiBuildingContext context, ReviewsNow now)
     {
+        const string rankTip = "A soak scoring 100% or more (bonuses included) earns a point, a complaint loses one; 10 points raise the rank.";
+        var summary = now.Summary;
         string guests = $"Guests: {summary.Recent} in 3 days ({summary.PerDay:0.0} a day), {summary.Total} in all";
         string failed = $"Failed to arrive: {summary.Failed} in 3 days";
         string read = ledger.Shows(LedgerPage.Reviews) ? "Close the reviews" : "Read the reviews";
         return
         [
+            new UiBuildingAction(now.Rank, rankTip, Nothing),
             new UiBuildingAction(guests, "Guests who soaked, paid or not.", Nothing),
             new UiBuildingAction(failed, "Gave up on the way, attacked on the road, found it closed or waited too long at the counter.", Nothing),
+            GroupLimitLine(context, now),
             new UiBuildingAction(read, "Every guest of the last three game days, with how their visit went.", () => ledger.Toggle(LedgerPage.Reviews)),
         ];
+    }
+
+    /// <summary>
+    /// The review board's group size line: the most bathers a group may bring of those the rank unlocked; a press steps it on, back to 1 after
+    /// the most.
+    /// </summary>
+    static UiBuildingAction GroupLimitLine(UiBuildingContext context, ReviewsNow now)
+    {
+        int most = now.Limit <= 0 || now.Limit > now.Unlocked ? now.Unlocked : now.Limit;
+        var next = new GroupLimitCommand(GroupSize.NextLimit(now.Limit, now.Unlocked)) { Tick = 0 };
+        string tooltip = "The most bathers a group brings, never more than the tub seats in the building plus 2. Each rank unlocks 2 more. "
+            + "Press for the next step.";
+        return new UiBuildingAction($"Most bathers per group: {most} of {now.Unlocked} unlocked", tooltip, Send(context, next));
     }
 
     /// <summary>

@@ -3,7 +3,7 @@ namespace Bathhouse.Customers;
 /// <summary>
 /// A kind of customer (docs/bathhouse.md "Customers"): the squad template and faction a group is spawned from (empty for a kind no faction sends
 /// yet), its price tolerance (times the suggested price it pays without a second thought; its demand on service rises with it), whether it is rowdy
-/// (twice the fight chance) and the reputation the bathhouse needs before it comes.
+/// (twice the fight chance) and the rank the bathhouse needs before it comes (<see cref="Standing"/>; rank 1 kinds are the everyday pool).
 /// </summary>
 public sealed record CustomerType(string Key, string Name, string Template, string Faction, float Tolerance, bool Rowdy, int Reputation)
 {
@@ -25,11 +25,6 @@ public sealed record CustomerType(string Key, string Name, string Template, stri
 /// </summary>
 public static class CustomerTypes
 {
-    /// <summary>
-    /// The bathhouse's reputation until reputation lands (milestone 5): drifters and traders come, Shek and bounty hunters wait for 2.
-    /// </summary>
-    public const int Reputation = 1;
-
     /// <summary>
     /// Every kind, the spawnable ones first.
     /// </summary>

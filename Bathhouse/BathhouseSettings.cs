@@ -90,10 +90,10 @@ public sealed class BathhouseSettings
     public int HoursBetweenGroups { get; set; } = 6;
 
     /// <summary>
-    /// The most bathers in a group while the bathhouse is new (reputation 1); each reputation level adds <c>GroupSize.PerReputation</c>, up to the
-    /// building's tub seats plus 2. The world's Squad size setting does not apply.
+    /// The most bathers in a group while the bathhouse is new (rank 1); each rank adds <c>GroupSize.PerReputation</c>, up to the building's tub
+    /// seats plus 2. The world's Squad size setting does not apply.
     /// </summary>
-    [Setting("Most bathers per group", Hint = "Groups come with 1 to this many bathers while the bathhouse is new. Reputation raises it, up to the"
+    [Setting("Most bathers per group", Hint = "Groups come with 1 to this many bathers while the bathhouse is new. Each rank adds 2, up to the"
         + " tub seats plus 2.", Min = 1, Max = 12, Step = 1)]
     public int StartGroupSize { get; set; } = 3;
 
@@ -115,6 +115,17 @@ public sealed class BathhouseSettings
     [Setting("Fight chance (%)", Hint = "How often an unhappy bather picks a fight. Only their own squad turns hostile.", Min = 0, Max = 50,
         Step = 1)]
     public int FightChance { get; set; } = 5;
+
+    /// <summary>
+    /// The mod version whose "what's new" window the player closed (<see cref="Bathing.WhatsNew"/>); "" for none. Never shown in the menu.
+    /// </summary>
+    [Setting("Changes seen up to", VisibleWhen = nameof(Never))]
+    public string SeenVersion { get; set; } = "";
+
+    /// <summary>
+    /// Always false: hides <see cref="SeenVersion"/> from the settings menu.
+    /// </summary>
+    public bool Never => false;
 
     #endregion
 }
