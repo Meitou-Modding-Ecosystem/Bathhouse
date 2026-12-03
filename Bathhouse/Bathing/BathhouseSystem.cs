@@ -452,6 +452,16 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     public GuestsNow Guests => _guests;
 
     /// <summary>
+    /// The latest waiting guests, by character (written in the tick, read on the host's thread).
+    /// </summary>
+    volatile Dictionary<CharacterId, GuestWait> _waits = [];
+
+    /// <summary>
+    /// What <paramref name="id"/> is waiting on at the bathhouse (<see cref="GuestWaits"/>), or null when it is not a waiting guest.
+    /// </summary>
+    public GuestWait? WaitOf(CharacterId id) => _waits.TryGetValue(id, out var wait) ? wait : null;
+
+    /// <summary>
     /// The latest review board view (written in the tick, read on the host's thread).
     /// </summary>
     volatile ReviewsNow _reviews = new(default, []);
@@ -490,6 +500,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _checkIns = CheckInsNow(world, tubs);
         _guests = new GuestsNow(GuestList.OnTheWay(world, _clientele), GuestList.Of(world, _clientele, _soaks, tubs, LengthNow));
         _reviews = ReviewsNow(world, settings);
+        _waits = GuestWaits.Of(world, _clientele);
         _view = Describe(world, tubs);
     }
 
