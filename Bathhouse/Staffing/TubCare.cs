@@ -4,20 +4,21 @@ namespace Bathhouse.Staffing;
 
 /// <summary>
 /// Tub cleanliness (docs/bathhouse.md "Staff"): a tub has one clean use per seat; each soak in it that ends uses one, and it is dirty once none is
-/// left. A scrubber scrubs a used tub once nobody soaks in it, which gives back every use; the blood bath takes longer to mop. A customer put in a
+/// left. A scrubber scrubs a used tub once nobody soaks in it, which gives back every use, so a scrub takes as long whatever the seats and a
+/// four-seat tub is four times as quick to keep clean per bather as a one-seat tub; the blood bath takes longer to mop. A customer put in a
 /// tub with no clean use left for it has a worse visit. Saved and hashed.
 /// </summary>
 public sealed class TubCare
 {
     /// <summary>
-    /// Game hours a scrub takes.
+    /// Game hours a scrub takes, for the whole tub.
     /// </summary>
-    public const double ScrubHours = 0.5;
+    public const double ScrubHours = 0.75;
 
     /// <summary>
     /// Game hours mopping the blood bath takes.
     /// </summary>
-    public const double MopHours = 1.5;
+    public const double MopHours = 2;
 
     /// <summary>
     /// The uses a tub read as dirty from a save before uses were counted (layout 8 and older) is given: more than any tub has seats.

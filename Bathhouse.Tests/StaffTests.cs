@@ -98,6 +98,28 @@ public sealed class StaffTests
     static Tub LargeTub(string id) => new(new BuildSite { Id = id, Record = Ids.LargeTub, Materials = [] }, TubKind.Large);
 
     [Fact]
+    public void One_scrub_cleans_every_seat_in_the_same_time_so_a_large_tub_is_four_times_as_quick_per_bather()
+    {
+        var care = new TubCare();
+        var small = new Tub(new BuildSite { Id = "tub-s", Record = Ids.SmallTub, Materials = [] }, TubKind.Small);
+        var large = LargeTub("tub-l");
+
+        care.Used(small.Site.Id);
+        for (int k = 0; k < 4; k++) care.Used(large.Site.Id);
+        Assert.True(care.IsDirty(small));
+        Assert.True(care.IsDirty(large));
+
+        care.Scrubbed(small.Site.Id);
+        care.Scrubbed(large.Site.Id);
+        Assert.Equal((1, 4), (care.Left(small), care.Left(large)));
+        Assert.Equal(TubCare.HoursFor(TubKind.Small), TubCare.HoursFor(TubKind.Large));
+        Assert.Equal(4 * TubCare.HoursFor(TubKind.Large) / large.Seats, TubCare.HoursFor(TubKind.Small) / small.Seats);
+    }
+
+    [Fact]
+    public void A_scrub_takes_three_quarters_of_an_hour() => Assert.Equal(0.75, TubCare.ScrubHours);
+
+    [Fact]
     public void The_blood_bath_takes_longer_to_clean()
     {
         Assert.Equal(TubCare.ScrubHours, TubCare.HoursFor(TubKind.Large));
