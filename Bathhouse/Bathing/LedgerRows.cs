@@ -9,16 +9,27 @@ public sealed record LedgerKeys(string WindowStyle, string TitleStyle, string He
     string TabStyle, string Close, string Open, string Price, string Tab, string Page, string Window);
 
 /// <summary>
-/// The ledger window's lines, laid top to bottom inside a panel centred across the screen (docs/bathhouse.md "Panels").
+/// The ledger window's lines, laid top to bottom inside a panel centred across the screen (docs/bathhouse.md "Panels"), as wide as
+/// <see cref="WidthFor"/> gives for a screen <paramref name="screenWidth"/> pixels wide.
 /// </summary>
-public sealed class LedgerRows(LedgerKeys keys)
+public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
 {
     #region Layout
 
     /// <summary>
-    /// The window's width in pixels.
+    /// The window's width on a screen wide enough.
     /// </summary>
-    public const float Width = 1200;
+    public const float MostWidth = 1600;
+
+    /// <summary>
+    /// The narrowest the window gets, however narrow the screen: its tables' fixed columns need it.
+    /// </summary>
+    public const float LeastWidth = 900;
+
+    /// <summary>
+    /// The room kept free between the window and each side of the screen.
+    /// </summary>
+    public const float ScreenGap = 20;
 
     /// <summary>
     /// The window's top, below the HUD's top bar.
@@ -56,9 +67,14 @@ public sealed class LedgerRows(LedgerKeys keys)
     const float CharWidth = 7.5f;
 
     /// <summary>
+    /// The window's width in pixels.
+    /// </summary>
+    public float Width { get; } = WidthFor(screenWidth);
+
+    /// <summary>
     /// The width inside the margins.
     /// </summary>
-    public const float Inner = Width - 2 * Margin;
+    public float Inner => Width - 2 * Margin;
 
     /// <summary>
     /// The nodes so far.
@@ -180,6 +196,12 @@ public sealed class LedgerRows(LedgerKeys keys)
         Label(text, keys.TextStyle, Width - Margin - left, left, Line);
         _top += Line;
     }
+
+    /// <summary>
+    /// The window's width on a screen <paramref name="screenWidth"/> pixels wide: <see cref="MostWidth"/>, less what keeps <see cref="ScreenGap"/>
+    /// free on each side, never under <see cref="LeastWidth"/>.
+    /// </summary>
+    public static float WidthFor(float screenWidth) => Math.Clamp(screenWidth - 2 * ScreenGap, LeastWidth, MostWidth);
 
     /// <summary>
     /// The window: its lines inside a panel centred across the screen, below the top bar.

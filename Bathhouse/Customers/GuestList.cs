@@ -78,7 +78,7 @@ public static class GuestList
         double hours = tub is null ? 0 : length(tub.Kind);
         float decor = Decorations.BonusIn(world, tub?.Site.Parent);
         var quality = Quality.Of(soak.Soaked, soak.Lukewarm, visit.Waited, false, visit.DirtyTub, visit.Towel, visit.Soap, soak.Robed != false,
-            decor: decor);
+            decor: decor, size: Quality.SizeBonus(tub?.Kind));
         string where = tub is null ? "tub" : $"{tub.Kind.ToString().ToLowerInvariant()} tub";
         string status = soak.Seated ? $"soaking in the {where}" : "going to the tub";
         return new GuestView(name, kind, status, Hours(hours - soak.Soaked), quality.Total, Issues(quality));

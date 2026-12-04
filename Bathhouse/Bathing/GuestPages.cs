@@ -19,14 +19,16 @@ public static class GuestPages
     public const int ReviewsShown = 16;
 
     /// <summary>
-    /// The guest table's columns: name, kind, what it does, time left, quality so far, issues.
+    /// The guest table's columns in a window <paramref name="inner"/> pixels wide inside its margins: name, kind, what it does, time left, quality
+    /// so far, issues (the rest of the width).
     /// </summary>
-    static readonly float[] GuestColumns = [170, 120, 220, 80, 70, LedgerRows.Inner - 660];
+    static float[] GuestColumns(float inner) => [170, 120, 220, 80, 70, inner - 660];
 
     /// <summary>
-    /// The review table's columns: when, guest, kind, outcome, quality, why.
+    /// The review table's columns in a window <paramref name="inner"/> pixels wide inside its margins: when, guest, kind, outcome, quality, why
+    /// (the rest of the width).
     /// </summary>
-    static readonly float[] ReviewColumns = [110, 160, 110, 130, 70, LedgerRows.Inner - 580];
+    static float[] ReviewColumns(float inner) => [110, 160, 110, 130, 70, inner - 580];
 
     #region Guests
 
@@ -47,9 +49,10 @@ public static class GuestPages
         }
 
         rows.Hint(Demands(now.Guests));
-        rows.Cells(["Guest", "Kind", "Doing", "Time left", "Quality", "Costing quality"], GuestColumns, header: true);
+        var columns = GuestColumns(rows.Inner);
+        rows.Cells(["Guest", "Kind", "Doing", "Time left", "Quality", "Costing quality"], columns, header: true);
         foreach (var guest in now.Guests.Take(MostGuests))
-            rows.Cells([guest.Name, guest.Kind, guest.Status, guest.Left, Percent(guest.Quality), guest.Issues], GuestColumns);
+            rows.Cells([guest.Name, guest.Kind, guest.Status, guest.Left, Percent(guest.Quality), guest.Issues], columns);
 
         if (now.Guests.Length > MostGuests) rows.Hint($"and {now.Guests.Length - MostGuests} more.");
     }
@@ -74,6 +77,14 @@ public static class GuestPages
     public static void Reviews(LedgerRows rows, ReviewsNow now, int from, string page)
     {
         var sum = now.Summary;
+        if (now.Rank.Length > 0)
+        {
+            rows.Head("Rank");
+            rows.Text(now.Rank);
+            rows.Hint("A soak scoring 100% or more (bonuses included) earns a point; a complaint loses one. Each rank lets better guests and "
+                + "bigger groups come.");
+        }
+
         rows.Head("Last three days");
         rows.Text($"{sum.Recent} guests soaked ({sum.PerDay:0.0} a day), {sum.Total} since the bathhouse opened; {sum.Earned} cats taken.");
         rows.Text($"{sum.Failed} failed to arrive or get a soak, {sum.Refused} refused the price.");
@@ -86,19 +97,20 @@ public static class GuestPages
         }
 
         int start = Math.Min(from, Math.Max(0, now.Records.Length - 1));
-        rows.Cells(["When", "Guest", "Kind", "Outcome", "Quality", "Why"], ReviewColumns, header: true);
-        int shown = Shown(now.Records, start);
-        foreach (var record in now.Records.Skip(start).Take(shown)) rows.Cells(Cells(record), ReviewColumns);
+        var columns = ReviewColumns(rows.Inner);
+        rows.Cells(["When", "Guest", "Kind", "Outcome", "Quality", "Why"], columns, header: true);
+        int shown = Shown(now.Records, start, columns[^1] - 8);
+        foreach (var record in now.Records.Skip(start).Take(shown)) rows.Cells(Cells(record), columns);
 
         PageButtons(rows, now.Records.Length, start, shown, page);
     }
 
     /// <summary>
-    /// How many reviews from <paramref name="start"/> fit <see cref="ReviewsShown"/> table rows, their Whys wrapped (at least one).
+    /// How many reviews from <paramref name="start"/> fit <see cref="ReviewsShown"/> table rows, their Whys wrapped to <paramref name="why"/>
+    /// pixels (at least one).
     /// </summary>
-    static int Shown(GuestRecord[] records, int start)
+    static int Shown(GuestRecord[] records, int start, float why)
     {
-        float why = ReviewColumns[^1] - 8;
         int rowsUsed = 0;
         int shown = 0;
         foreach (var record in records.Skip(start))

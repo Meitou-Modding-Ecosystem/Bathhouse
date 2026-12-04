@@ -33,6 +33,11 @@ public static class Spawner
     const ulong Salt = 0xC057_0E25;
 
     /// <summary>
+    /// The pool roll's counter salt (<see cref="PoolOf"/>).
+    /// </summary>
+    const ulong PoolSalt = 0x9001_7A4C;
+
+    /// <summary>
     /// Where customers stand to check in at a counter.
     /// </summary>
     public static Vector3 FrontOf(BuildSite counter) => counter.Position + Vector3.Transform(new Vector3(0, 0, Front), counter.Rotation);
@@ -54,16 +59,38 @@ public static class Spawner
     public static bool Daytime(double gameHours) => gameHours % 24 is >= OpenFrom and < OpenUntil;
 
     /// <summary>
-    /// A kind that may come now, picked by the world's random numbers among the spawnable kinds the reputation allows whose faction is not hostile
-    /// to the player's either way; null for none.
+    /// The chance a group comes from the higher kinds the rank has unlocked rather than the everyday ones (rank 1), when both can come.
     /// </summary>
-    public static CustomerType? Pick(World world, PopulationData data, int serial, RngPurpose purpose)
-    {
-        var kinds = CustomerTypes.All.Where(k => k.Reputation <= CustomerTypes.Reputation && Welcome(world, data, k)).ToList();
-        if (kinds.Count == 0) return null;
+    public const float HigherChance = 0.3f;
 
+    /// <summary>
+    /// A kind that may come now, picked by the world's random numbers among the spawnable kinds whose faction is not hostile to the player's
+    /// either way: with <see cref="HigherChance"/> one of the kinds above rank 1 that <paramref name="rank"/> has unlocked, else an everyday one
+    /// (rank 1); the other pool when one is empty; null for none.
+    /// </summary>
+    public static CustomerType? Pick(World world, PopulationData data, int serial, RngPurpose purpose, int rank)
+    {
+        var welcome = CustomerTypes.All.Where(k => k.Reputation <= rank && Welcome(world, data, k)).ToList();
+        var everyday = welcome.Where(k => k.Reputation <= Standing.FirstRank).ToList();
+        var higher = welcome.Where(k => k.Reputation > Standing.FirstRank).ToList();
+        if (welcome.Count == 0) return null;
+
+        float pool = Rng.Float(Rng.Hash(world.Seed, (ulong)serial, purpose, PoolSalt ^ (ulong)world.Tick));
+        var kinds = PoolOf(everyday, higher, pool);
         float roll = Rng.Float(Rng.Hash(world.Seed, (ulong)serial, purpose, Salt ^ (ulong)world.Tick));
         return kinds[(int)(roll * kinds.Count) % kinds.Count];
+    }
+
+    /// <summary>
+    /// The pool a group is picked from by its <paramref name="roll"/> (0 to 1): the higher kinds under <see cref="HigherChance"/>, else the
+    /// everyday ones; the other pool when one is empty. At least one pool holds a kind.
+    /// </summary>
+    public static IReadOnlyList<CustomerType> PoolOf(IReadOnlyList<CustomerType> everyday, IReadOnlyList<CustomerType> higher, float roll)
+    {
+        if (higher.Count == 0) return everyday;
+        if (everyday.Count == 0) return higher;
+
+        return roll < HigherChance ? higher : everyday;
     }
 
     /// <summary>

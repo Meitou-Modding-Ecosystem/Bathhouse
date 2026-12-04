@@ -31,6 +31,11 @@ public sealed record OpenCommand(bool Open) : SimCommand;
 public sealed record OpenPieceCommand(string Site, bool Open) : SimCommand;
 
 /// <summary>
+/// Sets the most bathers a group may bring, up to what the rank unlocked; 0 for all of it (the review board's line).
+/// </summary>
+public sealed record GroupLimitCommand(int Most) : SimCommand;
+
+/// <summary>
 /// Sets a service's price, in percent of its suggested price (the counter's price lines).
 /// </summary>
 public sealed record PriceCommand(Service Service, int Percent) : SimCommand;
@@ -68,9 +73,10 @@ public readonly record struct CheckInView(CheckInNeed? Need, bool Towel, bool So
 public sealed record GuestsNow(string[] OnTheWay, GuestView[] Guests);
 
 /// <summary>
-/// What the review board shows: its summary and the finished visits of the last three days, newest first.
+/// What the review board shows: its summary, the finished visits of the last three days, newest first, the rank's line, the most bathers per
+/// group the rank unlocked and the player's limit (0 for all of them).
 /// </summary>
-public sealed record ReviewsNow(GuestSummary Summary, GuestRecord[] Records);
+public sealed record ReviewsNow(GuestSummary Summary, GuestRecord[] Records, string Rank = "", int Unlocked = 1, int Limit = 0);
 
 /// <summary>
 /// What the panel of a tub, boiler, tea bench or used tea rack (<paramref name="Tea"/>) shows: its building's heat, and for a tub the seats taken
@@ -178,7 +184,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _clientele = new Clientele(_heating, _soaks, _care, data, purpose);
         _staff = new Staff(new Plans(_soaks, _care));
         _privateBeds = new PrivateBeds(data.Relations);
-        _panelBars = new PanelBars(_heating, _care, _clientele, _teaWorks);
+        _panelBars = new PanelBars(_heating, _care, _clientele, _teaWorks, _staff);
     }
 
     public void Register(ChooserRegistry chooser)
@@ -197,6 +203,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             else if (command is OpenCommand open) _clientele.Open = open.Open;
             else if (command is OpenPieceCommand piece) OpenPiece(piece);
             else if (command is PriceCommand price) _clientele.Prices.Set(price.Service, price.Percent);
+            else if (command is GroupLimitCommand limit) _clientele.Standing.GroupLimit = Math.Max(0, limit.Most);
             else if (command is SendCustomersCommand send) _sendKinds.Add((send.Kind, send.Tea));
             else if (command is AssignStaffCommand assign) StaffRoles.Assign(world, assign.Site, assign.Role);
         }
@@ -445,6 +452,16 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     public GuestsNow Guests => _guests;
 
     /// <summary>
+    /// The latest waiting guests, by character (written in the tick, read on the host's thread).
+    /// </summary>
+    volatile Dictionary<CharacterId, GuestWait> _waits = [];
+
+    /// <summary>
+    /// What <paramref name="id"/> is waiting on at the bathhouse (<see cref="GuestWaits"/>), or null when it is not a waiting guest.
+    /// </summary>
+    public GuestWait? WaitOf(CharacterId id) => _waits.TryGetValue(id, out var wait) ? wait : null;
+
+    /// <summary>
     /// The latest review board view (written in the tick, read on the host's thread).
     /// </summary>
     volatile ReviewsNow _reviews = new(default, []);
@@ -453,6 +470,11 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// The review board's view.
     /// </summary>
     public ReviewsNow Reviews => _reviews;
+
+    /// <summary>
+    /// The bathhouse's rank, points and group limit (<see cref="Customers.Standing"/>); the simulation's own, for the serial step and tests.
+    /// </summary>
+    public Standing Standing => _clientele.Standing;
 
     /// <summary>
     /// Publishes the panels' and the debug row's views.
@@ -477,9 +499,20 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _counter = new StrongBox<CounterView>(CounterNow());
         _checkIns = CheckInsNow(world, tubs);
         _guests = new GuestsNow(GuestList.OnTheWay(world, _clientele), GuestList.Of(world, _clientele, _soaks, tubs, LengthNow));
-        var book = _clientele.Book;
-        _reviews = new ReviewsNow(book.Summary(world.GameHours), [.. book.Records.Reverse()]);
+        _reviews = ReviewsNow(world, settings);
+        _waits = GuestWaits.Of(world, _clientele);
         _view = Describe(world, tubs);
+    }
+
+    /// <summary>
+    /// The review board's view now.
+    /// </summary>
+    ReviewsNow ReviewsNow(World world, BathhouseSettings settings)
+    {
+        var book = _clientele.Book;
+        var standing = _clientele.Standing;
+        int unlocked = GroupSize.Unlocked(standing.Rank, settings.StartGroupSize);
+        return new ReviewsNow(book.Summary(world.GameHours), [.. book.Records.Reverse()], standing.Describe(), unlocked, standing.GroupLimit);
     }
 
     /// <summary>
@@ -559,7 +592,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// <summary>
     /// The sidecar layout's version.
     /// </summary>
-    public const int SaveVersion = 11;
+    public const int SaveVersion = 12;
 
     public void Write(Stream stream)
     {
