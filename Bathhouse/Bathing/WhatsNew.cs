@@ -6,7 +6,7 @@ namespace Bathhouse.Bathing;
 
 /// <summary>
 /// The "what's new" window (docs/bathhouse.md "Panels"): once a world runs, it lists what changed for players since <see cref="Since"/> until
-/// the player presses Okay!, which keeps this version in the hidden <see cref="BathhouseSettings.SeenVersion"/> setting, so it shows again only
+/// the player presses Close, which keeps this version in the hidden <see cref="BathhouseSettings.SeenVersion"/> setting, so it shows again only
 /// after an update.
 /// </summary>
 public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings) : IUiExtension
@@ -49,7 +49,7 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
     LedgerKeys _keys = new("", "", "", "", "", "", "", "", "", "", "", "", "");
 
     /// <summary>
-    /// Whether the player pressed Okay! this session (the setting keeps it for later sessions).
+    /// Whether the player closed the window this session (the setting keeps it for later sessions).
     /// </summary>
     bool _closed;
 
@@ -65,7 +65,7 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
             registration.RegisterStyle("news-hint", Text(new Vector4(0.7f, 0.7f, 0.66f, 1), 0.9f)),
             registration.RegisterStyle("news-button", Button()),
             registration.RegisterStyle("news-tab", Button()),
-            registration.RegisterAction("news-okay", _ => Okay()),
+            registration.RegisterAction("news-close", _ => Closed()),
             "", "", "", "", registration.Key("news"));
 
         string control = registration.RegisterControl("news", frame => Window(frame.Viewport.Width));
@@ -102,7 +102,7 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
     }
 
     /// <summary>
-    /// The window's lines: the title, each change wrapped to the width, and the Okay! button.
+    /// The window's lines: the title, each change wrapped to the width, under the title's Close button.
     /// </summary>
     public static LedgerRows Lay(LedgerKeys keys, float screenWidth)
     {
@@ -115,14 +115,13 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
             foreach (string line in lines) rows.Text(line);
         }
 
-        rows.Switch("", "Okay!", keys.Close, "");
         return rows;
     }
 
     /// <summary>
     /// Closes the window and keeps this version as seen.
     /// </summary>
-    void Okay()
+    void Closed()
     {
         _closed = true;
         BathhouseSettings.Current.SeenVersion = Current.ToString();
