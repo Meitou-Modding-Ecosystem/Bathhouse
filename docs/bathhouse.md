@@ -275,7 +275,8 @@ following the water's heat needs an engine hook.
   raise the rank (posted) and start again from 0; a rank is never lost. The review board's panel shows the rank and steps the most bathers per
   group from 1 up to what the rank unlocked (`GroupLimitCommand`, default all of it); the Reviews page shows the rank above the totals.
 - **What's new** (`WhatsNew`): once a world runs, a window lists what changed for players since 0.1.72 until its Close button is pressed,
-  which keeps the mod's version in the hidden setting `SeenVersion`; it shows again only after an update. Each player-facing release updates
+  which keeps the mod's version in the hidden setting `SeenVersion` through its `ModSetting` (so the game saves it with the settings); it
+  shows again only after an update. Each player-facing release updates
   `WhatsNew.Changes`.
 - **Waiting status** (`GuestWaits`, `WaitingStatus`): selecting a waiting guest shows the character panel's status box "Waiting: check-in"
   (at the counter), "a seat at the tea table" (at the tea house door), "a massage bed" (beside a taken bed) or "the attendant" (lying, not yet
