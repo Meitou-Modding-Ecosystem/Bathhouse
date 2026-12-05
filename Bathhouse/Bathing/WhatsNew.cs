@@ -124,9 +124,24 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
     void Closed()
     {
         _closed = true;
-        BathhouseSettings.Current.SeenVersion = Current.ToString();
-        var seen = settings()?.Settings.FirstOrDefault(s => s.Key == nameof(BathhouseSettings.SeenVersion));
-        seen?.Set(Current.ToString());
+        KeepSeen(settings(), Current.ToString());
+    }
+
+    /// <summary>
+    /// Keeps <paramref name="version"/> as seen through the registered setting of <paramref name="group"/>, whose change the game keeps for
+    /// later sessions (Bathhouse #224); straight in <see cref="BathhouseSettings.Current"/> only when there is no group. The setting writes its
+    /// own object: writing that first would make <see cref="ModSetting.Set"/> see no change, so the game would never keep it.
+    /// </summary>
+    public static void KeepSeen(ModSettingsGroup? group, string version)
+    {
+        var seen = group?.Settings.FirstOrDefault(s => s.Key == nameof(BathhouseSettings.SeenVersion));
+        if (seen is null)
+        {
+            BathhouseSettings.Current.SeenVersion = version;
+            return;
+        }
+
+        seen.Set(version);
     }
 
     /// <summary>
