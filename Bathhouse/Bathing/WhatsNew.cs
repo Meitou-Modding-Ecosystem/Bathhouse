@@ -32,6 +32,7 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
         "The ledger and review board window is wider and fits your screen.",
         "Selecting a waiting guest shows what it waits for and how long it will keep waiting, on Meitou versions with mod statuses.",
         "With The Wasteland Remembers, the world remembers your first paying guest, guests' fights and groups lost on the road.",
+        "A bathhouse piece's own buttons stand above other mods' buttons on its panel, on Meitou versions that order them.",
     ];
 
     #endregion

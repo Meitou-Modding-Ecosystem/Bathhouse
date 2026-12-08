@@ -414,6 +414,11 @@ Bathhouse Basics also enables the Towel and Bathhouse Robe washes, Tea Service t
 the crafts a finished research has enabled (MeitouClient `ProductionSystem.CanCraft`, the original's bench too), so without it the washing
 machine and the tea bench show no recipe.
 
+## Panel order
+
+On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Bathing/PanelOrder.cs`), every Bathhouse panel line shows above other mods'
+building panel buttons (priority 10), in its own order. Without it the lines keep load order.
+
 ## Settings
 
 `BathhouseSettings`, on the Settings screen's Mods page: seats per boiler (4), Water per boiler a day (2), soak length by tub (small 2 h,
