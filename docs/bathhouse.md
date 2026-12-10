@@ -117,8 +117,8 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   gets it out and the goal starts again later (one still in its seat, or whose rest something else ended while the goal held, rests again where it
   sits, without standing up first); an order, leaving the world, a gone tub, being knocked down or not getting in within 3 hours
   (plus the hours soaked) calls it off with nothing earned. Soaks are saved by lasting id; a loaded bather walks back in.
-- **After a soak** (full or cut short by cold): the Soothed buff (`bathhouse.soothed`, Good, Toughness +5, Athletics +5, refreshed by a new
-  soak) for the buff days, every registered Bad status effect removed except those switched off, and a towel used.
+- **After a soak** (full or cut short by cold): the Soothed buff (`bathhouse.soothed`, Good, Toughness +5, Athletics +5 as flat Add terms that no
+  other mod's multiplier scales, refreshed by a new soak) for the buff days, every registered Bad status effect removed except those switched off, and a towel used.
 - **Towels** (`Towels`): from the bather's inventory, else the building's first store holding one. A used towel comes back dirty at the
   towels-kept chance (`Rng.Hash` of the world seed, the character and the tick), else it is ruined; a dirty one goes into the building's first
   hamper with room, else on the floor. A player's character right-clicks a towel to use it the same way (the dirty one back in its inventory).
@@ -234,7 +234,8 @@ following the water's heat needs an engine hook.
   (`EnterBed`). While the station's Massage attendant (Staff) stands within 40 units of it and it holds a Towel, each hour pays 300 cats suggested x the attendant's pay
   factor: 0.1 at Dexterity 0 rising evenly to 1 at 100, x 1.2 in a Bathhouse Robe, never past 1. Each hour worked with a customer
   on the bed trains the attendant's Dexterity by 0.5 on the game's curve (about a third of a level an hour at 20). After 1 hour massaged, or 1 hour lying with nobody at the station (or waiting for the bed), it gets up and pays
-  the soak, the tea and the massage so far; a massage worked at all uses one Towel from the station, which goes to a hamper as a Dirty Towel.
+  the soak, the tea and the massage so far; a full hour massaged gives the Massaged effect (`bathhouse.massaged`, Good, no stat change, 6 h,
+  refreshed by a new massage) that other mods read by id; a massage worked at all uses one Towel from the station, which goes to a hamper as a Dirty Towel.
   The station is a towel store of 5, not a machine: the game's operate job ran any machine with towels in it, and nothing lets a mod hold a
   machine idle (`ProductionSystem.HasWork` asks power, health and supply only).
 - **Limited storage** (`FurnitureRecords.Limits`): the hampers, racks, shelves, cabinet and tea table are the game's Resource storage with a
