@@ -71,6 +71,7 @@ public sealed class BathhouseMod : IMod, IModDataPhase
             context.AddJobOffer(StaffRoles.Offer(role));
         }
         context.AddStatusEffect(Soothing.Soothed);
+        context.AddStatusEffect(Soothing.Massaged);
         context.AddPlacementRule(Cisterns.Placement);
 
         var purpose = context.RngPurpose;

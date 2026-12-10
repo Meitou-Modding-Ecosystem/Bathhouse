@@ -23,6 +23,8 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
     /// </summary>
     public static readonly IReadOnlyList<string> Changes =
     [
+        "The Soothed buff's +5 Toughness and Athletics are flat now: other mods' multipliers no longer scale them.",
+        "A full massage leaves the guest Massaged for 6 hours, which other mods (a sleep mod) can read.",
         "Ranks: soaks scoring 100% or more (bonuses included) earn a point, complaints lose one. 10 points raise your rank, up to rank 5.",
         "Each rank lets 2 more bathers come in a group, and 30% of groups come from the better guests your rank has unlocked.",
         "The review board's panel shows your rank and sets the most bathers per group, up to what you have unlocked.",
