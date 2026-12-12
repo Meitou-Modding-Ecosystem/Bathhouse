@@ -2,6 +2,7 @@ using Bathhouse.Bathing;
 using Bathhouse.Customers;
 using Bathhouse.Records;
 using Bathhouse.Staffing;
+using GutenStructure.WhatsNew;
 using Meitou.Data.Gameplay.Combat;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -71,7 +72,9 @@ public sealed class BathhouseMod : IMod, IModDataPhase
             context.AddJobOffer(StaffRoles.Offer(role));
         }
         context.AddStatusEffect(Soothing.Soothed);
+        context.AddStatusEffect(Soothing.Massaged);
         context.AddPlacementRule(Cisterns.Placement);
+        Decorations.Load(context.Data);
 
         var purpose = context.RngPurpose;
         context.AddItemUse(Ids.Towel, use => Towels.Use(use, purpose));
@@ -86,7 +89,7 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         ConditionBars.System = () => _latest;
         context.Harmony.PatchAll(typeof(BathhouseMod).Assembly);
         context.AddUi(new BathhouseUi(() => _latest, new CounterLedger(() => _latest, context.Enqueue, () => context.Tick)));
-        context.AddUi(new WhatsNew(() => _latest is not null, () => settings));
+        WhatsNewWindow.Add(context, settings, () => _latest is not null);
         context.AddUi(new WaitingStatus(() => _latest));
         context.AddDebugCommand("Bathhouse: tubs and bathers", _ => Told(context, _latest?.View ?? "no world yet"));
         context.AddDebugCommand("Bathhouse: send customers (kind)", debug => SendCustomers(debug, tea: false), hasField: true);

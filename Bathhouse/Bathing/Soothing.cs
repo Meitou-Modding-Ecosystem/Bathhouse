@@ -5,8 +5,10 @@ using Meitou.Simulation.Bodies;
 namespace Bathhouse.Bathing;
 
 /// <summary>
-/// What a soak does for the bather (docs/bathhouse.md "Soothed and debuffs"): the Soothed buff, and every Bad status effect of any mod cleared but
-/// those the player keeps. Vanilla has no status effects (injuries and hunger are not effects), so this clears only mods' effects.
+/// What a soak or a massage does for the guest (docs/bathhouse.md "Soothed and debuffs"): the Soothed buff and the Massaged effect, and every Bad
+/// status effect of any mod cleared but those the player keeps. Vanilla has no status effects (injuries and hunger are not effects), so this clears
+/// only mods' effects. Bonuses are flat Add terms, which the modifier set adds after every scale and multiply, so another mod's multiplier never
+/// scales them; other mods (a sleep mod) find both by their ids, which stay as they are.
 /// </summary>
 public static class Soothing
 {
@@ -18,7 +20,27 @@ public static class Soothing
         Description = "Fresh from a hot bath: a little tougher and lighter on the feet.",
         Tone = StatusEffectTone.Good,
         Stacking = StatusEffectStacking.Refresh,
-        Modifiers = [new StatusEffectModifier(StatsEnumerated.Toughness, 5), new StatusEffectModifier(StatsEnumerated.Athletics, 5)],
+        Terms =
+        [
+            new StatusEffectTerm(ModifierTarget.Of(StatsEnumerated.Toughness), ModifierOp.Add, 5),
+            new StatusEffectTerm(ModifierTarget.Of(StatsEnumerated.Athletics), ModifierOp.Add, 5),
+        ],
+    };
+
+    /// <summary>
+    /// The game hours the Massaged effect lasts.
+    /// </summary>
+    public const double MassagedHours = 6;
+
+    /// <summary>
+    /// The Massaged effect, after a full massage: no stat change of its own, a mark other mods can read (a sleep mod restores rest by it). A fresh
+    /// massage starts its time again.
+    /// </summary>
+    public static readonly StatusEffect Massaged = new("bathhouse.massaged", "Massaged")
+    {
+        Description = "Kneaded loose on a massage bed: the aches of the road are gone for now.",
+        Tone = StatusEffectTone.Good,
+        Stacking = StatusEffectStacking.Refresh,
     };
 
     /// <summary>
@@ -30,6 +52,11 @@ public static class Soothing
     /// Gives the bather the Soothed buff for <paramref name="days"/> game days.
     /// </summary>
     public static void Soothe(World world, CharacterId who, int days) => Soothed.Apply(world, who, days * 24.0);
+
+    /// <summary>
+    /// Gives the guest the Massaged effect for <see cref="MassagedHours"/>.
+    /// </summary>
+    public static void Massage(World world, CharacterId who) => Massaged.Apply(world, who, MassagedHours);
 
     /// <summary>
     /// Removes the bather's Bad effects but those in <paramref name="kept"/>; returns how many it removed.
