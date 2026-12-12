@@ -1483,6 +1483,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     {
         var station = BedOf(world, visit) is { } bed ? Massage.Station(world, bed.Site) : null;
         if (visit.Massaged > 0 && station is not null) Massage.UseTowel(world, slot, station);
+        if (visit.Massaged >= Massage.Hours) Soothing.Massage(world, world.Characters.IdOf(slot));
 
         if (visit.Lying) world.Fixtures.LeaveBed(world, world.Characters.IdOf(slot));
         visit.Lying = false;

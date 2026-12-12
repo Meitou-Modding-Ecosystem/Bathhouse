@@ -1,0 +1,31 @@
+[
+  {
+    "version": "0.2.2",
+    "lines": [
+      "The What's new window lists each release by version, waits for other mods' windows instead of opening over them, and closes with its X, Esc or a click outside it."
+    ]
+  },
+  {
+    "version": "0.2.1",
+    "lines": [
+      "With Universal Wasteland Expansion, everything its Interior Decorating Items and Houseplants research unlocks counts as a decoration.",
+      "The Soothed buff's +5 Toughness and Athletics are flat now: other mods' multipliers no longer scale them.",
+      "A full massage leaves the guest Massaged for 6 hours, which other mods (a sleep mod) can read.",
+      "A bathhouse piece's own buttons stand above other mods' buttons on its panel, on Meitou versions that order them."
+    ]
+  },
+  {
+    "version": "0.1.78",
+    "lines": [
+      "Ranks: soaks scoring 100% or more (bonuses included) earn a point, complaints lose one. 10 points raise your rank, up to rank 5.",
+      "Each rank lets 2 more bathers come in a group, and 30% of groups come from the better guests your rank has unlocked.",
+      "The review board's panel shows your rank and sets the most bathers per group, up to what you have unlocked.",
+      "Bigger baths: medium, oil and blood baths add 10% quality, large baths 20%, shown in the reviews as \"bath size\".",
+      "A scrub cleans the whole tub in 0.75 h (the blood bath 2 h), so a large bath is four times as quick to keep clean per bather.",
+      "A tub's cleanliness bar fills from 1/10 to 10/10 while it is scrubbed.",
+      "The ledger and review board window is wider and fits your screen.",
+      "Selecting a waiting guest shows what it waits for and how long it will keep waiting, on Meitou versions with mod statuses.",
+      "With The Wasteland Remembers, the world remembers your first paying guest, guests' fights and groups lost on the road."
+    ]
+  }
+]
