@@ -61,7 +61,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
         if (StaffRoles.OfferedBy(building.Record) is { } role && building.SiteId is { } site) lines.Add(AssignLine(context, site, role));
 
         lines.AddRange(PieceLines(context, bathhouse));
-        return lines;
+        return lines.Select(l => l.At(PanelOrder.Own));
     }
 
     /// <summary>

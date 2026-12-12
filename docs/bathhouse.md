@@ -117,8 +117,8 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   gets it out and the goal starts again later (one still in its seat, or whose rest something else ended while the goal held, rests again where it
   sits, without standing up first); an order, leaving the world, a gone tub, being knocked down or not getting in within 3 hours
   (plus the hours soaked) calls it off with nothing earned. Soaks are saved by lasting id; a loaded bather walks back in.
-- **After a soak** (full or cut short by cold): the Soothed buff (`bathhouse.soothed`, Good, Toughness +5, Athletics +5, refreshed by a new
-  soak) for the buff days, every registered Bad status effect removed except those switched off, and a towel used.
+- **After a soak** (full or cut short by cold): the Soothed buff (`bathhouse.soothed`, Good, Toughness +5, Athletics +5 as flat Add terms that no
+  other mod's multiplier scales, refreshed by a new soak) for the buff days, every registered Bad status effect removed except those switched off, and a towel used.
 - **Towels** (`Towels`): from the bather's inventory, else the building's first store holding one. A used towel comes back dirty at the
   towels-kept chance (`Rng.Hash` of the world seed, the character and the tick), else it is ruined; a dirty one goes into the building's first
   hamper with room, else on the floor. A player's character right-clicks a towel to use it the same way (the dirty one back in its inventory).
@@ -213,7 +213,7 @@ following the water's heat needs an engine hook.
   milestone 5) for the suggested price. The counter's panel sets each service to 50, 75, 100, 125, 150 or 200% of it. A customer takes a visit
   price at or under tolerance x suggested; above it with chance e^(-8 (ratio / tolerance - 1)), 13% at a quarter over, else it leaves.
 - **Quality and payment** (`Quality`): 1 less 0.5 x the lukewarm share of the soak, 0.15 a game hour waited (at most 0.3), 0.3 for a soak cut
-  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues; at most 0.1) and 0.1 for each step up in bath size (`Quality.SizeBonus`: medium, oil and blood +0.1, large +0.2), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
+  short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues, and every building listed under `enable buildings` by a research named "Interior Decorating Items and Houseplants", trimmed and ignoring case, as Universal Wasteland Expansion has, read from the loaded data; at most 0.1) and 0.1 for each step up in bath size (`Quality.SizeBonus`: medium, oil and blood +0.1, large +0.2), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
   clean tub. After a good enough soak it may take a massage, then pays what it owes (added to the player's money and posted).
 - **Tea visits** (`TeaVisits`, phase `TeaWaiting`): a guest come for tea walks to 60 units outside the first door of its tea table's building
   (along the door leaf's way through, on the side away from the building's middle; in front of the table when it stands outside or the door's
@@ -234,7 +234,8 @@ following the water's heat needs an engine hook.
   (`EnterBed`). While the station's Massage attendant (Staff) stands within 40 units of it and it holds a Towel, each hour pays 300 cats suggested x the attendant's pay
   factor: 0.1 at Dexterity 0 rising evenly to 1 at 100, x 1.2 in a Bathhouse Robe, never past 1. Each hour worked with a customer
   on the bed trains the attendant's Dexterity by 0.5 on the game's curve (about a third of a level an hour at 20). After 1 hour massaged, or 1 hour lying with nobody at the station (or waiting for the bed), it gets up and pays
-  the soak, the tea and the massage so far; a massage worked at all uses one Towel from the station, which goes to a hamper as a Dirty Towel.
+  the soak, the tea and the massage so far; a full hour massaged gives the Massaged effect (`bathhouse.massaged`, Good, no stat change, 6 h,
+  refreshed by a new massage) that other mods read by id; a massage worked at all uses one Towel from the station, which goes to a hamper as a Dirty Towel.
   The station is a towel store of 5, not a machine: the game's operate job ran any machine with towels in it, and nothing lets a mod hold a
   machine idle (`ProductionSystem.HasWork` asks power, health and supply only).
 - **Limited storage** (`FurnitureRecords.Limits`): the hampers, racks, shelves, cabinet and tea table are the game's Resource storage with a
@@ -274,10 +275,9 @@ following the water's heat needs an engine hook.
   size bonuses included, `Quality.Score`) is at least 1 earns a point; a guest complaining of the soak loses one (never below 0). 10 points
   raise the rank (posted) and start again from 0; a rank is never lost. The review board's panel shows the rank and steps the most bathers per
   group from 1 up to what the rank unlocked (`GroupLimitCommand`, default all of it); the Reviews page shows the rank above the totals.
-- **What's new** (`WhatsNew`): once a world runs, a window lists what changed for players since 0.1.72 until its Close button is pressed,
-  which keeps the mod's version in the hidden setting `SeenVersion` through its `ModSetting` (so the game saves it with the settings); it
-  shows again only after an update. Each player-facing release updates
-  `WhatsNew.Changes`.
+- **What's new** (GutenStructure docs/whats-new.md): once a world runs, when the mod is newer than the version the player last saw, a window
+  lists each release since, from `Bathhouse/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps the version in
+  the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
 - **Waiting status** (`GuestWaits`, `WaitingStatus`): selecting a waiting guest shows the character panel's status box "Waiting: check-in"
   (at the counter), "a seat at the tea table" (at the tea house door), "a massage bed" (beside a taken bed) or "the attendant" (lying, not yet
   rubbed), with the game hours left before it gives up (2 h at the counter and the tea door, 1 h for massage). It needs the engine's
@@ -413,6 +413,11 @@ and Oil Baths (level 2), and Blood Baths after Hot Baths (level 3).
 Bathhouse Basics also enables the Towel and Bathhouse Robe washes, Tea Service the Tea Set (`enable item`): a bench lists and makes only
 the crafts a finished research has enabled (MeitouClient `ProductionSystem.CanCraft`, the original's bench too), so without it the washing
 machine and the tea bench show no recipe.
+
+## Panel order
+
+On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Bathing/PanelOrder.cs`), every Bathhouse panel line shows above other mods'
+building panel buttons (priority 10), in its own order. Without it the lines keep load order.
 
 ## Settings
 
