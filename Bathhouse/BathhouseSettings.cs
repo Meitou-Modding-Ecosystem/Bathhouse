@@ -117,7 +117,7 @@ public sealed class BathhouseSettings
     public int FightChance { get; set; } = 5;
 
     /// <summary>
-    /// The mod version whose "what's new" window the player closed (<see cref="Bathing.WhatsNew"/>); "" for none. Never shown in the menu.
+    /// The mod version whose "what's new" window the player closed (GutenStructure docs/whats-new.md); "" for none. Never shown in the menu.
     /// </summary>
     [Setting("Changes seen up to", VisibleWhen = nameof(Never))]
     public string SeenVersion { get; set; } = "";

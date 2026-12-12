@@ -275,10 +275,9 @@ following the water's heat needs an engine hook.
   size bonuses included, `Quality.Score`) is at least 1 earns a point; a guest complaining of the soak loses one (never below 0). 10 points
   raise the rank (posted) and start again from 0; a rank is never lost. The review board's panel shows the rank and steps the most bathers per
   group from 1 up to what the rank unlocked (`GroupLimitCommand`, default all of it); the Reviews page shows the rank above the totals.
-- **What's new** (`WhatsNew`): once a world runs, a window lists what changed for players since 0.1.72 until its Close button is pressed,
-  which keeps the mod's version in the hidden setting `SeenVersion` through its `ModSetting` (so the game saves it with the settings); it
-  shows again only after an update. Each player-facing release updates
-  `WhatsNew.Changes`.
+- **What's new** (GutenStructure docs/whats-new.md): once a world runs, when the mod is newer than the version the player last saw, a window
+  lists each release since, from `Bathhouse/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps the version in
+  the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
 - **Waiting status** (`GuestWaits`, `WaitingStatus`): selecting a waiting guest shows the character panel's status box "Waiting: check-in"
   (at the counter), "a seat at the tea table" (at the tea house door), "a massage bed" (beside a taken bed) or "the attendant" (lying, not yet
   rubbed), with the game hours left before it gives up (2 h at the counter and the tea door, 1 h for massage). It needs the engine's
