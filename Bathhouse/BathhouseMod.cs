@@ -73,6 +73,7 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         context.AddStatusEffect(Soothing.Soothed);
         context.AddStatusEffect(Soothing.Massaged);
         context.AddPlacementRule(Cisterns.Placement);
+        Decorations.Load(context.Data);
 
         var purpose = context.RngPurpose;
         context.AddItemUse(Ids.Towel, use => Towels.Use(use, purpose));

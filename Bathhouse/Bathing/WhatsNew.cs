@@ -23,6 +23,7 @@ public sealed class WhatsNew(Func<bool> inGame, Func<ModSettingsGroup?> settings
     /// </summary>
     public static readonly IReadOnlyList<string> Changes =
     [
+        "With Universal Wasteland Expansion, everything its Interior Decorating Items and Houseplants research unlocks counts as a decoration.",
         "The Soothed buff's +5 Toughness and Athletics are flat now: other mods' multipliers no longer scale them.",
         "A full massage leaves the guest Massaged for 6 hours, which other mods (a sleep mod) can read.",
         "Ranks: soaks scoring 100% or more (bonuses included) earn a point, complaints lose one. 10 points raise your rank, up to rank 5.",
