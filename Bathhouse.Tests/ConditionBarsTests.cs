@@ -5,16 +5,16 @@ using Meitou.Simulation.Production;
 namespace Bathhouse.Tests;
 
 /// <summary>
-/// The tub's and tea pieces' Condition-column bars, and the cold tea bench's give-back: the engine members the postfix reaches by name still exist (a rename would silently drop the bars), and
-/// the bars say what the tub's state is.
+/// The tub's and tea pieces' Condition-column bars, and the cold tea bench's give-back: the bars say what the tub's state is, and a piece
+/// without a system or a site shows none.
 /// </summary>
 public sealed class ConditionBarsTests
 {
     [Fact]
-    public void The_engine_still_has_what_the_patch_needs()
+    public void A_piece_without_a_world_or_a_site_shows_no_bars()
     {
-        Assert.True(ConditionBars.Supported);
-        Assert.NotNull(ConditionBars.Row("Clean", 1, "", "tip"));
+        Assert.Empty(ConditionBars.For(null, "tub"));
+        Assert.Empty(ConditionBars.For(null, null));
     }
 
     [Fact]

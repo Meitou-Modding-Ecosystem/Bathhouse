@@ -147,8 +147,7 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   bench and a used tea rack Steam boiler (lit, none, switched off or no power) and Water, which they need (Tea works), the rack also its rinse
   and the Teaware in its output; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and
   towels; a massage station its bed, attendant and towels; a tea table its set and tea server; a water cistern its Water stored and carrier.
-  The bars come from a Harmony postfix on the engine's `BuildingSelection.BuildingRows` (`ConditionBars`, reached by name; `ConditionBars.Supported` is tested); in a game without it a
-  tub's water and seats and a tea piece's hot water stay a line among the buttons. A tub also shows the bath button; a boiler its building's
+  The bars go through the engine's building panel bars (`UiRegistration.AddBuildingRows`, `ConditionBars`). A tub also shows the bath button; a boiler its building's
   heat and one switch per Bad status effect of any mod (the first four) for whether soaks clear it. The switches are saved with the game.
 - **Debug row** "Bathhouse: tubs and bathers": each building's heat and each soak.
 
