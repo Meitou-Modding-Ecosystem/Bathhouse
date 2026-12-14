@@ -45,6 +45,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     public void Register(UiRegistration registration)
     {
         registration.AddBuildingActions(Lines);
+        ConditionBars.Register(registration);
         ledger.Register(registration);
     }
 
@@ -84,8 +85,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
         if (bathhouse.Piece(building.SiteId) is not { } view) return [];
 
         if (building.Record == Ids.Boiler) return [BoilerLine(view), .. DebuffLines(context, bathhouse)];
-        if (view.Tea) return ConditionBars.Active ? [] : [HotWaterLine(view)];
-        return ConditionBars.Active ? [BatheLine(context)] : [TubLine(view), BatheLine(context)];
+        return view.Tea ? [] : [BatheLine(context)];
     }
 
     /// <summary>
@@ -123,15 +123,6 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     }
 
     /// <summary>
-    /// A tub's line: its water and its seats taken.
-    /// </summary>
-    static UiBuildingAction TubLine(PieceView view)
-    {
-        string water = view.Heat.Warm ? view.Heat.Heat == Heat.Hot ? "hot" : "lukewarm" : "cold";
-        return new UiBuildingAction($"Water: {water}, {view.Taken} of {view.Seats} seats taken", BathhouseSystem.Describe(view.Heat.Heat), Nothing);
-    }
-
-    /// <summary>
     /// A tub's button: sends the selected characters to bathe in it.
     /// </summary>
     static UiBuildingAction BatheLine(UiBuildingContext context)
@@ -144,15 +135,6 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// The press of a tub's button: queues the command that sends the selection.
     /// </summary>
     static Action Bathe(UiBuildingContext context, string tub) => () => context.Enqueue(new BatheCommand(tub) { Tick = context.Tick });
-
-    /// <summary>
-    /// A tea bench's or used tea rack's line in a game without the Condition bars: whether its building has hot water.
-    /// </summary>
-    static UiBuildingAction HotWaterLine(PieceView view)
-    {
-        var (name, _, value, tip) = ConditionBars.HotWater(view.Heat);
-        return new UiBuildingAction(value.Length > 0 ? $"{name} ({value})" : name, tip, Nothing);
-    }
 
     /// <summary>
     /// A boiler's line: its building's heat and how many seats the lit boilers heat.

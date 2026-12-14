@@ -88,6 +88,7 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         context.AddSystem("bathhouse", build => _latest = new BathhouseSystem(purpose, build.Data), SystemAnchor.End);
         ConditionBars.System = () => _latest;
         context.Harmony.PatchAll(typeof(BathhouseMod).Assembly);
+        if (FiefdomDraw.Patch(context.Harmony) is { } drawn) context.Log(drawn);
         context.AddUi(new BathhouseUi(() => _latest, new CounterLedger(() => _latest, context.Enqueue, () => context.Tick)));
         WhatsNewWindow.Add(context, settings, () => _latest is not null);
         context.AddUi(new WaitingStatus(() => _latest));

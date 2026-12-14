@@ -147,8 +147,7 @@ The system (`Bathing/BathhouseSystem`, at the end of the tick) checks once a gam
   bench and a used tea rack Steam boiler (lit, none, switched off or no power) and Water, which they need (Tea works), the rack also its rinse
   and the Teaware in its output; a massage bed its customer's massage hours left, its station's attendant (Dexterity as the bar) and
   towels; a massage station its bed, attendant and towels; a tea table its set and tea server; a water cistern its Water stored and carrier.
-  The bars come from a Harmony postfix on the engine's `BuildingSelection.BuildingRows` (`ConditionBars`, reached by name; `ConditionBars.Supported` is tested); in a game without it a
-  tub's water and seats and a tea piece's hot water stay a line among the buttons. A tub also shows the bath button; a boiler its building's
+  The bars go through the engine's building panel bars (`UiRegistration.AddBuildingRows`, `ConditionBars`). A tub also shows the bath button; a boiler its building's
   heat and one switch per Bad status effect of any mod (the first four) for whether soaks clear it. The switches are saved with the game.
 - **Debug row** "Bathhouse: tubs and bathers": each building's heat and each soak.
 
@@ -353,6 +352,11 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
   (what it owes plus the new price); check-in turns away one that can't pay. A resident the player orders into a tub pays that tub's visit
   price from its household's purse (as much as is in it), booked in the ledger as "sent to soak". Any customer turned away at check-in after
   tea pays for the tea.
+- **Visitor draw** (`FiefdomDraw`, Fiefdom 0.8.1): a player town with a built check-in counter (its own town, or its parent building's) gains
+  Fiefdom visitor draw equal to two staffed single-category shop counters, 2 × 1.25 = 2.5, however many counters it has. Fiefdom sends a group
+  every `VisitorHours / (1 + 0.35 × draw)` hours (at least 3), up to `1 + floor(draw / 2)` groups at once (at most 4), and fills each visitor's
+  purse by draw. A Harmony postfix on Fiefdom's `FiefdomSystem.VisitorDrawOf`, found by name in `Initialize`; without Fiefdom nothing is
+  patched, and a Fiefdom without that method only gets a log line. Fiefdom's town window still lists only its own shops and inn.
 - **Beds**: Fiefdom counts any bed in a Home building as a resident's bed, the massage bed included; a bathhouse building should not be marked
   Home or Guests. Its own people are got out of massage beds (Private beds, above).
 
