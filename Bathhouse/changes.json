@@ -2,7 +2,8 @@
   {
     "version": "0.3.0",
     "lines": [
-      "With Fiefdom, a town with a check-in counter draws visitors as two shop counters do."
+      "With Fiefdom, a town with a check-in counter draws visitors as two shop counters do.",
+      "Works with Meitou 0.27.0 and newer again."
     ]
   },
   {
