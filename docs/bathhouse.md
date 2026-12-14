@@ -353,6 +353,11 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
   (what it owes plus the new price); check-in turns away one that can't pay. A resident the player orders into a tub pays that tub's visit
   price from its household's purse (as much as is in it), booked in the ledger as "sent to soak". Any customer turned away at check-in after
   tea pays for the tea.
+- **Visitor draw** (`FiefdomDraw`, Fiefdom 0.8.1): a player town with a built check-in counter (its own town, or its parent building's) gains
+  Fiefdom visitor draw equal to two staffed single-category shop counters, 2 × 1.25 = 2.5, however many counters it has. Fiefdom sends a group
+  every `VisitorHours / (1 + 0.35 × draw)` hours (at least 3), up to `1 + floor(draw / 2)` groups at once (at most 4), and fills each visitor's
+  purse by draw. A Harmony postfix on Fiefdom's `FiefdomSystem.VisitorDrawOf`, found by name in `Initialize`; without Fiefdom nothing is
+  patched, and a Fiefdom without that method only gets a log line. Fiefdom's town window still lists only its own shops and inn.
 - **Beds**: Fiefdom counts any bed in a Home building as a resident's bed, the massage bed included; a bathhouse building should not be marked
   Home or Guests. Its own people are got out of massage beds (Private beds, above).
 
