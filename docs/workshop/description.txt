@@ -1,0 +1,86 @@
+[h1]Bathhouse[/h1]
+
+Build, staff and run your own bathhouse in the wasteland. Heat the water, hang up the towels, brew the tea and open your doors to drifters, traders, bounty hunters and Shek duelists, who walk in from the road, pay for a soak and leave a review. Or a complaint.
+
+Bathhouse is a Meitou code mod and does not run on the original game.
+
+[h3]Update![/h3]
+Now you can get even more immersion out of your Kenshi experience by checking out my mod for managing your squadmates' sleep needs!
+https://steamcommunity.com/sharedfiles/filedetails/?id=3854093532
+
+[b]39 new buildings[/b] (35 with their own 3D models) · [b]4 new animations[/b] · [b]9 new items[/b] · [b]6 staff jobs[/b] · [b]6 research topics[/b]
+
+[img]https://images.steamusercontent.com/ugc/10011153996840259629/C5923574C23748E5EDEFB920CBF01BA053F2434C/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img]
+
+[h2]Customers who come to you[/h2]
+[list]
+[*]Groups of guests set out from nearby towns during the day and walk to your bathhouse. They check in at the counter, change out of their gear, soak, and pay on the way out.
+[*]Guests come for a bath, for tea, or for both. Each is paid for separately.
+[*]Every visit is scored. Hot water, a clean tub, a towel, soap, a bathrobe, short waits and decorations raise the quality. Lukewarm water, dirty tubs and long queues lower it.
+[*]Unhappy guests don't pay, cost you relations with their faction, and the rowdy ones may start a fight.
+[*]Set your own prices at the counter. Charge too much and guests walk away.
+[*]A review board and a ledger show who came, what they paid and what they thought.
+[/list]
+
+[h2]A tea parlor[/h2]
+[img]https://images.steamusercontent.com/ugc/11996902677818827292/53639CA17D930591A55E901FAB8C0B34BEE21072/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img]
+[list]
+[*]Guests sit cross-legged around tea tables and drink from tea sets your staff bring them.
+[*]If there is no tea set ready yet, they wait outside the door. Leave them waiting too long and they give up.
+[*]A full tea chain: dry greenfruit into tea, fire raw stone into teaware in the pottery kiln, and brew tea sets at the tea bench (only while the building is hot).
+[*]Used tea sets go to a used tea rack, which rinses them back into teaware over time while the water is hot. Now and then a guest breaks a set and pays for it.
+[/list]
+
+[h2]Hot baths[/h2]
+[img]https://images.steamusercontent.com/ugc/17987111461376176490/9BD662117DE57DEF76A4CF354ED8C7F84B742102/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img]
+[list]
+[*]Five tubs: a small tub, a medium tub, a large bath, an oil bath and a blood bath.
+[*]Bathers kneel into the water and wash, and finish with the Soothed buff (Toughness and Athletics). A soak can also clear bad status effects, and you choose which in the mod settings.
+[*]Bathers take off their clothes into lockers and wear a bathhouse robe from the robe rack. Take their gear out of the locker and any witness sees a theft. Bathers who find their things gone may blame bandits, accuse you, or attack.
+[*]Your own people can bathe too: select them and press [i]Take a bath[/i] on a tub.
+[*]Massage beds: a guest lies down and your attendant works on them for an hour. Better Dexterity means better pay. Massage beds also heal the injured four times as fast while someone works the station.
+[/list]
+
+[h2]Boilers and water[/h2]
+[img]https://images.steamusercontent.com/ugc/14049221802375602630/B99E4AA98C346737A758DE29612BDF29D56D9BBD/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img]
+[list]
+[*]Tubs only work in a building with a powered, lit steam boiler and water in its tanks. Too many seats for your boilers and the water goes lukewarm.
+[*]Each boiler drinks water every day. Keep the bathhouse water tank filled, or build a water cistern that your water carrier fills from your wells.
+[/list]
+
+[h2]Laundry and crafting[/h2]
+[img]https://images.steamusercontent.com/ugc/11476814153117704105/38F33B4A2B9F8CD138504512843BA7D39B3F0CFF/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img]
+[list]
+[*]Towel loom (fabrics into towels), soap press (hemp into soap) and a washing machine that washes dirty towels and robes with soap.
+[*]Every item has its own store: towel rack, towel hamper, robe rack, robe hamper, soap shelf, tea shelf, teaware shelf and tea set cabinet. Haulers keep them stocked.
+[*]Custom models and icons for towels, soap, tea, teaware and tea sets.
+[/list]
+
+[h2]Staff[/h2]
+[list]
+[*]Six jobs you assign from each piece's panel: clerk, tub scrubber, laundry runner, massage attendant, tea server and water carrier.
+[*]Scrubbers kneel and scrub used tubs clean. Dirty tubs mean unhappy guests.
+[*]Work bars show bathing, massaging and scrubbing progress.
+[/list]
+
+[h2]Decorations[/h2]
+[list]
+[*]Zen garden, wall art, tapestry, statues, a towel hanger, a tea set display, and custom pieces: a monkey wall plaque, an Okran diorama, a bonedog statue and a gorillo statue.
+[*]Each decoration in the building raises bath quality by 1%, up to 10%.
+[/list]
+
+[h2]Research[/h2]
+Everything unlocks through six free research topics: Bathhouse Basics, Hot Baths, Massage, Tea Service, Oil Baths and Blood Baths.
+
+[h2]Settings and compatibility[/h2]
+[list]
+[*]Change soak lengths, buff length, group size, how often guests come, towel wear, complaint penalties and fight chance on the Mods page of the Settings screen.
+[*]Works with Fiefdom: residents can staff your bathhouse and come in for an evening soak, paying from their own purse.
+[*]Bathing, tea and scrubbing animations work on humans, Shek, Hivers and skeletons, and on Kenshi Races if you place Bathhouse below Kenshi Races and its race packs in your load order.
+[/list]
+
+Bath House is fully compatible with Fiefdom, letting Fiefdom's Residents take on Bath House jobs and even use the facilities themselves after their shift.
+https://steamcommunity.com/sharedfiles/filedetails/?id=3843652260
+
+[h2]Source[/h2]
+Open source under GPL-3.0: [url=https://github.com/Meitou-Modding-Ecosystem/Bathhouse]github.com/Meitou-Modding-Ecosystem/Bathhouse[/url]
