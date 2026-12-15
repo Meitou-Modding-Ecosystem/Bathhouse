@@ -11,13 +11,14 @@ namespace Bathhouse.Tests;
 /// The bathhouse's status effects under the shared convention: Soothed's bonus is flat (another mod's multiplier never scales it), and a massage
 /// leaves the Massaged mark other mods read by id.
 /// </summary>
+[Collection(StatusEffectRegistry.Name)]
 public sealed class SoothingTests
 {
     [Fact]
     public void Soothed_adds_its_bonus_after_another_mods_multiplier()
     {
-        Register(Soothing.Soothed);
-        var rum = Register(new StatusEffect("bathhouse.test.rum", "Rum")
+        StatusEffectRegistry.Register(Soothing.Soothed);
+        var rum = StatusEffectRegistry.Register(new StatusEffect("bathhouse.test.rum", "Rum")
         {
             Terms = [new StatusEffectTerm(ModifierTarget.Of(StatsEnumerated.Toughness), ModifierOp.Multiply, 1.2f)],
         });
@@ -34,7 +35,7 @@ public sealed class SoothingTests
     [Fact]
     public void A_massage_leaves_the_massaged_mark_for_six_hours()
     {
-        Register(Soothing.Massaged);
+        StatusEffectRegistry.Register(Soothing.Massaged);
         var world = new World(new WorldSettings(), new OpenGroundWalkability((_, _) => 0));
         var who = Spawn(world, toughness: 50);
 
@@ -65,16 +66,5 @@ public sealed class SoothingTests
     {
         Assert.True(world.Characters.TryResolveNext(who, out int slot));
         return world.Characters.Cold(slot)!.Stats!;
-    }
-
-    /// <summary>
-    /// Registers an effect once per test run (the registry is the process's).
-    /// </summary>
-    static StatusEffect Register(StatusEffect effect)
-    {
-        if (StatusEffects.Find(effect.Id) is { } known) return known;
-
-        StatusEffects.Add(effect);
-        return effect;
     }
 }
