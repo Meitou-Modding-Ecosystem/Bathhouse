@@ -1,4 +1,5 @@
 using Bathhouse.Records;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
@@ -83,12 +84,12 @@ public static class StaffRoles
     /// </summary>
     public static string Name(StaffRole role) => role switch
     {
-        StaffRole.Clerk => "Bathhouse clerk",
-        StaffRole.Scrubber => "Tub scrubber",
-        StaffRole.Laundry => "Laundry runner",
-        StaffRole.Tea => "Tea server",
-        StaffRole.Massage => "Massage attendant",
-        _ => "Water carrier",
+        StaffRole.Clerk => ModText.Mark("Bathhouse clerk"),
+        StaffRole.Scrubber => ModText.Mark("Tub scrubber"),
+        StaffRole.Laundry => ModText.Mark("Laundry runner"),
+        StaffRole.Tea => ModText.Mark("Tea server"),
+        StaffRole.Massage => ModText.Mark("Massage attendant"),
+        _ => ModText.Mark("Water carrier"),
     };
 
     /// <summary>
@@ -115,7 +116,7 @@ public static class StaffRoles
     /// A role's job offer (engine <c>AddJobOffer</c>): its pieces' right-click menu shows "Work as: name" to selected people, and other mods (such as
     /// Fiefdom's Work tab) read the offers to staff the job.
     /// </summary>
-    public static ModJobOffer Offer(StaffRole role) => new(TypeOf(role), PiecesOf(role), "Work as: " + Name(role), ModJobTakers.People);
+    public static ModJobOffer Offer(StaffRole role) => new(TypeOf(role), PiecesOf(role), ModText.Format("Work as: {1}", ModText.Get(Name(role))), ModJobTakers.People);
 
     /// <summary>
     /// Whether one of the player's living characters holds the role's job at this piece.

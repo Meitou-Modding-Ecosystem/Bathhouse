@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 
 namespace Bathhouse.Bathing;
@@ -29,6 +30,6 @@ public static class ConditionBars
     /// </summary>
     public static IEnumerable<UiBuildingRow> For(BathhouseSystem? system, string? site) =>
         site is not null && system?.Bars(site) is { } bars
-            ? bars.Select(bar => new UiBuildingRow(bar.Name, bar.Fraction, bar.Value, bar.Tip))
+            ? bars.Select(bar => new UiBuildingRow(ModText.Get(bar.Name), bar.Fraction, ModText.Get(bar.Value), ModText.Get(bar.Tip)))
             : [];
 }

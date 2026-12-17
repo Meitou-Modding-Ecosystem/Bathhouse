@@ -440,3 +440,10 @@ research, the goals' lists, the customer kinds' squads and factions and that eac
 `WorkSpotTests` checks every worked piece's front against its model. `StaffTests` checks tub clean uses (a party filling a fresh tub, the scrub, old saves), the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
 checks who is a resident, the evening, who is invited and the purse payment. `BathingTests`
 also reads a version 2 sidecar.
+
+## Languages
+
+The mod's text is in every language Kenshi ships (GutenStructure docs/translations.md): `Bathhouse/Locale/<code>.json` holds one catalogue per
+language, embedded in the assembly. `ModText.Register` gives it to the engine for the settings and other engine-drawn texts; other texts go
+through `ModText.Get`/`Format` where the mod makes them. A new or changed text needs its line in all nine catalogues (the shared tests check).
+

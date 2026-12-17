@@ -1,5 +1,6 @@
 using Bathhouse.Bathing;
 using Bathhouse.Records;
+using GutenStructure.Localisation;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
@@ -16,7 +17,7 @@ public static class Cisterns
     /// <summary>
     /// The build mode text for a cistern ghost inside a building (the game's own text for a rain collector there).
     /// </summary>
-    public const string OutsideOnly = "Must be placed outside or on a roof.";
+    public static readonly string OutsideOnly = ModText.Mark("Must be placed outside or on a roof.");
 
     /// <summary>
     /// The placement rule that keeps the cistern out of buildings: refused on a building's floor or snap node, allowed on the ground and on a roof
@@ -27,7 +28,7 @@ public static class Cisterns
     /// <summary>
     /// <see cref="OutsideOnly"/> for a cistern ghost standing in or on a building; null for any other ghost.
     /// </summary>
-    public static string? Refuse(PlacementAsk ask) => ask.Building.Id == Ids.Cistern && ask.Parent is not null ? OutsideOnly : null;
+    public static string? Refuse(PlacementAsk ask) => ask.Building.Id == Ids.Cistern && ask.Parent is not null ? ModText.Get(OutsideOnly) : null;
 
     /// <summary>
     /// The cistern's output, while it is a finished cistern holding Water; null otherwise.

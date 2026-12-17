@@ -2,6 +2,7 @@ using Bathhouse.Bathing;
 using Bathhouse.Customers;
 using Bathhouse.Records;
 using Bathhouse.Staffing;
+using GutenStructure.Localisation;
 using GutenStructure.WhatsNew;
 using Meitou.Data.Gameplay.Combat;
 using Meitou.Modding;
@@ -63,9 +64,10 @@ public sealed class BathhouseMod : IMod, IModDataPhase
     /// </summary>
     public void Initialize(ModContext context)
     {
+        ModText.Register(context);
         var settings = context.AddSettings(BathhouseSettings.Current);
-        context.AddGoalType(Soaks.Row, "Bathhouse: taking a bath");
-        context.AddGoalType(Clientele.Row, "Bathhouse: visiting the bathhouse");
+        context.AddGoalType(Soaks.Row, ModText.Mark("Bathhouse: taking a bath"));
+        context.AddGoalType(Clientele.Row, ModText.Mark("Bathhouse: visiting the bathhouse"));
         foreach (var role in StaffRoles.All)
         {
             context.AddJobType(StaffRoles.TypeOf(role), StaffRoles.Name(role));

@@ -1,4 +1,5 @@
 using Bathhouse.Bathing;
+using GutenStructure.Localisation;
 
 namespace Bathhouse.Customers;
 
@@ -43,6 +44,18 @@ public sealed class Pricing
     /// The percents a counter's price line steps through.
     /// </summary>
     public static readonly int[] Steps = [50, 75, 100, 125, 150, 200];
+
+    /// <summary>
+    /// A service's name as the panels and the ledger show it, in the player's language.
+    /// </summary>
+    public static string Shown(Service service) => service switch
+    {
+        Service.Bath => ModText.Get("Bath"),
+        Service.Towel => ModText.Get("Towel"),
+        Service.Soap => ModText.Get("Soap"),
+        Service.Tea => ModText.Get("Tea"),
+        _ => ModText.Get("Massage"),
+    };
 
     /// <summary>
     /// How fast the chance of taking a price above a customer's tolerance falls: e^(-k (ratio / tolerance - 1)), 13% at a quarter over.
