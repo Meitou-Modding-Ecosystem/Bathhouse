@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -15,9 +16,9 @@ public static class Soothing
     /// <summary>
     /// The Soothed buff: a little tougher and fitter for a few days. A fresh soak starts its time again.
     /// </summary>
-    public static readonly StatusEffect Soothed = new("bathhouse.soothed", "Soothed")
+    public static readonly StatusEffect Soothed = new("bathhouse.soothed", ModText.Get("Soothed"))
     {
-        Description = "Fresh from a hot bath: a little tougher and lighter on the feet.",
+        Description = ModText.Get("Fresh from a hot bath: a little tougher and lighter on the feet."),
         Tone = StatusEffectTone.Good,
         Stacking = StatusEffectStacking.Refresh,
         Terms =
@@ -36,9 +37,9 @@ public static class Soothing
     /// The Massaged effect, after a full massage: no stat change of its own, a mark other mods can read (a sleep mod restores rest by it). A fresh
     /// massage starts its time again.
     /// </summary>
-    public static readonly StatusEffect Massaged = new("bathhouse.massaged", "Massaged")
+    public static readonly StatusEffect Massaged = new("bathhouse.massaged", ModText.Get("Massaged"))
     {
-        Description = "Kneaded loose on a massage bed: the aches of the road are gone for now.",
+        Description = ModText.Get("Kneaded loose on a massage bed: the aches of the road are gone for now."),
         Tone = StatusEffectTone.Good,
         Stacking = StatusEffectStacking.Refresh,
     };

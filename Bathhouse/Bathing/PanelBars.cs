@@ -2,6 +2,7 @@ using System.Globalization;
 using Bathhouse.Customers;
 using Bathhouse.Records;
 using Bathhouse.Staffing;
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
 
@@ -67,11 +68,11 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
         if (Cisterns.Tank(world, cistern) is { } tank)
         {
             float share = tank.Recipe.Capacity > 0 ? (float)tank.Count / tank.Recipe.Capacity : 0;
-            string tip = "Water your haulers draw from here as from a well (Hauling to jobs on water tanks, the tea bench). Its Water carrier fills it.";
-            yield return new Bar("Water stored", share, $"{tank.Count}/{tank.Recipe.Capacity}", tip);
+            string tip = ModText.Mark("Water your haulers draw from here as from a well (Hauling to jobs on water tanks, the tea bench). Its Water carrier fills it.");
+            yield return new Bar(ModText.Mark("Water stored"), share, $"{tank.Count}/{tank.Recipe.Capacity}", tip);
         }
 
-        yield return Holder(world, cistern.Id, StaffRole.Water, "Water carrier", "Nobody holds the Water carrier job here, so nobody fills it from the wells.");
+        yield return Holder(world, cistern.Id, StaffRole.Water, ModText.Mark("Water carrier"), ModText.Mark("Nobody holds the Water carrier job here, so nobody fills it from the wells."));
     }
 
     #endregion
@@ -101,12 +102,13 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     {
         string id = tub.Site.Id;
         if (StaffRoles.HolderAt(world, id, StaffRole.Scrubber) is not { } slot || world.Characters.Cold(slot) is not { } cold)
-            return new Bar("Scrubber: none", 0, "", "Nobody holds the Tub scrubber job at this tub, so its clean uses are not given back.");
+            return new Bar(ModText.Mark("Scrubber: none"), 0, "", ModText.Mark("Nobody holds the Tub scrubber job at this tub, so its clean uses are not given back."));
 
-        if (!care.NeedsScrub(id)) return new Bar($"Scrubber: {cold.Name}", 1, "", $"{cold.Name} holds the Tub scrubber job here.");
+        if (!care.NeedsScrub(id))
+            return new Bar(ModText.Format("Scrubber: {1}", cold.Name), 1, "", ModText.Format("{1} holds the Tub scrubber job here.", cold.Name));
 
         var (value, why) = ScrubState(cold, id, taken);
-        return new Bar($"Scrubber: {cold.Name}", 0.5f, value, why);
+        return new Bar(ModText.Format("Scrubber: {1}", cold.Name), 0.5f, value, why);
     }
 
     /// <summary>
@@ -114,15 +116,17 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     static (string Value, string Tip) ScrubState(CharacterCold cold, string tub, int taken)
     {
-        if (taken > 0) return ("waits", $"{cold.Name} scrubs it once the {taken} bather(s) in it leave.");
+        if (taken > 0) return (ModText.Get("waits"), ModText.Format("{1} scrubs it once the {2} bather(s) in it leave.", cold.Name, taken));
 
         var scrub = StaffRoles.TypeOf(StaffRole.Scrubber);
         var job = cold.Running is { Job: var k } && k >= 0 && k < cold.Jobs.Count ? cold.Jobs[k] : null;
-        if (job is { } now && now.Type == scrub && now.Site == tub) return ("scrubbing", $"{cold.Name} is scrubbing it.");
+        if (job is { } now && now.Type == scrub && now.Site == tub) return (ModText.Get("scrubbing"), ModText.Format("{1} is scrubbing it.", cold.Name));
 
-        if (job is { } other && other.Type == scrub) return ("next", $"{cold.Name} is scrubbing another tub and comes here after.");
+        if (job is { } other && other.Type == scrub) return (ModText.Get("next"), ModText.Format("{1} is scrubbing another tub and comes here after.", cold.Name));
 
-        return ("busy", $"{cold.Name} is at another task. Jobs higher in their jobs list, orders and needs come first: move this job up or free them.");
+        return (
+            ModText.Get("busy"),
+            ModText.Format("{1} is at another task. Jobs higher in their jobs list, orders and needs come first: move this job up or free them.", cold.Name));
     }
 
     /// <summary>
@@ -139,9 +143,9 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
             Heat.Lukewarm => 0.5f,
             _ => 0,
         };
-        string water = heat.Warm ? heat.Heat == Heat.Hot ? "Water: hot" : "Water: lukewarm" : "Water: cold";
+        string water = heat.Warm ? heat.Heat == Heat.Hot ? ModText.Get("Water: hot") : ModText.Get("Water: lukewarm") : ModText.Get("Water: cold");
         string why = BathhouseSystem.Describe(heat.Heat);
-        yield return new Bar(water, warmth, $"{taken}/{seats}", char.ToUpperInvariant(why[0]) + why[1..] + ". Seats taken over seats.");
+        yield return new Bar(water, warmth, $"{taken}/{seats}", ModText.Format("{1}. Seats taken over seats.", char.ToUpperInvariant(why[0]) + why[1..]));
     }
 
     /// <summary>
@@ -149,11 +153,11 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     static Bar Cleanliness(int seats, int left)
     {
-        const string tip = "Clean uses left: one per seat, and each soak that ends uses one. With none left the tub is dirty and makes a worse soak. "
-            + "A Tub scrubber scrubs a used tub once it is empty, which gives every use back.";
+        string tip = ModText.Get("Clean uses left: one per seat, and each soak that ends uses one. With none left the tub is dirty and makes a worse soak. "
+            + "A Tub scrubber scrubs a used tub once it is empty, which gives every use back.");
         float fraction = seats == 0 ? 0 : (float)left / seats;
 
-        return new Bar(left == 0 ? "Dirty" : "Clean", fraction, $"{left}/{seats}", tip);
+        return new Bar(left == 0 ? ModText.Mark("Dirty") : ModText.Mark("Clean"), fraction, $"{left}/{seats}", tip);
     }
 
     /// <summary>
@@ -161,10 +165,10 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     static Bar Scrubbing(double done)
     {
-        const string tip = "Being scrubbed: the bar fills as the scrub goes on, and every clean use comes back when it is done.";
+        string tip = ModText.Get("Being scrubbed: the bar fills as the scrub goes on, and every clean use comes back when it is done.");
         int tenths = Math.Clamp((int)Math.Ceiling(done * ScrubTicks), 1, ScrubTicks);
 
-        return new Bar("Scrubbing", tenths / (float)ScrubTicks, $"{tenths}/{ScrubTicks}", tip);
+        return new Bar(ModText.Mark("Scrubbing"), tenths / (float)ScrubTicks, $"{tenths}/{ScrubTicks}", tip);
     }
 
     /// <summary>
@@ -172,17 +176,22 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     public static IEnumerable<Bar> BoilerBars(BuildingHeat heat, int waterPerDay)
     {
-        const string waterTip = "Hours the Water in this building's stores lasts its lit boilers. Each lit boiler drinks Water every day.";
-        if (heat.Lit == 0 || waterPerDay <= 0) yield return new Bar("Water: not used", heat.Water > 0 ? 1 : 0, Count(heat.Water), waterTip);
+        string waterTip = ModText.Get("Hours the Water in this building's stores lasts its lit boilers. Each lit boiler drinks Water every day.");
+        if (heat.Lit == 0 || waterPerDay <= 0) yield return new Bar(ModText.Mark("Water: not used"), heat.Water > 0 ? 1 : 0, Count(heat.Water), waterTip);
         else
         {
             double hours = heat.Water * 24.0 / (heat.Lit * waterPerDay);
-            yield return new Bar($"Water left: {hours:0} h", (float)Math.Min(1, hours / 24), Count(heat.Water), waterTip);
+            yield return new Bar(ModText.Format("Water left: {1} h", hours.ToString("0")), (float)Math.Min(1, hours / 24), Count(heat.Water), waterTip);
         }
 
         float share = heat.Seats == 0 ? 1 : Math.Min(1, (float)heat.Capacity / heat.Seats);
-        string tip = $"{heat.Lit} of {heat.Boilers} boilers lit: they heat {heat.Capacity} seats for {heat.Seats} in this building's tubs.";
-        yield return new Bar("Seats heated", share, $"{heat.Capacity}/{heat.Seats}", tip);
+        string tip = ModText.Format(
+            "{1} of {2} boilers lit: they heat {3} seats for {4} in this building's tubs.",
+            heat.Lit,
+            heat.Boilers,
+            heat.Capacity,
+            heat.Seats);
+        yield return new Bar(ModText.Mark("Seats heated"), share, $"{heat.Capacity}/{heat.Seats}", tip);
     }
 
     /// <summary>
@@ -191,16 +200,16 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     public static IEnumerable<Bar> TeaBars(BuildingHeat heat)
     {
-        const string boilerTip = "Tea needs hot water: a lit steam boiler in the same building, with Water in its tanks.";
-        string state = heat.Boilers == 0 ? "none"
-            : heat.Lit > 0 ? "lit"
-            : heat.On == 0 ? "switched off"
-            : "no power";
+        string boilerTip = ModText.Get("Tea needs hot water: a lit steam boiler in the same building, with Water in its tanks.");
+        string state = heat.Boilers == 0 ? ModText.Get("none")
+            : heat.Lit > 0 ? ModText.Get("lit")
+            : heat.On == 0 ? ModText.Get("switched off")
+            : ModText.Get("no power");
         string lit = heat.Boilers > 0 ? $"{heat.Lit}/{heat.Boilers}" : "";
-        yield return new Bar($"Steam boiler: {state}", heat.Lit > 0 ? 1 : 0, lit, boilerTip);
+        yield return new Bar(ModText.Format("Steam boiler: {1}", state), heat.Lit > 0 ? 1 : 0, lit, boilerTip);
 
-        const string waterTip = "Water in this building's stores (a Bathhouse Water Tank). The boiler drinks it to make hot water.";
-        yield return heat.Water > 0 ? new Bar("Water in tanks", 1, Count(heat.Water), waterTip) : new Bar("No Water in tanks", 0, "", waterTip);
+        string waterTip = ModText.Get("Water in this building's stores (a Bathhouse Water Tank). The boiler drinks it to make hot water.");
+        yield return heat.Water > 0 ? new Bar(ModText.Mark("Water in tanks"), 1, Count(heat.Water), waterTip) : new Bar(ModText.Mark("No Water in tanks"), 0, "", waterTip);
     }
 
     #endregion
@@ -213,13 +222,13 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     IEnumerable<Bar> RackBars(World world, BuildSite rack)
     {
         var (used, rinsed, holds) = TeaWorks.Contents(world, rack);
-        const string rinseTip = "Rinses one Used Tea Set an hour into Teaware while the building has hot water. Used sets waiting at the right.";
-        yield return new Bar("Rinsing", (float)tea.Rinsed(rack.Id), Count(used), rinseTip);
+        string rinseTip = ModText.Get("Rinses one Used Tea Set an hour into Teaware while the building has hot water. Used sets waiting at the right.");
+        yield return new Bar(ModText.Mark("Rinsing"), (float)tea.Rinsed(rack.Id), Count(used), rinseTip);
 
-        const string outTip = "Rinsed Teaware waits here until a hauler on the rack's Auto-Haul job carries it to a teaware shelf. Rinsing stops when"
-            + " it is full.";
+        string outTip = ModText.Get("Rinsed Teaware waits here until a hauler on the rack's Auto-Haul job carries it to a teaware shelf. Rinsing stops when"
+            + " it is full.");
         float share = holds > 0 ? (float)rinsed / holds : 0;
-        yield return new Bar(rinsed >= holds && holds > 0 ? "Teaware: full" : "Teaware", share, Count(rinsed), outTip);
+        yield return new Bar(rinsed >= holds && holds > 0 ? ModText.Mark("Teaware: full") : ModText.Mark("Teaware"), share, Count(rinsed), outTip);
     }
 
     /// <summary>
@@ -230,10 +239,10 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
         var store = Goods.StoreOf(world, table);
         int fresh = Goods.Count(store, Ids.TeaSet);
         int used = Goods.Count(store, Ids.UsedTeaSet);
-        const string setsTip = "Each customer drinks from its own Tea Set and sits only where one is ready; the tea server brings them from a tea set cabinet.";
-        yield return new Bar(fresh > 0 ? "Tea Sets ready" : "No Tea Set", fresh / (float)TeaTables.Sets, $"{fresh}/{TeaTables.Sets}", setsTip);
-        if (used > 0) yield return new Bar("Used Tea Sets to clear", 0, $"{used}", "The tea server takes them to a used tea rack.");
-        yield return Holder(world, table.Id, StaffRole.Tea, "Tea server", "Nobody holds the Tea server job at this table.");
+        string setsTip = ModText.Get("Each customer drinks from its own Tea Set and sits only where one is ready. The tea server brings them from a tea set cabinet.");
+        yield return new Bar(fresh > 0 ? ModText.Mark("Tea Sets ready") : ModText.Mark("No Tea Set"), fresh / (float)TeaTables.Sets, $"{fresh}/{TeaTables.Sets}", setsTip);
+        if (used > 0) yield return new Bar(ModText.Mark("Used Tea Sets to clear"), 0, $"{used}", ModText.Mark("The tea server takes them to a used tea rack."));
+        yield return Holder(world, table.Id, StaffRole.Tea, ModText.Mark("Tea server"), ModText.Mark("Nobody holds the Tea server job at this table."));
     }
 
     #endregion
@@ -250,7 +259,7 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
 
         if (Massage.Station(world, bed) is not { } station)
         {
-            yield return new Bar("No massage station", 0, "", "A massage bed needs a massage station within 5 m in the same building.");
+            yield return new Bar(ModText.Mark("No massage station"), 0, "", ModText.Mark("A massage bed needs a massage station within 5 m in the same building."));
             yield break;
         }
 
@@ -264,9 +273,9 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     IEnumerable<Bar> StationBars(World world, BuildSite station)
     {
         bool paired = world.Buildings.All.Any(s => s.Record == Ids.MassageBed && s.Complete && Massage.Station(world, s)?.Id == station.Id);
-        var bed = !paired ? new Bar("No massage bed", 0, "", "A massage station serves the beds within 5 m in the same building.")
-            : Massage.Occupied(world, station) ? new Bar("Bed in use", 1, "", "Someone lies on a bed this station serves.")
-            : new Bar("Bed free", 0, "", "Nobody lies on the beds this station serves.");
+        var bed = !paired ? new Bar(ModText.Mark("No massage bed"), 0, "", ModText.Mark("A massage station serves the beds within 5 m in the same building."))
+            : Massage.Occupied(world, station) ? new Bar(ModText.Mark("Bed in use"), 1, "", ModText.Mark("Someone lies on a bed this station serves."))
+            : new Bar(ModText.Mark("Bed free"), 0, "", ModText.Mark("Nobody lies on the beds this station serves."));
         yield return bed;
         yield return Attendant(world, station);
         yield return Towels(world, station);
@@ -277,12 +286,12 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     static Bar Customer(Visit? visit)
     {
-        const string tip = "A customer stays for an hour of massage; the time runs only while the attendant works. Nobody coming within an hour, "
-            + "they leave.";
-        if (visit is null) return new Bar("No customer", 0, "", tip);
+        string tip = ModText.Get("A customer stays for an hour of massage. The time runs only while the attendant works. Nobody coming within an hour, "
+            + "they leave.");
+        if (visit is null) return new Bar(ModText.Mark("No customer"), 0, "", tip);
 
         double left = Math.Max(0, Massage.Hours - visit.Massaged);
-        return new Bar($"Customer: {left:0.0} h left", (float)(left / Massage.Hours), "", tip);
+        return new Bar(ModText.Format("Customer: {1} h left", left.ToString("0.0")), (float)(left / Massage.Hours), "", tip);
     }
 
     /// <summary>
@@ -290,12 +299,12 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     /// </summary>
     static Bar Attendant(World world, BuildSite station)
     {
-        const string tip = "The Massage attendant at this station. Dexterity sets what a massage is worth: a tenth at 0, all of it at 100.";
+        string tip = ModText.Get("The Massage attendant at this station. Dexterity sets what a massage is worth: a tenth at 0, all of it at 100.");
         if (StaffRoles.HolderAt(world, station.Id, StaffRole.Massage) is not { } slot || world.Characters.Cold(slot) is not { } cold)
-            return new Bar("No attendant", 0, "", tip);
+            return new Bar(ModText.Mark("No attendant"), 0, "", tip);
 
         float dexterity = cold.Stats?.Dexterity ?? 0;
-        return new Bar($"Attendant: {cold.Name}", dexterity / 100, $"Dex {dexterity:0}", tip);
+        return new Bar(ModText.Format("Attendant: {1}", cold.Name), dexterity / 100, ModText.Format("Dex {1}", dexterity.ToString("0")), tip);
     }
 
     /// <summary>
@@ -305,7 +314,7 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     {
         int towels = Massage.TowelsIn(world, station);
         int most = Math.Max(1, FurnitureRecords.CapacityOf(Ids.MassageStation));
-        return new Bar("Towels", (float)towels / most, $"{towels}/{most}", "A massage uses one Towel from the station; haulers keep it stocked.");
+        return new Bar(ModText.Mark("Towels"), (float)towels / most, $"{towels}/{most}", ModText.Mark("A massage uses one Towel from the station. Haulers keep it stocked."));
     }
 
     #endregion
@@ -318,9 +327,13 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     static Bar Holder(World world, string piece, StaffRole role, string caption, string none)
     {
         if (StaffRoles.HolderAt(world, piece, role) is not { } slot || world.Characters.Cold(slot) is not { } cold)
-            return new Bar($"{caption}: none", 0, "", none);
+            return new Bar(ModText.Format("{1}: none", ModText.Get(caption)), 0, "", none);
 
-        return new Bar($"{caption}: {cold.Name}", 1, "", $"{cold.Name} holds the {StaffRoles.Name(role)} job here.");
+        return new Bar(
+            ModText.Format("{1}: {2}", ModText.Get(caption), cold.Name),
+            1,
+            "",
+            ModText.Format("{1} holds the {2} job here.", cold.Name, ModText.Get(StaffRoles.Name(role))));
     }
 
     /// <summary>

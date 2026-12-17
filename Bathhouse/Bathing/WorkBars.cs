@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 
 namespace Bathhouse.Bathing;
@@ -13,22 +14,22 @@ public sealed class WorkBars
     /// <summary>
     /// A bather's caption.
     /// </summary>
-    public const string Bathing = "Bathing";
+    public static readonly string Bathing = ModText.Mark("Bathing");
 
     /// <summary>
     /// A massage attendant's caption.
     /// </summary>
-    public const string Massaging = "Massaging";
+    public static readonly string Massaging = ModText.Mark("Massaging");
 
     /// <summary>
     /// A tub scrubber's caption.
     /// </summary>
-    public const string Scrubbing = "Scrubbing";
+    public static readonly string Scrubbing = ModText.Mark("Scrubbing");
 
     /// <summary>
     /// A blood bath scrubber's caption.
     /// </summary>
-    public const string Mopping = "Mopping";
+    public static readonly string Mopping = ModText.Mark("Mopping");
 
     /// <summary>
     /// The bars set at the last check, by character.
@@ -38,7 +39,7 @@ public sealed class WorkBars
     /// <summary>
     /// A bar captioned <paramref name="caption"/> filled by <paramref name="progress"/> (clamped to 0..1).
     /// </summary>
-    public static TaskBar Bar(string caption, double progress) => new(caption, (float)Math.Clamp(progress, 0, 1));
+    public static TaskBar Bar(string caption, double progress) => new(ModText.Get(caption), (float)Math.Clamp(progress, 0, 1));
 
     /// <summary>
     /// Shows <paramref name="bars"/> (the last one for a character wins) and takes off this mod's bars of characters no longer in them.

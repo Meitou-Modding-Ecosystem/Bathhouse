@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Reflection;
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 using Meitou.Simulation.Population;
 
@@ -20,16 +21,16 @@ public static class WastelandMoments
     /// The first paying guest the bathhouse ever had: a History line, and the nearest town hears that there is a bathhouse.
     /// </summary>
     public static WastelandMoment FirstGuest(string guest, string kind) => new(
-        $"The bathhouse took its first paying guest: {guest} ({kind}).",
-        "Somebody's opened a bathhouse out past the walls. Hot water and clean towels, if you've the cats for it.",
+        ModText.Format("The bathhouse took its first paying guest: {1} ({2}).", guest, ModText.Get(kind)),
+        ModText.Get("Somebody's opened a bathhouse out past the walls. Hot water and clean towels, if you've the cats for it."),
         40);
 
     /// <summary>
     /// A guest who left unhappy and picked a fight: a History line, and the nearest town talks about it.
     /// </summary>
     public static WastelandMoment Fight(string guest, string kind) => new(
-        $"{guest} ({kind}) picked a fight at the bathhouse instead of paying.",
-        $"A {kind} started a brawl at that bathhouse past the walls. Over the water, they reckon.",
+        ModText.Format("{1} ({2}) picked a fight at the bathhouse instead of paying.", guest, ModText.Get(kind)),
+        ModText.Format("A {1} started a brawl at that bathhouse past the walls. Over the water, they reckon.", ModText.Get(kind)),
         35);
 
     /// <summary>
@@ -37,7 +38,7 @@ public static class WastelandMoments
     /// </summary>
     public static WastelandMoment LostOnRoad(string kind) => new(
         null,
-        $"{kind} set out for the bathhouse past the walls and never got there. The road had them first.",
+        ModText.Format("{1} set out for the bathhouse past the walls and never got there. The road had them first.", ModText.Get(kind)),
         30);
 }
 
@@ -95,7 +96,7 @@ public static class WastelandLink
         catch (Exception e)
         {
             s_off = true;
-            world.Post($"Bathhouse: The Wasteland Remembers' API failed ({e.GetBaseException().Message}); not told again this session.");
+            world.Post(ModText.Format("Bathhouse: The Wasteland Remembers' API failed ({1}). Not told again this session.", e.GetBaseException().Message));
             return false;
         }
     }

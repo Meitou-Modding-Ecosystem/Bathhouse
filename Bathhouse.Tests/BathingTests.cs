@@ -16,6 +16,7 @@ namespace Bathhouse.Tests;
 /// The heated tubs' rules that need no world (docs/bathhouse.md "Heated tubs"): the heat rule, the seats, the towel roll, which effects a soak
 /// clears, the soak lengths and the sidecar round trip.
 /// </summary>
+[Collection(StatusEffectRegistry.Name)]
 public sealed class BathingTests
 {
     [Theory]
@@ -61,9 +62,9 @@ public sealed class BathingTests
     [Fact]
     public void A_soak_clears_bad_effects_but_the_kept_ones()
     {
-        var poison = Register(new StatusEffect("bathhouse.test.poison", "Poisoned") { Tone = StatusEffectTone.Bad });
-        var curse = Register(new StatusEffect("bathhouse.test.curse", "Cursed") { Tone = StatusEffectTone.Bad });
-        var blessing = Register(new StatusEffect("bathhouse.test.blessing", "Blessed") { Tone = StatusEffectTone.Good });
+        var poison = StatusEffectRegistry.Register(new StatusEffect("bathhouse.test.poison", "Poisoned") { Tone = StatusEffectTone.Bad });
+        var curse = StatusEffectRegistry.Register(new StatusEffect("bathhouse.test.curse", "Cursed") { Tone = StatusEffectTone.Bad });
+        var blessing = StatusEffectRegistry.Register(new StatusEffect("bathhouse.test.blessing", "Blessed") { Tone = StatusEffectTone.Good });
         string[] held = [poison.Id, blessing.Id, curse.Id, "bathhouse.test.unregistered"];
 
         var cleared = Soothing.Cleared(held, new HashSet<string> { curse.Id });
@@ -156,17 +157,6 @@ public sealed class BathingTests
         using var stream = new MemoryStream();
         system.Write(stream);
         return stream.ToArray();
-    }
-
-    /// <summary>
-    /// Registers a test effect once per test run (the registry is the process's).
-    /// </summary>
-    static StatusEffect Register(StatusEffect effect)
-    {
-        if (StatusEffects.Find(effect.Id) is { } known) return known;
-
-        StatusEffects.Add(effect);
-        return effect;
     }
 
     /// <summary>

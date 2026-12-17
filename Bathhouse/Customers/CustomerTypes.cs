@@ -1,3 +1,5 @@
+using GutenStructure.Localisation;
+
 namespace Bathhouse.Customers;
 
 /// <summary>
@@ -30,15 +32,15 @@ public static class CustomerTypes
     /// </summary>
     public static readonly IReadOnlyList<CustomerType> All =
     [
-        new("drifters", "Drifters", "3950-gamedata.base", "51707-rebirth.mod", 1.0f, false, 1),
-        new("traders", "Traders", "1161-gamedata.base", "1088-gamedata.base", 1.0f, false, 1),
-        new("hunters", "Bounty hunters", "5337-gamedata.base", "14508-gamedata.base", 1.0f, false, 2),
-        new("shek", "Shek", "51336-rebirth.mod", "11624-Dialogue (10).mod", 1.0f, true, 2),
-        new("skeletons", "Skeletons", "", "", 1.2f, false, 3),
-        new("crabs", "Crab raiders", "", "", 1.0f, true, 3),
-        new("nobles", "Nobles", "", "", 2.0f, false, 3),
-        new("cannibals", "Cannibals", "", "", 1.5f, true, 3),
-        new(Residents.Kind, "Townsfolk", "", "", 1.0f, false, 1),
+        new("drifters", ModText.Mark("Drifters"), "3950-gamedata.base", "51707-rebirth.mod", 1.0f, false, 1),
+        new("traders", ModText.Mark("Traders"), "1161-gamedata.base", "1088-gamedata.base", 1.0f, false, 1),
+        new("hunters", ModText.Mark("Bounty hunters"), "5337-gamedata.base", "14508-gamedata.base", 1.0f, false, 2),
+        new("shek", ModText.Mark("Shek"), "51336-rebirth.mod", "11624-Dialogue (10).mod", 1.0f, true, 2),
+        new("skeletons", ModText.Mark("Skeletons"), "", "", 1.2f, false, 3),
+        new("crabs", ModText.Mark("Crab raiders"), "", "", 1.0f, true, 3),
+        new("nobles", ModText.Mark("Nobles"), "", "", 2.0f, false, 3),
+        new("cannibals", ModText.Mark("Cannibals"), "", "", 1.5f, true, 3),
+        new(Residents.Kind, ModText.Mark("Townsfolk"), "", "", 1.0f, false, 1),
     ];
 
     /// <summary>

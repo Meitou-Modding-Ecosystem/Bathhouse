@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -29,7 +30,7 @@ static class GoalRecords
     /// The goals' records, then one change per race and the player's faction listing them.
     /// </summary>
     public static IEnumerable<FcsRecord> Build(GameDatabase game) =>
-        [Goal(Ids.BathGoal, "Taking a bath", Ids.BathGoalType), Goal(Ids.VisitGoal, "Visiting the bathhouse", Ids.VisitGoalType), .. Lists(game)];
+        [Goal(Ids.BathGoal, ModText.Mark("Taking a bath"), Ids.BathGoalType), Goal(Ids.VisitGoal, ModText.Mark("Visiting the bathhouse"), Ids.VisitGoalType), .. Lists(game)];
 
     /// <summary>
     /// A goal: an urgent task of the mod's own type, aimed at the character itself.

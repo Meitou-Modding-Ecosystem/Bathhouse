@@ -1,3 +1,5 @@
+using GutenStructure.Localisation;
+
 namespace Bathhouse.Customers;
 
 /// <summary>
@@ -91,6 +93,6 @@ public sealed class Standing
     /// The rank as the review board shows it.
     /// </summary>
     public string Describe() => AtTop
-        ? $"Rank {Rank} of {TopRank}, the highest."
-        : $"Rank {Rank} of {TopRank}: {Points} of {PointsPerRank} points to rank {Rank + 1}.";
+        ? ModText.Format("Rank {1} of {2}, the highest.", Rank, TopRank)
+        : ModText.Format("Rank {1} of {2}: {3} of {4} points to rank {5}.", Rank, TopRank, Points, PointsPerRank, Rank + 1);
 }

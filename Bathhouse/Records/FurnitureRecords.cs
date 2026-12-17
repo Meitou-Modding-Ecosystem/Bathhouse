@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -175,82 +176,93 @@ static class FurnitureRecords
     /// <summary>
     /// How to use a tub, the end of every tub's description.
     /// </summary>
-    const string TubUse = "Build it in a building with a steam boiler that is switched on, powered and has Water. Select your people and press"
+    static readonly string TubUse = ModText.Mark("Build it in a building with a steam boiler that is switched on, powered and has Water. Select your people and press"
         + " Take a bath on its panel, or let checked-in customers use it. It stays clean for one soak per seat; with none left it is dirty and makes"
-        + " a worse soak, and customers pick a tub that is still clean first. A Tub scrubber (panel button) scrubs a used tub once nobody is in it.";
+        + " a worse soak, and customers pick a tub that is still clean first. A Tub scrubber (panel button) scrubs a used tub once nobody is in it.");
 
     /// <summary>
     /// Every piece, in id order.
     /// </summary>
     static readonly Spec[] Specs =
     [
-        new(Ids.WaterTank, "Bathhouse Water Tank", "12839-nodes_otto.mod", "Small Water Tank", Use.Water,
-            "Holds only Water, which the steam boilers in the same building drink every day. Without Water the tubs stay cold."),
-        new(Ids.SmallTub, "Small Tub", "5351-furniture_otto.mod", "Wooden Barrel", Use.JobPost,
-            "A soaking tub for one. " + TubUse),
-        new(Ids.MediumTub, "Medium Tub", "896-gamedata.base", "Large Barrels", Use.JobPost,
-            "A soaking tub for two. " + TubUse),
-        new(Ids.LargeTub, "Large Bath", "895-gamedata.base", "Booze Barrels", Use.JobPost,
-            "A communal bath for four. " + TubUse),
-        new(Ids.OilBath, "Oil Bath", "49382-rebirth.mod", "Booze Barrel", Use.JobPost,
-            "A vat of warm machine oil for skeleton guests. " + TubUse),
-        new(Ids.BloodBath, "Blood Bath", "2642-Cannibals.mod", "Cannibal Butcher Table", Use.JobPost,
-            "A grim soak for grim guests. Other bathers refuse a building that has one, and the Holy Nation and United Cities disapprove. " + TubUse),
-        new(Ids.MassageBed, "Massage Bed", "3460-otto.mod", "Bed", Use.Model,
-            "Customers lie here for a massage. Build a massage station within 5 m in the same building: each bed pairs with the nearest one."
-            + " Heals bandaged wounds four times as fast while its attendant works the station. Your own people only use it when ordered to."),
-        new(Ids.MassageStation, "Massage Station", "3471-otto.mod", "Small Table", Use.Limited,
-            "Holds up to 5 towels, which haulers bring. Give one of your people its Massage attendant job (panel button, or Shift + right"
+        new(Ids.WaterTank, ModText.Mark("Bathhouse Water Tank"), "12839-nodes_otto.mod", "Small Water Tank", Use.Water,
+            ModText.Mark("Holds only Water, which the steam boilers in the same building drink every day. Without Water the tubs stay cold.")),
+        new(Ids.SmallTub, ModText.Mark("Small Tub"), "5351-furniture_otto.mod", "Wooden Barrel", Use.JobPost,
+            ModText.Mark("A soaking tub for one.") + " " + TubUse),
+        new(Ids.MediumTub, ModText.Mark("Medium Tub"), "896-gamedata.base", "Large Barrels", Use.JobPost,
+            ModText.Mark("A soaking tub for two.") + " " + TubUse),
+        new(Ids.LargeTub, ModText.Mark("Large Bath"), "895-gamedata.base", "Booze Barrels", Use.JobPost,
+            ModText.Mark("A communal bath for four.") + " " + TubUse),
+        new(Ids.OilBath, ModText.Mark("Oil Bath"), "49382-rebirth.mod", "Booze Barrel", Use.JobPost,
+            ModText.Mark("A vat of warm machine oil for skeleton guests.") + " " + TubUse),
+        new(Ids.BloodBath, ModText.Mark("Blood Bath"), "2642-Cannibals.mod", "Cannibal Butcher Table", Use.JobPost,
+            ModText.Mark("A grim soak for grim guests. Other bathers refuse a building that has one, and the Holy Nation and United Cities disapprove.") + " " + TubUse),
+        new(Ids.MassageBed, ModText.Mark("Massage Bed"), "3460-otto.mod", "Bed", Use.Model,
+            ModText.Mark("Customers lie here for a massage. Build a massage station within 5 m in the same building: each bed pairs with the nearest one."
+            + " Heals bandaged wounds four times as fast while its attendant works the station. Your own people only use it when ordered to.")),
+        new(Ids.MassageStation, ModText.Mark("Massage Station"), "3471-otto.mod", "Small Table", Use.Limited,
+            ModText.Mark("Holds up to 5 towels, which haulers bring. Give one of your people its Massage attendant job (panel button, or Shift + right"
             + " click the station): they come over while someone lies on a massage bed within 5 m of it. Each hour of massage pays by the"
             + " attendant's Dexterity (up to 300 an hour at 100), which the work trains a little, and a massage uses one towel. Set the"
-            + " massage price on its panel."),
-        new(Ids.Counter, "Check-in Counter", "3469-otto.mod", "Shop Counter", Use.Limited,
-            "The heart of the bathhouse: customers come to it from 6:00 to 22:00 while it stands in a building with a warm tub. Keep towels"
+            + " massage price on its panel.")),
+        new(Ids.Counter, ModText.Mark("Check-in Counter"), "3469-otto.mod", "Shop Counter", Use.Limited,
+            ModText.Mark("The heart of the bathhouse: customers come to it from 6:00 to 22:00 while it stands in a building with a warm tub. Keep towels"
             + " and soap in it or in the building's stores, have someone stand by it (Bathhouse clerk: panel button, or Shift + right click the counter), and set prices and open it"
-            + " on its panel."),
-        new(Ids.Lockers, "Lockers", "1532622-rebirth.mod", "Crossbow Locker", Use.LockedPrivate,
-            "Holds bathers' clothes, and locks; haulers leave it alone. Bathers in the same building take off their shirt, armour, trousers"
+            + " on its panel.")),
+        new(Ids.Lockers, ModText.Mark("Lockers"), "1532622-rebirth.mod", "Crossbow Locker", Use.LockedPrivate,
+            ModText.Mark("Holds bathers' clothes, and locks; haulers leave it alone. Bathers in the same building take off their shirt, armour, trousers"
             + " and boots and keep them in their inventory, or here when it is full. Taking a bather's things out of here is theft to anyone"
-            + " who sees it, and a bather who finds its things gone may blame bandits, accuse you or attack."),
-        new(Ids.Hamper, "Towel Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
-            "Holds only dirty towels. Used towels land here, and a Laundry runner takes them to the washing machine."),
-        new(Ids.TowelRack, "Towel Rack", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only clean towels, up to 50. Check-ins and soaks take towels from it, and a Laundry runner refills it from the washing machine."),
-        new(Ids.TeaTable, "Tea Table", "3471-otto.mod", "Small Table", Use.Limited,
-            "Seats four, one on each edge, and holds up to four tea sets. Arriving customers have tea here before their bath, each drinking from"
+            + " who sees it, and a bather who finds its things gone may blame bandits, accuse you or attack.")),
+        new(Ids.Hamper, ModText.Mark("Towel Hamper"), "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
+            ModText.Mark("Holds only dirty towels. Used towels land here, and a Laundry runner takes them to the washing machine.")),
+        new(Ids.TowelRack, ModText.Mark("Towel Rack"), "3470-otto.mod", "Shelf", Use.Limited,
+            ModText.Mark("Holds only clean towels, up to 50. Check-ins and soaks take towels from it, and a Laundry runner refills it from the washing machine.")),
+        new(Ids.TeaTable, ModText.Mark("Tea Table"), "3471-otto.mod", "Small Table", Use.Limited,
+            ModText.Mark("Seats four, one on each edge, and holds up to four tea sets. Arriving customers have tea here before their bath, each drinking from"
             + " its own set and leaving it used on the table; one sits only where a tea set is ready. A Tea server (panel button) brings tea sets"
-            + " from a tea set cabinet and takes the used ones to a used tea rack. Set the tea price on its panel."),
-        new(Ids.TeaShelf, "Tea Shelf", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only greenfruit tea, up to 50. Haulers bring it from the tea dryer; the tea bench's worker takes it from here."),
-        new(Ids.RobeRack, "Robe Rack", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only clean bathhouse robes, up to 10. Bathers in the same building put on a robe from here while they soak, and a Laundry"
-            + " runner refills it from the washing machine."),
-        new(Ids.RobeHamper, "Robe Hamper", "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
-            "Holds only dirty robes. Bathers drop their robe here after a soak (on the floor without one)."),
-        new(Ids.ReviewBoard, "Review Board", "54552-Newwworld.mod", "banner_traders", Use.None,
-            "Decoration: a notice board for guests' reviews."),
-        new(Ids.ZenGarden, "Zen Garden", "50606-Newwworld.mod", "Carpet: Rusty Rug", Use.None, "Decoration: raked gravel and three stones."),
-        new(Ids.WallArt, "Wall Art", "43324-changes_otto.mod", "banner_empire", Use.None, "Decoration: an ink painting of the desert."),
-        new(Ids.Tapestry, "Tapestry", "43322-changes_otto.mod", "banner_holy", Use.None, "Decoration: a woven hanging of cranes in flight."),
-        new(Ids.Statue, "Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None, "Decoration: a weathered stone figure, seated in thought."),
-        new(Ids.TowelHanger, "Towel Hanger", "5360-furniture_otto.mod", "Wall Shelf 1", Use.None, "Decoration: a peg rail with towels."),
-        new(Ids.TeaDisplay, "Tea Set Display", "12618-nodes_otto.mod", "Wall Shelf 2", Use.None, "Decoration: a shelf of teaware on show."),
-        new(Ids.SoapShelf, "Soap Shelf", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only soap, up to 100 bars. Haulers bring it from the soap press; check-ins and the Laundry runner take soap from it."),
-        new(Ids.TeawareShelf, "Teaware Shelf", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only clean teaware, up to 20. Haulers bring it from the pottery kiln and the used tea racks, and the tea"
-            + " bench's worker takes it from here."),
-        new(Ids.TeaSetCabinet, "Tea Set Cabinet", "3470-otto.mod", "Shelf", Use.Limited,
-            "Holds only tea sets, up to 20. Haulers bring them from the tea bench; the Tea server takes them to the tea tables."),
-        new(Ids.MonkeyWallArt, "Monkey Wall Art", "43324-changes_otto.mod", "banner_empire", Use.None,
-            "Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall."),
-        new(Ids.OkranDiorama, "Okran Diorama", "42325-changes_otto.mod", "Emperor Statue", Use.None,
-            "Decoration: a carved diorama of Okran striking down a skeleton samurai."),
-        new(Ids.BonedogStatue, "Bonedog Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
-            "Decoration: an armoured bonedog on a plinth, a sword in its jaws."),
-        new(Ids.GorilloStatue, "Gorillo Statue", "42325-changes_otto.mod", "Emperor Statue", Use.None,
-            "Decoration: a squatting gorillo on a plinth, grinning down at the guests."),
+            + " from a tea set cabinet and takes the used ones to a used tea rack. Set the tea price on its panel.")),
+        new(Ids.TeaShelf, ModText.Mark("Tea Shelf"), "3470-otto.mod", "Shelf", Use.Limited,
+            ModText.Mark("Holds only greenfruit tea, up to 50. Haulers bring it from the tea dryer; the tea bench's worker takes it from here.")),
+        new(Ids.RobeRack, ModText.Mark("Robe Rack"), "3470-otto.mod", "Shelf", Use.Limited,
+            ModText.Mark("Holds only clean bathhouse robes, up to 10. Bathers in the same building put on a robe from here while they soak, and a Laundry"
+            + " runner refills it from the washing machine.")),
+        new(Ids.RobeHamper, ModText.Mark("Robe Hamper"), "5355-furniture_otto.mod", "Small Barrel", Use.Limited,
+            ModText.Mark("Holds only dirty robes. Bathers drop their robe here after a soak (on the floor without one).")),
+        new(Ids.ReviewBoard, ModText.Mark("Review Board"), "54552-Newwworld.mod", "banner_traders", Use.None,
+            ModText.Mark("Decoration: a notice board for guests' reviews.")),
+        new(Ids.ZenGarden, ModText.Mark("Zen Garden"), "50606-Newwworld.mod", "Carpet: Rusty Rug", Use.None, ModText.Mark("Decoration: raked gravel and three stones.")),
+        new(Ids.WallArt, ModText.Mark("Wall Art"), "43324-changes_otto.mod", "banner_empire", Use.None, ModText.Mark("Decoration: an ink painting of the desert.")),
+        new(Ids.Tapestry, ModText.Mark("Tapestry"), "43322-changes_otto.mod", "banner_holy", Use.None, ModText.Mark("Decoration: a woven hanging of cranes in flight.")),
+        new(Ids.Statue, ModText.Mark("Statue"), "42325-changes_otto.mod", "Emperor Statue", Use.None, ModText.Mark("Decoration: a weathered stone figure, seated in thought.")),
+        new(Ids.TowelHanger, ModText.Mark("Towel Hanger"), "5360-furniture_otto.mod", "Wall Shelf 1", Use.None, ModText.Mark("Decoration: a peg rail with towels.")),
+        new(Ids.TeaDisplay, ModText.Mark("Tea Set Display"), "12618-nodes_otto.mod", "Wall Shelf 2", Use.None, ModText.Mark("Decoration: a shelf of teaware on show.")),
+        new(Ids.SoapShelf, ModText.Mark("Soap Shelf"), "3470-otto.mod", "Shelf", Use.Limited,
+            ModText.Mark("Holds only soap, up to 100 bars. Haulers bring it from the soap press; check-ins and the Laundry runner take soap from it.")),
+        new(Ids.TeawareShelf, ModText.Mark("Teaware Shelf"), "3470-otto.mod", "Shelf", Use.Limited,
+            ModText.Mark("Holds only clean teaware, up to 20. Haulers bring it from the pottery kiln and the used tea racks, and the tea"
+            + " bench's worker takes it from here.")),
+        new(Ids.TeaSetCabinet, ModText.Mark("Tea Set Cabinet"), "3470-otto.mod", "Shelf", Use.Limited,
+            ModText.Mark("Holds only tea sets, up to 20. Haulers bring them from the tea bench; the Tea server takes them to the tea tables.")),
+        new(Ids.MonkeyWallArt, ModText.Mark("Monkey Wall Art"), "43324-changes_otto.mod", "banner_empire", Use.None,
+            ModText.Mark("Decoration: a rusted iron plaque of a monkey in samurai armour, sitting in meditation. Hangs on the wall.")),
+        new(Ids.OkranDiorama, ModText.Mark("Okran Diorama"), "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            ModText.Mark("Decoration: a carved diorama of Okran striking down a skeleton samurai.")),
+        new(Ids.BonedogStatue, ModText.Mark("Bonedog Statue"), "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            ModText.Mark("Decoration: an armoured bonedog on a plinth, a sword in its jaws.")),
+        new(Ids.GorilloStatue, ModText.Mark("Gorillo Statue"), "42325-changes_otto.mod", "Emperor Statue", Use.None,
+            ModText.Mark("Decoration: a squatting gorillo on a plinth, grinning down at the guests.")),
     ];
+
+    /// <summary>
+    /// A piece's description in the player's language: a tub's lead and its <see cref="TubUse"/> each translated.
+    /// </summary>
+    static string Text(string text)
+    {
+        if (!text.EndsWith(" " + TubUse, StringComparison.Ordinal)) return ModText.Get(text);
+
+        string lead = text[..^(TubUse.Length + 1)];
+        return ModText.Get(lead) + " " + ModText.Get(TubUse);
+    }
 
     /// <summary>
     /// Every piece.
@@ -273,7 +285,7 @@ static class FurnitureRecords
 
         SetUse(record, spec);
         record.Strings["building category"] = RecordKit.BuildCategory;
-        record.Strings["Description"] = spec.Text;
+        record.Strings["Description"] = Text(spec.Text);
         record.Bools["creates player town"] = true;
 
         if (spec.Id == Ids.BloodBath) AddMeat(record);
