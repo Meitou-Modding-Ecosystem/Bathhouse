@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data.Fcs;
 
 namespace Bathhouse.Records;
@@ -26,31 +27,31 @@ static class ResearchRecords
     /// </summary>
     static readonly Spec[] Specs =
     [
-        new(Ids.BasicsResearch, "Bathhouse Basics", 1, 6, [],
+        new(Ids.BasicsResearch, ModText.Mark("Bathhouse Basics"), 1, 6, [],
             [
                 Ids.TowelLoom, Ids.SoapPress, Ids.WashingMachine, Ids.Boiler, Ids.WaterTank, Ids.SmallTub, Ids.Counter, Ids.Lockers, Ids.Hamper,
                 Ids.TowelRack, Ids.RobeHamper, Ids.SoapShelf, Ids.Cistern, Ids.RobeRack
             ],
-            [Ids.Robe], "Hot water, clean towels and a place to soak. Unlocks the towel loom, soap press, washing machine, steam boiler, water tank,"
+            [Ids.Robe], ModText.Mark("Hot water, clean towels and a place to soak. Unlocks the towel loom, soap press, washing machine, steam boiler, water tank,"
             + " water cistern, small tub,"
-            + " check-in counter, lockers, towel hamper, towel rack, robe rack, robe hamper, soap shelf and the bathhouse robe.",
+            + " check-in counter, lockers, towel hamper, towel rack, robe rack, robe hamper, soap shelf and the bathhouse robe."),
             [Ids.Towel, Ids.Robe]),
-        new(Ids.HotBathsResearch, "Hot Baths", 2, 8, [Ids.BasicsResearch],
+        new(Ids.HotBathsResearch, ModText.Mark("Hot Baths"), 2, 8, [Ids.BasicsResearch],
             [Ids.MediumTub, Ids.LargeTub, Ids.ReviewBoard, Ids.ZenGarden, Ids.WallArt, Ids.Tapestry, Ids.Statue, Ids.TowelHanger,
                 Ids.MonkeyWallArt, Ids.OkranDiorama, Ids.BonedogStatue,
                 Ids.GorilloStatue], [],
-            "Bigger baths and a place worth relaxing in. Unlocks the medium tub, large bath, review board and decorations."),
-        new(Ids.MassageResearch, "Massage", 2, 8, [Ids.BasicsResearch], [Ids.MassageBed, Ids.MassageStation], [],
-            "Skilled hands for tired bodies. Unlocks the massage bed and massage station."),
-        new(Ids.TeaResearch, "Tea Service", 2, 8, [Ids.BasicsResearch],
+            ModText.Mark("Bigger baths and a place worth relaxing in. Unlocks the medium tub, large bath, review board and decorations.")),
+        new(Ids.MassageResearch, ModText.Mark("Massage"), 2, 8, [Ids.BasicsResearch], [Ids.MassageBed, Ids.MassageStation], [],
+            ModText.Mark("Skilled hands for tired bodies. Unlocks the massage bed and massage station.")),
+        new(Ids.TeaResearch, ModText.Mark("Tea Service"), 2, 8, [Ids.BasicsResearch],
             [Ids.TeaDryer, Ids.Kiln, Ids.TeaBench, Ids.TeaTable, Ids.TeaShelf, Ids.TeawareShelf, Ids.TeaSetCabinet, Ids.UsedTeaRack, Ids.TeaDisplay], [],
-            "Greenfruit tea for bathers. Unlocks the tea dryer, pottery kiln, tea bench, tea table, tea shelf, teaware shelf, tea set cabinet,"
-            + " used tea rack and tea set display.",
+            ModText.Mark("Greenfruit tea for bathers. Unlocks the tea dryer, pottery kiln, tea bench, tea table, tea shelf, teaware shelf, tea set cabinet,"
+            + " used tea rack and tea set display."),
             [Ids.TeaSet]),
-        new(Ids.OilBathResearch, "Oil Baths", 2, 8, [Ids.BasicsResearch], [Ids.OilBath], [],
-            "A warm soak in machine oil, for skeleton guests. Unlocks the oil bath."),
-        new(Ids.BloodBathResearch, "Blood Baths", 3, 12, [Ids.HotBathsResearch], [Ids.BloodBath], [],
-            "For guests with darker tastes. Unlocks the blood bath, built with raw meat. Other bathers shun a building that has one."),
+        new(Ids.OilBathResearch, ModText.Mark("Oil Baths"), 2, 8, [Ids.BasicsResearch], [Ids.OilBath], [],
+            ModText.Mark("A warm soak in machine oil, for skeleton guests. Unlocks the oil bath.")),
+        new(Ids.BloodBathResearch, ModText.Mark("Blood Baths"), 3, 12, [Ids.HotBathsResearch], [Ids.BloodBath], [],
+            ModText.Mark("For guests with darker tastes. Unlocks the blood bath, built with raw meat. Other bathers shun a building that has one.")),
     ];
 
     /// <summary>
@@ -75,7 +76,7 @@ static class ResearchRecords
         record.Bools["blueprint only"] = false;
         record.Bools["is level upgrade"] = false;
         record.Strings["category"] = Category;
-        record.Strings["description"] = spec.Text;
+        record.Strings["description"] = ModText.Get(spec.Text);
 
         RecordKit.Links(record, "requirements", [.. spec.Needs.Select(n => (n, 0, 100))]);
         RecordKit.Links(record, "enable buildings", [.. spec.Buildings.Select(b => (b, 0, 0))]);

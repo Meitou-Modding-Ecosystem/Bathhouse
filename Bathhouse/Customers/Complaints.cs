@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay;
 using Meitou.Simulation;
 using Meitou.Simulation.Dialogue;
@@ -67,7 +68,7 @@ public sealed class Complaints(FactionRelations relations)
         if (world.Characters.Cold(slot) is not { } cold) return;
 
         LoseRelation(world, slot, cold.Faction, settings);
-        Lose(world, slot, cold.Faction, AccusationExtra, "a bathhouse theft accusation");
+        Lose(world, slot, cold.Faction, AccusationExtra, ModText.Get("a bathhouse theft accusation"));
     }
 
     /// <summary>
@@ -103,7 +104,7 @@ public sealed class Complaints(FactionRelations relations)
         if (loss == 0) return;
 
         _lost[id] = lost + loss;
-        Lose(world, slot, faction, loss, "a bathhouse complaint");
+        Lose(world, slot, faction, loss, ModText.Get("a bathhouse complaint"));
     }
 
     /// <summary>

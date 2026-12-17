@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bathhouse.Bathing;
+using GutenStructure.Localisation;
 
 namespace Bathhouse.Customers;
 
@@ -115,15 +116,16 @@ public readonly record struct Quality(float Heat, float Wait, float Cold, float 
     {
         (string Name, float Lost)[] parts =
         [
-            ("lukewarm water", Heat), ("waited", Wait), ("cut short by cold water", Cold), ("dirty tub", Dirt), ("no towel", NoTowel),
-            ("no soap", NoSoap), ("no robe", NoRobe), ("late tea", LateTea),
+            (ModText.Mark("lukewarm water"), Heat), (ModText.Mark("waited"), Wait), (ModText.Mark("cut short by cold water"), Cold),
+            (ModText.Mark("dirty tub"), Dirt), (ModText.Mark("no towel"), NoTowel), (ModText.Mark("no soap"), NoSoap), (ModText.Mark("no robe"), NoRobe),
+            (ModText.Mark("late tea"), LateTea),
         ];
-        var lost = parts.Where(p => p.Lost > 0).Select(p => $"{p.Name} -{Percent(p.Lost)}%");
-        if (Decor > 0) lost = lost.Append($"decorations +{Percent(Decor)}%");
-        if (Size > 0) lost = lost.Append($"bath size +{Percent(Size)}%");
+        var lost = parts.Where(p => p.Lost > 0).Select(p => $"{ModText.Get(p.Name)} -{Percent(p.Lost)}%");
+        if (Decor > 0) lost = lost.Append($"{ModText.Get("decorations")} +{Percent(Decor)}%");
+        if (Size > 0) lost = lost.Append($"{ModText.Get("bath size")} +{Percent(Size)}%");
 
         string[] all = [.. lost];
-        return all.Length == 0 ? "nothing amiss" : string.Join(", ", all);
+        return all.Length == 0 ? ModText.Get("nothing amiss") : string.Join(", ", all);
     }
 
     /// <summary>

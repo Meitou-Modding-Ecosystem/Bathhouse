@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using Bathhouse.Customers;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 
@@ -137,13 +138,23 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
         if (!_open || system() is not { } bathhouse) return new UiNode(_keys.Window) { Visible = false };
 
         var rows = new LedgerRows(_keys, screenWidth);
-        rows.Title("Bathhouse ledger", [.. Enum.GetValues<LedgerPage>().Select(p => (p.ToString(), p.ToString(), p == _page))]);
+        rows.Title(ModText.Mark("Bathhouse ledger"), [.. Enum.GetValues<LedgerPage>().Select(p => (Caption(p), p.ToString(), p == _page))]);
         if (_page == LedgerPage.Counter) CounterPage(rows, bathhouse);
         else if (_page == LedgerPage.Guests) GuestPages.Guests(rows, bathhouse.Guests);
         else GuestPages.Reviews(rows, bathhouse.Reviews, _reviewsFrom, _keys.Page);
 
         return rows.Build();
     }
+
+    /// <summary>
+    /// A page's tab caption.
+    /// </summary>
+    static string Caption(LedgerPage page) => page switch
+    {
+        LedgerPage.Counter => ModText.Mark("Counter"),
+        LedgerPage.Guests => ModText.Mark("Guests"),
+        _ => ModText.Mark("Reviews"),
+    };
 
     #endregion
 
@@ -165,16 +176,16 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     static void CheckInRows(LedgerRows rows, CheckInView? view)
     {
-        rows.Head("Check-in");
+        rows.Head(ModText.Mark("Check-in"));
         var (status, hint) = view switch
         {
-            null => ("No check-in counter yet.", ""),
-            { Need: CheckInNeed.Clerk } => ("Needs a clerk.", "Select one of your people and press Assign selected: Bathhouse clerk on the counter."),
-            { Need: CheckInNeed.WarmTub } => ("Needs a warm tub with a free seat.",
-                "Switch on a powered steam boiler in this building and keep Water in a store here."),
-            { Need: CheckInNeed.Scrub } => ("Waiting for a dirty tub to be scrubbed.",
-                "The tubs are warm but dirty: their Tub scrubber cleans each once nobody soaks in it. Check the Scrubber row under the tub's Condition."),
-            { } ready => ($"Ready: customers get {Supplies(ready)}.", "Keep towels on a towel rack and soap on a soap shelf in this building."),
+            null => (ModText.Mark("No check-in counter yet."), ""),
+            { Need: CheckInNeed.Clerk } => (ModText.Mark("Needs a clerk."), ModText.Mark("Select one of your people and press Assign selected: Bathhouse clerk on the counter.")),
+            { Need: CheckInNeed.WarmTub } => (ModText.Mark("Needs a warm tub with a free seat."),
+                ModText.Mark("Switch on a powered steam boiler in this building and keep Water in a store here.")),
+            { Need: CheckInNeed.Scrub } => (ModText.Mark("Waiting for a dirty tub to be scrubbed."),
+                ModText.Mark("The tubs are warm but dirty: their Tub scrubber cleans each once nobody soaks in it. Check the Scrubber row under the tub's Condition.")),
+            { } ready => (ModText.Format("Ready: customers get {1}.", Supplies(ready)), ModText.Mark("Keep towels on a towel rack and soap on a soap shelf in this building.")),
         };
         rows.Text(status);
         if (hint.Length > 0) rows.Hint(hint);
@@ -185,10 +196,10 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     static string Supplies(CheckInView view) => (view.Towel, view.Soap) switch
     {
-        (true, true) => "a towel and soap",
-        (true, false) => "a towel but no soap",
-        (false, true) => "soap but no towel",
-        _ => "no towel or soap",
+        (true, true) => ModText.Get("a towel and soap"),
+        (true, false) => ModText.Get("a towel but no soap"),
+        (false, true) => ModText.Get("soap but no towel"),
+        _ => ModText.Get("no towel or soap"),
     };
 
     /// <summary>
@@ -196,10 +207,10 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     void CustomerRows(LedgerRows rows, CounterView view)
     {
-        rows.Head("Customers");
-        string state = view.Open ? "Open: groups come from 6:00 to 22:00." : "Closed: no new groups come.";
-        rows.Switch(state, view.Open ? "Close" : "Open", _keys.Open, view.Open ? "0" : "1");
-        rows.Text($"{view.Groups} groups coming or visiting, {view.Visits} customers in. See them on the Guests page.");
+        rows.Head(ModText.Mark("Customers"));
+        string state = view.Open ? ModText.Mark("Open: groups come from 6:00 to 22:00.") : ModText.Mark("Closed: no new groups come.");
+        rows.Switch(state, view.Open ? ModText.Mark("Close") : ModText.Mark("Open"), _keys.Open, view.Open ? "0" : "1");
+        rows.Text(ModText.Format("{1} groups coming or visiting, {2} customers in. See them on the Guests page.", view.Groups, view.Visits));
     }
 
     /// <summary>
@@ -207,16 +218,16 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     static void PriceRows(LedgerRows rows, CounterView view)
     {
-        rows.Head("Prices");
+        rows.Head(ModText.Mark("Prices"));
         foreach (var service in Priced)
         {
             int percent = view.Percent(service);
             long cats = (long)Math.Round(Pricing.Suggested(service, TubKind.Medium) * percent / 100);
-            string text = $"{service}: {percent}% of suggested, {cats} cats{Unit(service)}";
+            string text = ModText.Format("{1}: {2}% of suggested, {3} cats{4}", Pricing.Shown(service), percent, cats, Unit(service));
             rows.Price(service.ToString(), percent, Pricing.Previous(percent), Pricing.Higher(percent), text);
         }
 
-        rows.Hint($"A medium tub visit with a towel and soap costs {view.VisitPrice} cats.");
+        rows.Hint(ModText.Format("A medium tub visit with a towel and soap costs {1} cats.", view.VisitPrice));
     }
 
     /// <summary>
@@ -224,9 +235,9 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     static string Unit(Service service) => service switch
     {
-        Service.Bath => " (medium tub)",
-        Service.Tea => " a tea set",
-        Service.Massage => " an hour",
+        Service.Bath => " " + ModText.Get("(medium tub)"),
+        Service.Tea => " " + ModText.Get("a tea set"),
+        Service.Massage => " " + ModText.Get("an hour"),
         _ => "",
     };
 
@@ -235,8 +246,8 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     static void RecentRows(LedgerRows rows, CounterView view)
     {
-        rows.Head("Latest customers");
-        if (view.Recent.Length == 0) rows.Hint("No customers yet.");
+        rows.Head(ModText.Mark("Latest customers"));
+        if (view.Recent.Length == 0) rows.Hint(ModText.Mark("No customers yet."));
         foreach (string entry in view.Recent) rows.Hint(entry);
     }
 

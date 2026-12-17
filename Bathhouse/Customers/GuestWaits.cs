@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 
 namespace Bathhouse.Customers;
@@ -10,17 +11,18 @@ public readonly record struct GuestWait(string What, double HoursLeft)
     /// <summary>
     /// The status box's label.
     /// </summary>
-    public string Label => $"Waiting: {What}";
+    public string Label => ModText.Format("Waiting: {1}", ModText.Get(What));
 
     /// <summary>
     /// The status box's value.
     /// </summary>
-    public string Value => $"{Math.Max(0, HoursLeft):0.0} h left";
+    public string Value => ModText.Format("{1} h left", Math.Max(0, HoursLeft).ToString("0.0"));
 
     /// <summary>
     /// The status box's tooltip.
     /// </summary>
-    public string Tooltip => $"This guest is waiting for {What} and gives up after {Math.Max(0, HoursLeft):0.0} more hours.";
+    public string Tooltip =>
+        ModText.Format("This guest is waiting for {1} and gives up after {2} more hours.", ModText.Get(What), Math.Max(0, HoursLeft).ToString("0.0"));
 }
 
 /// <summary>
@@ -52,8 +54,8 @@ public static class GuestWaits
     /// </summary>
     public static GuestWait? Wait(Visit visit) => visit.Phase switch
     {
-        VisitPhase.Arriving when !double.IsNaN(visit.ArrivedAt) => new GuestWait("check-in", Clientele.MostWait - visit.Waited),
-        VisitPhase.TeaWaiting when visit.TeaWait > 0 => new GuestWait("a seat at the tea table", Clientele.MostWait - visit.TeaWait),
+        VisitPhase.Arriving when !double.IsNaN(visit.ArrivedAt) => new GuestWait(ModText.Mark("check-in"), Clientele.MostWait - visit.Waited),
+        VisitPhase.TeaWaiting when visit.TeaWait > 0 => new GuestWait(ModText.Mark("a seat at the tea table"), Clientele.MostWait - visit.TeaWait),
         VisitPhase.Massage => MassageWait(visit),
         _ => null,
     };
@@ -66,8 +68,8 @@ public static class GuestWaits
         if (visit.BedWait <= 0) return null;
 
         double left = Massage.MostWait - visit.BedWait;
-        if (!visit.Lying) return new GuestWait("a massage bed", left);
+        if (!visit.Lying) return new GuestWait(ModText.Mark("a massage bed"), left);
 
-        return visit.Massaged == 0 ? new GuestWait("the attendant", left) : null;
+        return visit.Massaged == 0 ? new GuestWait(ModText.Mark("the attendant"), left) : null;
     }
 }

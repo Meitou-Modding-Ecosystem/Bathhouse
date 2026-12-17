@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -16,7 +17,7 @@ static class RecordKit
     /// <summary>
     /// A new record, as a mod file adds one.
     /// </summary>
-    public static FcsRecord New(string id, FcsRecordType type, string name) => new() { StringId = id, Flags = 0x10, Name = name, RecordType = type };
+    public static FcsRecord New(string id, FcsRecordType type, string name) => new() { StringId = id, Flags = 0x10, Name = ModText.Get(name), RecordType = type };
 
     /// <summary>
     /// The game's record of <paramref name="type"/> with string id <paramref name="id"/>, else the first by string id named
