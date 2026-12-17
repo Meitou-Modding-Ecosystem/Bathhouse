@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 
 namespace Bathhouse.Customers;
@@ -43,9 +44,9 @@ public static class MissingGear
     /// </summary>
     static readonly string[][] Lines =
     [
-        ["My things are gone. Bandits, I bet. I'm leaving.", "Someone cleaned out my locker. This town is crawling with thieves."],
-        ["Where are my clothes? You took them, didn't you!", "Thief! You run a bathhouse to rob your guests!"],
-        ["Give my gear back or bleed for it!", "Thieves! Get them!"],
+        [ModText.Mark("My things are gone. Bandits, I bet. I'm leaving."), ModText.Mark("Someone cleaned out my locker. This town is crawling with thieves.")],
+        [ModText.Mark("Where are my clothes? You took them, didn't you!"), ModText.Mark("Thief! You run a bathhouse to rob your guests!")],
+        [ModText.Mark("Give my gear back or bleed for it!"), ModText.Mark("Thieves! Get them!")],
     ];
 
     /// <summary>
@@ -71,6 +72,6 @@ public static class MissingGear
     {
         var choices = Lines[(int)reaction];
         float roll = Rng.Float(Rng.Hash(world.Seed, Rng.Key(who), purpose, ~Salt ^ (ulong)world.Tick));
-        world.Bark(who, choices[(int)(roll * choices.Length) % choices.Length]);
+        world.Bark(who, ModText.Get(choices[(int)(roll * choices.Length) % choices.Length]));
     }
 }

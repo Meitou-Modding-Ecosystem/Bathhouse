@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 
 namespace Bathhouse.Bathing;
@@ -96,15 +97,15 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
     public void Title(string title, IReadOnlyList<(string Caption, string Page, bool Shown)> tabs)
     {
         float tabsLeft = Width - Margin - 90 - tabs.Count * (TabWidth + 6);
-        Label(title, keys.TitleStyle, tabsLeft - Margin - 8, Margin, Line);
+        Label(ModText.Get(title), keys.TitleStyle, tabsLeft - Margin - 8, Margin, Line);
         for (int k = 0; k < tabs.Count; k++)
         {
             var (caption, page, shown) = tabs[k];
-            var tab = Button(caption, keys.Tab, page, TabWidth, tabsLeft + k * (TabWidth + 6), true, shown ? keys.TabStyle : keys.ButtonStyle);
+            var tab = Button(ModText.Get(caption), keys.Tab, page, TabWidth, tabsLeft + k * (TabWidth + 6), true, shown ? keys.TabStyle : keys.ButtonStyle);
             Add(tab);
         }
 
-        Add(Button("Close", keys.Close, "", 80, Width - Margin - 80, true, keys.ButtonStyle));
+        Add(Button(ModText.Get("Close"), keys.Close, "", 80, Width - Margin - 80, true, keys.ButtonStyle));
         _top += Line + 4;
     }
 
@@ -114,7 +115,7 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
     public void Head(string text)
     {
         _top += 6;
-        Label(text, keys.HeadStyle, Inner, Margin, Line);
+        Label(ModText.Get(text), keys.HeadStyle, Inner, Margin, Line);
         _top += Line;
     }
 
@@ -123,7 +124,7 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
     /// </summary>
     public void Text(string text)
     {
-        Label(text, keys.TextStyle, Inner, Margin, Line);
+        Label(ModText.Get(text), keys.TextStyle, Inner, Margin, Line);
         _top += Line;
     }
 
@@ -132,7 +133,7 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
     /// </summary>
     public void Hint(string text)
     {
-        Label(text, keys.HintStyle, Inner, Margin, Row);
+        Label(ModText.Get(text), keys.HintStyle, Inner, Margin, Row);
         _top += Row;
     }
 
@@ -146,12 +147,12 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
         float left = Margin;
         for (int k = 0; k < cells.Count - 1; k++)
         {
-            Label(Fit(cells[k], widths[k] - 8), style, widths[k] - 8, left, Row);
+            Label(Fit(ModText.Get(cells[k]), widths[k] - 8), style, widths[k] - 8, left, Row);
             left += widths[k];
         }
 
         float last = widths[cells.Count - 1] - 8;
-        foreach (string line in Wrap(cells[^1], last))
+        foreach (string line in Wrap(ModText.Get(cells[^1]), last))
         {
             Label(line, style, last, left, Row);
             _top += Row;
@@ -163,8 +164,8 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
     /// </summary>
     public void Switch(string text, string caption, string action, string argument)
     {
-        Label(text, keys.TextStyle, Inner - 110, Margin, Line);
-        Add(Button(caption, action, argument, 100, Width - Margin - 100, true, keys.ButtonStyle));
+        Label(ModText.Get(text), keys.TextStyle, Inner - 110, Margin, Line);
+        Add(Button(ModText.Get(caption), action, argument, 100, Width - Margin - 100, true, keys.ButtonStyle));
         _top += Line;
     }
 
@@ -176,11 +177,11 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
         float left = Margin;
         foreach (var (caption, action, argument, enabled) in buttons)
         {
-            Add(Button(caption, action, argument, 90, left, enabled, keys.ButtonStyle));
+            Add(Button(ModText.Get(caption), action, argument, 90, left, enabled, keys.ButtonStyle));
             left += 96;
         }
 
-        Label(text, keys.HintStyle, Width - Margin - left - 8, left + 8, Line);
+        Label(ModText.Get(text), keys.HintStyle, Width - Margin - left - 8, left + 8, Line);
         _top += Line;
     }
 
@@ -193,7 +194,7 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
         Add(Button("+", keys.Price, $"{service}:{higher}", Small, Margin + Small + 4, higher != percent, keys.ButtonStyle));
 
         float left = Margin + 2 * Small + 14;
-        Label(text, keys.TextStyle, Width - Margin - left, left, Line);
+        Label(ModText.Get(text), keys.TextStyle, Width - Margin - left, left, Line);
         _top += Line;
     }
 

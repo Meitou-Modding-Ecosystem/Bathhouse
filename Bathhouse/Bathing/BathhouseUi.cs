@@ -1,6 +1,7 @@
 using Bathhouse.Customers;
 using Bathhouse.Records;
 using Bathhouse.Staffing;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 
@@ -23,22 +24,22 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// <summary>
     /// The tooltip of a counter without a clerk.
     /// </summary>
-    const string ClerkTip = "Keep one of your people beside the counter: press Assign selected: Bathhouse clerk with them selected.";
+    static readonly string ClerkTip = ModText.Mark("Keep one of your people beside the counter: press Assign selected: Bathhouse clerk with them selected.");
 
     /// <summary>
     /// The tooltip of a counter without a warm tub.
     /// </summary>
-    const string WarmTip = "No tub in this building is warm with a free seat: switch a powered steam boiler on and keep Water in a store here.";
+    static readonly string WarmTip = ModText.Mark("No tub in this building is warm with a free seat: switch a powered steam boiler on and keep Water in a store here.");
 
     /// <summary>
     /// The tooltip of a counter whose warm tubs are all dirty and wait for their scrubber.
     /// </summary>
-    const string ScrubTip = "The warm tubs here are dirty: their Tub scrubber cleans each once it is empty. The tub's Scrubber row says what they are doing.";
+    static readonly string ScrubTip = ModText.Mark("The warm tubs here are dirty: their Tub scrubber cleans each once it is empty. The tub's Scrubber row says what they are doing.");
 
     /// <summary>
     /// The tooltip of a ready counter.
     /// </summary>
-    const string SuppliesTip = "Customers bathe without a towel or soap the counter and this building's stores lack, for a lower quality and price.";
+    static readonly string SuppliesTip = ModText.Mark("Customers bathe without a towel or soap the counter and this building's stores lack, for a lower quality and price.");
 
     public string Id => BathhouseMod.Id;
 
@@ -73,13 +74,13 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
         var building = context.Building;
         var counter = bathhouse.Counter;
         if (building.Record == Ids.Counter && building.SiteId is { } site)
-            return [CheckInLine(bathhouse.CheckIn(site)), OpenLine(context, bathhouse, site, "check-in"), LedgerLine(site)];
+            return [CheckInLine(bathhouse.CheckIn(site)), OpenLine(context, bathhouse, site, ModText.Mark("check-in")), LedgerLine(site)];
 
         if (building.Record == Ids.ReviewBoard) return ReviewLines(context, bathhouse.Reviews);
         if (building.Record == Ids.TeaTable && building.SiteId is { } table)
-            return [OpenLine(context, bathhouse, table, "tea"), PriceLine(context, Service.Tea, counter.Percent(Service.Tea), Tooltip(Service.Tea))];
+            return [OpenLine(context, bathhouse, table, ModText.Mark("tea")), PriceLine(context, Service.Tea, counter.Percent(Service.Tea), Tooltip(Service.Tea))];
 
-        if (building.Record == Ids.MassageBed && building.SiteId is { } bed) return [OpenLine(context, bathhouse, bed, "massage")];
+        if (building.Record == Ids.MassageBed && building.SiteId is { } bed) return [OpenLine(context, bathhouse, bed, ModText.Mark("massage"))];
         if (building.Record == Ids.MassageStation)
             return [PriceLine(context, Service.Massage, counter.Percent(Service.Massage), Tooltip(Service.Massage))];
         if (bathhouse.Piece(building.SiteId) is not { } view) return [];
@@ -95,10 +96,12 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     {
         bool open = bathhouse.IsOpen(site);
         var flip = new OpenPieceCommand(site, !open) { Tick = 0 };
-        string caption = open ? $"Open for {service} (press to close)" : $"Closed for {service} (press to open)";
+        string caption = open
+            ? ModText.Format("Open for {1} (press to close)", ModText.Get(service))
+            : ModText.Format("Closed for {1} (press to open)", ModText.Get(service));
         string tooltip = open
-            ? "Customers use this. Close it when you run out of what it needs."
-            : "Customers skip this until you open it again.";
+            ? ModText.Get("Customers use this. Close it when you run out of what it needs.")
+            : ModText.Get("Customers skip this until you open it again.");
         return new UiBuildingAction(caption, tooltip, Send(context, flip));
     }
 
@@ -108,8 +111,8 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     static UiBuildingAction AssignLine(UiBuildingContext context, string site, StaffRole role)
     {
         var assign = new AssignStaffCommand(site, role) { Tick = 0 };
-        string tooltip = "Adds this job to the selected characters' jobs (remove it in their jobs panel).";
-        return new UiBuildingAction($"Assign selected: {StaffRoles.Name(role)}", tooltip, Send(context, assign));
+        string tooltip = ModText.Get("Adds this job to the selected characters' jobs (remove it in their jobs panel).");
+        return new UiBuildingAction(ModText.Format("Assign selected: {1}", ModText.Get(StaffRoles.Name(role))), tooltip, Send(context, assign));
     }
 
     /// <summary>
@@ -118,8 +121,10 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     static string Tooltip(Service service)
     {
         long price = (long)Math.Round(Pricing.Suggested(service, TubKind.Small));
-        string what = service == Service.Tea ? "a Tea Set before the soak" : "an hour of massage: a tenth at the attendant's Dexterity 0, all of it at 100";
-        return $"Suggested {price} cats for {what}. Press for the next step.";
+        string what = service == Service.Tea
+            ? ModText.Get("a Tea Set before the soak")
+            : ModText.Get("an hour of massage: a tenth at the attendant's Dexterity 0, all of it at 100");
+        return ModText.Format("Suggested {1} cats for {2}. Press for the next step.", price, what);
     }
 
     /// <summary>
@@ -128,7 +133,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     static UiBuildingAction BatheLine(UiBuildingContext context)
     {
         string tub = context.Building.SiteId!;
-        return new UiBuildingAction("Take a bath", "Sends the selected characters to soak in this tub.", Bathe(context, tub));
+        return new UiBuildingAction(ModText.Get("Take a bath"), ModText.Get("Sends the selected characters to soak in this tub."), Bathe(context, tub));
     }
 
     /// <summary>
@@ -142,9 +147,14 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     static UiBuildingAction BoilerLine(PieceView view)
     {
         var heat = view.Heat;
-        string caption = $"Tubs: {BathhouseSystem.Describe(heat.Heat)}";
-        string tooltip = $"{heat.Lit} of {heat.Boilers} boilers lit, heating {heat.Capacity} seats for {heat.Seats} in tubs; "
-            + $"{heat.Water} Water in store.";
+        string caption = ModText.Format("Tubs: {1}", BathhouseSystem.Describe(heat.Heat));
+        string tooltip = ModText.Format(
+            "{1} of {2} boilers lit, heating {3} seats for {4} in tubs. {5} Water in store.",
+            heat.Lit,
+            heat.Boilers,
+            heat.Capacity,
+            heat.Seats,
+            heat.Water);
         return new UiBuildingAction(caption, tooltip, Nothing);
     }
 
@@ -156,7 +166,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
         foreach (var effect in Soothing.Debuffs.Take(MaxDebuffLines))
         {
             bool kept = bathhouse.Keeps(effect.Id);
-            string caption = $"Soaks clear {effect.Name}: {(kept ? "off" : "on")}";
+            string caption = kept ? ModText.Format("Soaks clear {1}: off", effect.Name) : ModText.Format("Soaks clear {1}: on", effect.Name);
             yield return new UiBuildingAction(caption, effect.Description, Switch(context, effect.Id, !kept));
         }
     }
@@ -172,14 +182,14 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// </summary>
     static UiBuildingAction CheckInLine(CheckInView? view)
     {
-        if (view is not { } now) return new UiBuildingAction("Check-in: starting", null, Nothing);
+        if (view is not { } now) return new UiBuildingAction(ModText.Get("Check-in: starting"), null, Nothing);
 
         return now.Need switch
         {
-            CheckInNeed.Clerk => new UiBuildingAction("Check-in needs: a clerk", ClerkTip, Nothing),
-            CheckInNeed.WarmTub => new UiBuildingAction("Check-in needs: a warm tub", WarmTip, Nothing),
-            CheckInNeed.Scrub => new UiBuildingAction("Check-in needs: a tub scrubbed", ScrubTip, Nothing),
-            _ => new UiBuildingAction($"Check-in: ready, {Supplies(now)}", SuppliesTip, Nothing),
+            CheckInNeed.Clerk => new UiBuildingAction(ModText.Get("Check-in needs: a clerk"), ModText.Get(ClerkTip), Nothing),
+            CheckInNeed.WarmTub => new UiBuildingAction(ModText.Get("Check-in needs: a warm tub"), ModText.Get(WarmTip), Nothing),
+            CheckInNeed.Scrub => new UiBuildingAction(ModText.Get("Check-in needs: a tub scrubbed"), ModText.Get(ScrubTip), Nothing),
+            _ => new UiBuildingAction(ModText.Format("Check-in: ready, {1}", Supplies(now)), ModText.Get(SuppliesTip), Nothing),
         };
     }
 
@@ -188,10 +198,10 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// </summary>
     static string Supplies(CheckInView view) => (view.Towel, view.Soap) switch
     {
-        (true, true) => "towel and soap",
-        (true, false) => "towel, no soap",
-        (false, true) => "soap, no towel",
-        _ => "no towel or soap",
+        (true, true) => ModText.Get("towel and soap"),
+        (true, false) => ModText.Get("towel, no soap"),
+        (false, true) => ModText.Get("soap, no towel"),
+        _ => ModText.Get("no towel or soap"),
     };
 
     /// <summary>
@@ -199,8 +209,8 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// </summary>
     UiBuildingAction LedgerLine(string counter)
     {
-        string caption = ledger.Shows(LedgerPage.Counter) ? "Close the bathhouse ledger" : "Open the bathhouse ledger";
-        string tooltip = "Check-in, opening, prices, the guests now and the last three days' reviews, in a window of their own.";
+        string caption = ledger.Shows(LedgerPage.Counter) ? ModText.Get("Close the bathhouse ledger") : ModText.Get("Open the bathhouse ledger");
+        string tooltip = ModText.Get("Check-in, opening, prices, the guests now and the last three days' reviews, in a window of their own.");
         return new UiBuildingAction(caption, tooltip, () => ledger.Toggle(LedgerPage.Counter, counter));
     }
 
@@ -210,18 +220,18 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// </summary>
     UiBuildingAction[] ReviewLines(UiBuildingContext context, ReviewsNow now)
     {
-        const string rankTip = "A soak scoring 100% or more (bonuses included) earns a point, a complaint loses one; 10 points raise the rank.";
+        string rankTip = ModText.Get("A soak scoring 100% or more (bonuses included) earns a point, a complaint loses one. 10 points raise the rank.");
         var summary = now.Summary;
-        string guests = $"Guests: {summary.Recent} in 3 days ({summary.PerDay:0.0} a day), {summary.Total} in all";
-        string failed = $"Failed to arrive: {summary.Failed} in 3 days";
-        string read = ledger.Shows(LedgerPage.Reviews) ? "Close the reviews" : "Read the reviews";
+        string guests = ModText.Format("Guests: {1} in 3 days ({2} a day), {3} in all", summary.Recent, summary.PerDay.ToString("0.0"), summary.Total);
+        string failed = ModText.Format("Failed to arrive: {1} in 3 days", summary.Failed);
+        string read = ledger.Shows(LedgerPage.Reviews) ? ModText.Get("Close the reviews") : ModText.Get("Read the reviews");
         return
         [
             new UiBuildingAction(now.Rank, rankTip, Nothing),
-            new UiBuildingAction(guests, "Guests who soaked, paid or not.", Nothing),
-            new UiBuildingAction(failed, "Gave up on the way, attacked on the road, found it closed or waited too long at the counter.", Nothing),
+            new UiBuildingAction(guests, ModText.Get("Guests who soaked, paid or not."), Nothing),
+            new UiBuildingAction(failed, ModText.Get("Gave up on the way, attacked on the road, found it closed or waited too long at the counter."), Nothing),
             GroupLimitLine(context, now),
-            new UiBuildingAction(read, "Every guest of the last three game days, with how their visit went.", () => ledger.Toggle(LedgerPage.Reviews)),
+            new UiBuildingAction(read, ModText.Get("Every guest of the last three game days, with how their visit went."), () => ledger.Toggle(LedgerPage.Reviews)),
         ];
     }
 
@@ -233,9 +243,9 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     {
         int most = now.Limit <= 0 || now.Limit > now.Unlocked ? now.Unlocked : now.Limit;
         var next = new GroupLimitCommand(GroupSize.NextLimit(now.Limit, now.Unlocked)) { Tick = 0 };
-        string tooltip = "The most bathers a group brings, never more than the tub seats in the building plus 2. Each rank unlocks 2 more. "
-            + "Press for the next step.";
-        return new UiBuildingAction($"Most bathers per group: {most} of {now.Unlocked} unlocked", tooltip, Send(context, next));
+        string tooltip = ModText.Get("The most bathers a group brings, never more than the tub seats in the building plus 2. Each rank unlocks 2 more. "
+            + "Press for the next step.");
+        return new UiBuildingAction(ModText.Format("Most bathers per group: {1} of {2} unlocked", most, now.Unlocked), tooltip, Send(context, next));
     }
 
     /// <summary>
@@ -244,7 +254,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     static UiBuildingAction PriceLine(UiBuildingContext context, Service service, int percent, string tooltip)
     {
         var next = new PriceCommand(service, Pricing.Next(percent)) { Tick = 0 };
-        return new UiBuildingAction($"{service} price: {percent}% of suggested", tooltip, Send(context, next));
+        return new UiBuildingAction(ModText.Format("{1} price: {2}% of suggested", Pricing.Shown(service), percent), tooltip, Send(context, next));
     }
 
     /// <summary>

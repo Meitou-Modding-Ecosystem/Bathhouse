@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
@@ -27,18 +28,18 @@ static class MachineRecords
     /// </summary>
     static readonly Spec[] Specs =
     [
-        new(Ids.TowelLoom, Ids.TowelLoomWork, "Towel Loom", "2016-gamedata.base", "Fabric Loom (hemp)", "2018-gamedata.base", "Textiles hemp",
+        new(Ids.TowelLoom, Ids.TowelLoomWork, ModText.Mark("Towel Loom"), "2016-gamedata.base", "Fabric Loom (hemp)", "2018-gamedata.base", "Textiles hemp",
             [new("584-gamedata.base", 10, 50)], [new(Ids.Towel, 10)],
-            "Weaves fabric into thick towels, two from each bolt. Give one of your people its operate job and keep it in fabric."),
-        new(Ids.SoapPress, Ids.SoapPressWork, "Soap Press", "52163-rebirth.mod", "Hemp Processor", "52158-rebirth.mod", "drugs",
+            ModText.Mark("Weaves fabric into thick towels, two from each bolt. Give one of your people its operate job and keep it in fabric.")),
+        new(Ids.SoapPress, Ids.SoapPressWork, ModText.Mark("Soap Press"), "52163-rebirth.mod", "Hemp Processor", "52158-rebirth.mod", "drugs",
             [new("1965-gamedata.base", 10, 100)], [new(Ids.Soap, 10)],
-            "Presses hemp into bars of soap, one hemp a bar. Give one of your people its operate job and keep it in hemp."),
-        new(Ids.TeaDryer, Ids.TeaDryerWork, "Tea Dryer", "50922-rebirth.mod", "Biofuel Distillery (Hemp)", "50921-rebirth.mod", "hemp to fuel",
+            ModText.Mark("Presses hemp into bars of soap, one hemp a bar. Give one of your people its operate job and keep it in hemp.")),
+        new(Ids.TeaDryer, Ids.TeaDryerWork, ModText.Mark("Tea Dryer"), "50922-rebirth.mod", "Biofuel Distillery (Hemp)", "50921-rebirth.mod", "hemp to fuel",
             [new("42309-changes_otto.mod", 10, 100)], [new(Ids.GreenfruitTea, 10)],
-            "Slices and dries greenfruit into greenfruit tea. Give one of your people its operate job and keep it in greenfruit."),
-        new(Ids.Kiln, Ids.KilnWork, "Pottery Kiln", "1944-gamedata.base", "Cooking Stove", "2018-gamedata.base", "Textiles hemp",
+            ModText.Mark("Slices and dries greenfruit into greenfruit tea. Give one of your people its operate job and keep it in greenfruit.")),
+        new(Ids.Kiln, Ids.KilnWork, ModText.Mark("Pottery Kiln"), "1944-gamedata.base", "Cooking Stove", "2018-gamedata.base", "Textiles hemp",
             [new("1515-gamedata.base", 10, 100)], [new(Ids.Teaware, 5)],
-            "Fires raw stone into teaware. Give one of your people its operate job and keep it in raw stone."),
+            ModText.Mark("Fires raw stone into teaware. Give one of your people its operate job and keep it in raw stone.")),
     ];
 
     /// <summary>
@@ -99,7 +100,7 @@ static class MachineRecords
 
         RecordKit.Links(record, "functionality", (work, 0, 0));
         record.Strings["building category"] = RecordKit.BuildCategory;
-        record.Strings["Description"] = spec.Text;
+        record.Strings["Description"] = ModText.Get(spec.Text);
         record.Bools["creates player town"] = true;
         return record;
     }
@@ -166,10 +167,10 @@ static class MachineRecords
     /// </summary>
     static FcsRecord Washer(GameDatabase game)
     {
-        var spec = new Spec(Ids.WashingMachine, Ids.WasherWork, "Washing Machine", "52162-rebirth.mod", "Sake Still", "", "", [], [],
-            "Washes dirty towels and robes clean, one bar of soap for four. Queue Towel and Robe washes at it like a crafting bench (Repeat"
+        var spec = new Spec(Ids.WashingMachine, Ids.WasherWork, ModText.Mark("Washing Machine"), "52162-rebirth.mod", "Sake Still", "", "", [], [],
+            ModText.Mark("Washes dirty towels and robes clean, one bar of soap for four. Queue Towel and Robe washes at it like a crafting bench (Repeat"
             + " Queue keeps it going) and give one of your people its operate job. A Laundry runner (panel button) fetches dirty goods from the"
-            + " hampers for the queued washes, keeps it in soap and takes towels to the racks and robes to the lockers.");
+            + " hampers for the queued washes, keeps it in soap and takes towels to the racks and robes to the lockers."));
         return Building(game, spec, Ids.WasherWork);
     }
 
@@ -178,9 +179,9 @@ static class MachineRecords
     /// </summary>
     static FcsRecord TeaBench(GameDatabase game)
     {
-        var spec = new Spec(Ids.TeaBench, Ids.TeaBenchWork, "Tea Bench", "1944-gamedata.base", "Cooking Stove", "", "", [], [],
-            "Brews greenfruit tea and Water in teaware into tea sets for the tea tables. It only brews in a building with a lit steam boiler"
-            + " and Water, like the tubs. Craft at it like a cooking stove; haulers take the sets to a tea set cabinet.");
+        var spec = new Spec(Ids.TeaBench, Ids.TeaBenchWork, ModText.Mark("Tea Bench"), "1944-gamedata.base", "Cooking Stove", "", "", [], [],
+            ModText.Mark("Brews greenfruit tea and Water in teaware into tea sets for the tea tables. It only brews in a building with a lit steam boiler"
+            + " and Water, like the tubs. Craft at it like a cooking stove; haulers take the sets to a tea set cabinet."));
         return Building(game, spec, Ids.TeaBenchWork);
     }
 
@@ -193,15 +194,17 @@ static class MachineRecords
         var model = FurnitureRecords.OwnLook(game, Ids.Boiler)
             ?? RecordKit.Model(game, FcsRecordType.Building, "5369-furniture_otto.mod", "Boiler Tank");
         var lights = RecordKit.Model(game, FcsRecordType.BuildingFunctionality, "5358-gamedata.base", "Lights");
-        var record = RecordKit.Copy(model, Ids.Boiler, "Steam Boiler", "functionality");
+        var record = RecordKit.Copy(model, Ids.Boiler, ModText.Mark("Steam Boiler"), "functionality");
 
         RecordKit.Links(record, "functionality", (lights.StringId, 0, 0));
         record.Ints["power output"] = -BoilerDraw;
         RecordKit.Links(record, "construction", ("42159-gamedata.base", BoilerPlates, 0));
         record.Strings["building category"] = RecordKit.BuildCategory;
-        record.Strings["Description"] = "Heats the tubs in its building while it is switched on and powered. It drinks Water every day"
+        record.Strings["Description"] = ModText.Format(
+            "Heats the tubs in its building while it is switched on and powered. It drinks Water every day"
             + " from the building's stores, so build a bathhouse water tank beside it."
-            + $" Each boiler heats {BathhouseSettings.DefaultSeatsPerBoiler} bathers' seats.";
+            + " Each boiler heats {1} bathers' seats.",
+            BathhouseSettings.DefaultSeatsPerBoiler);
         record.Bools["creates player town"] = true;
         EffectRecords.Attach(record, Ids.Boiler);
         return record;
@@ -223,7 +226,7 @@ static class MachineRecords
     static FcsRecord CisternWork(GameDatabase game)
     {
         var model = RecordKit.Model(game, FcsRecordType.BuildingFunctionality, "1926-gamedata.base", "well");
-        var record = RecordKit.Copy(model, Ids.CisternWork, "Water Cistern", "consumes", "produces");
+        var record = RecordKit.Copy(model, Ids.CisternWork, ModText.Mark("Water Cistern"), "consumes", "produces");
 
         record.Ints["function"] = RefineryFunction;
         record.Ints["max operators"] = 0;
@@ -241,7 +244,7 @@ static class MachineRecords
     {
         var standIn = RecordKit.Model(game, FcsRecordType.Building, "1950-gamedata.base", "Old Water Tower");
         var model = FurnitureRecords.OwnLook(game, Ids.Cistern) ?? standIn;
-        var record = RecordKit.Copy(model, Ids.Cistern, "Water Cistern", "functionality", "upgrades to", "limit inventory");
+        var record = RecordKit.Copy(model, Ids.Cistern, ModText.Mark("Water Cistern"), "functionality", "upgrades to", "limit inventory");
 
         if (model != standIn) KeepCost(standIn, record);
         if (model != standIn) FurnitureRecords.AddFrontNodes(record, Ids.Cistern);
@@ -250,8 +253,8 @@ static class MachineRecords
         record.Ints["max operators"] = 0;
         record.Floats["output rate"] = 0;
         record.Strings["building category"] = RecordKit.BuildCategory;
-        record.Strings["Description"] = "Holds Water for your haulers to draw from, as from a well. Give one of your people its Water carrier job"
-            + " (Shift + right click, or the panel button) and they fill it from your wells.";
+        record.Strings["Description"] = ModText.Get("Holds Water for your haulers to draw from, as from a well. Give one of your people its Water carrier job"
+            + " (Shift + right click, or the panel button) and they fill it from your wells.");
         record.Bools["creates player town"] = true;
         return record;
     }
@@ -273,7 +276,7 @@ static class MachineRecords
     static FcsRecord RackWork(GameDatabase game)
     {
         var model = RecordKit.Model(game, FcsRecordType.BuildingFunctionality, "1926-gamedata.base", "well");
-        var record = RecordKit.Copy(model, Ids.UsedTeaRackWork, "Used Tea Rack", "consumes", "produces");
+        var record = RecordKit.Copy(model, Ids.UsedTeaRackWork, ModText.Mark("Used Tea Rack"), "consumes", "produces");
 
         record.Ints["function"] = RefineryFunction;
         record.Ints["max operators"] = 0;
@@ -292,7 +295,7 @@ static class MachineRecords
     {
         var standIn = RecordKit.Model(game, FcsRecordType.Building, "3470-otto.mod", "Shelf");
         var model = FurnitureRecords.OwnLook(game, Ids.UsedTeaRack) ?? standIn;
-        var record = RecordKit.Copy(model, Ids.UsedTeaRack, "Used Tea Rack", "functionality", "upgrades to", "limit inventory");
+        var record = RecordKit.Copy(model, Ids.UsedTeaRack, ModText.Mark("Used Tea Rack"), "functionality", "upgrades to", "limit inventory");
 
         if (model != standIn) KeepCost(standIn, record);
         if (model != standIn) FurnitureRecords.AddFrontNodes(record, Ids.UsedTeaRack);
@@ -301,9 +304,9 @@ static class MachineRecords
         record.Ints["max operators"] = 0;
         record.Floats["output rate"] = 0;
         record.Strings["building category"] = RecordKit.BuildCategory;
-        record.Strings["Description"] = "Rinses Used Tea Sets into Teaware, one an hour, on its own while the building has hot water. Holds 20"
+        record.Strings["Description"] = ModText.Get("Rinses Used Tea Sets into Teaware, one an hour, on its own while the building has hot water. Holds 20"
             + " used sets and 20 rinsed Teaware. The Tea server brings used sets; give one of your people its Auto-Haul job to fill it and to"
-            + " carry the Teaware to a teaware shelf.";
+            + " carry the Teaware to a teaware shelf.");
         record.Bools["creates player town"] = true;
         return record;
     }

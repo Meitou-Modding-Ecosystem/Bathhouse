@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Bathhouse.Customers;
 using Bathhouse.Staffing;
+using GutenStructure.Localisation;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
@@ -280,8 +281,8 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             if (CustomerTypes.Find(key) is { } kind && Send(world, tubs, kind, tea)) continue;
 
             world.Post(tea
-                ? $"Bathhouse: no {key} group sent for tea (needs a known kind with a source, and an open tea table)."
-                : $"Bathhouse: no {key} group sent (needs a known kind with a source, and an open counter or tea table).");
+                ? ModText.Format("Bathhouse: no {1} group sent for tea (needs a known kind with a source, and an open tea table).", key)
+                : ModText.Format("Bathhouse: no {1} group sent (needs a known kind with a source, and an open counter or tea table).", key));
         }
 
         _sendKinds.Clear();
@@ -308,7 +309,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             if (_soaks.Send(world, slot, tub, player: true)) continue;
 
             var heat = _heating.Of(tub.Building);
-            string why = heat.Warm ? "This tub is full." : $"The water is cold: {Describe(heat.Heat)}.";
+            string why = heat.Warm ? ModText.Get("This tub is full.") : ModText.Format("The water is cold: {1}.", Describe(heat.Heat));
             world.Bark(world.Characters.IdOf(slot), why);
         }
     }
@@ -358,13 +359,13 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// </summary>
     public static string Describe(Heat heat) => heat switch
     {
-        Heat.Hot => "hot",
-        Heat.Lukewarm => "lukewarm, more seats than the boilers heat",
-        Heat.Outdoors => "a tub needs a building with a steam boiler",
-        Heat.NoBoiler => "no steam boiler in this building",
-        Heat.BoilerOff => "the steam boiler is switched off",
-        Heat.NoPower => "the steam boiler has no power",
-        _ => "no Water in this building's tanks",
+        Heat.Hot => ModText.Get("hot"),
+        Heat.Lukewarm => ModText.Get("lukewarm, more seats than the boilers heat"),
+        Heat.Outdoors => ModText.Get("a tub needs a building with a steam boiler"),
+        Heat.NoBoiler => ModText.Get("no steam boiler in this building"),
+        Heat.BoilerOff => ModText.Get("the steam boiler is switched off"),
+        Heat.NoPower => ModText.Get("the steam boiler has no power"),
+        _ => ModText.Get("no Water in this building's tanks"),
     };
 
     #endregion
