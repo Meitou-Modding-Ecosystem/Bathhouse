@@ -42,7 +42,7 @@ public static class Cisterns
     public static int? Room(World world, BuildSite cistern) => Tank(world, cistern) is { } tank ? Math.Max(0, tank.Recipe.Capacity - tank.Count) : null;
 
     /// <summary>
-    /// The nearest of the player's finished wells (a machine, not a storage or a cistern, whose output holds Water) within <paramref name="reach"/>
+    /// The nearest of the cistern owner's finished wells (a machine, not a storage or a cistern, whose output holds Water) within <paramref name="reach"/>
     /// of the cistern (ties: the lower site id); null for none.
     /// </summary>
     public static BuildSite? Well(World world, BuildSite cistern, float reach) =>
@@ -50,7 +50,7 @@ public static class Cisterns
             .Where(m => !m.Data.IsStorage && m.Output is { Count: > 0 } o && o.Recipe.Item == FurnitureRecords.Water)
             .Select(m => world.Buildings.Find(m.Site))
             .OfType<BuildSite>()
-            .Where(s => s.Record != Ids.Cistern && s.Complete && !s.Destroyed && s.Owner == world.Player.Faction)
+            .Where(s => s.Record != Ids.Cistern && s.Complete && !s.Destroyed && s.Owner == cistern.Owner)
             .Where(s => Soaks.Flat(s.Position, cistern.Position) <= reach)
             .OrderBy(s => Soaks.Flat(s.Position, cistern.Position))
             .ThenBy(s => s.Id, StringComparer.Ordinal)

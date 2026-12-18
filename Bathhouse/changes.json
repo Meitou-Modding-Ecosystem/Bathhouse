@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.0",
+    "lines": [
+      "Multiplayer: every clan runs its own bathhouse, with its own prices, open switch, ledger, reviews and rank, and its customers pay that clan.",
+      "Joined players see the bathhouse's panels, bars, ledger and waiting guests, and their buttons work.",
+      "Needs Meitou 0.28.0 or newer."
+    ]
+  },
+  {
     "version": "0.4.0",
     "lines": [
       "Bathhouse now speaks every language Kenshi ships: German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Chinese."

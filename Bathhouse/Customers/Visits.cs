@@ -275,6 +275,12 @@ public sealed class CustomerGroup
     /// Whether its members have visits.
     /// </summary>
     public bool Enlisted { get; set; }
+
+    /// <summary>
+    /// The faction whose bathhouse the group came to (<see cref="Business.Unclaimed"/> for one read from a save older than layout 13, until the
+    /// first step gives it its counter's owner).
+    /// </summary>
+    public int Owner { get; set; } = Business.Unclaimed;
 }
 
 /// <summary>

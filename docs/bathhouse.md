@@ -1,7 +1,7 @@
 # Bathhouse
 
-Build and run a bathhouse. Design: [Bathhouse mod design](https://claude.ai/artifact/2crHg6Fv1FBEdgfAkrdvC8); tracking issue #1. Targets the
-Meitou 0.22.2 nightly (`gameVersion` `>=0.22.2`): its data phase and status effects are not in 0.22.1.
+Build and run a bathhouse. Design: [Bathhouse mod design](https://claude.ai/artifact/2crHg6Fv1FBEdgfAkrdvC8); tracking issue #1. Needs
+Meitou 0.28.0 (`gameVersion` `>=0.28.0`, `apiVersion` 9): mod commands and snapshot extras ([Multiplayer](#multiplayer)) are not in 0.27.
 
 ## Records
 
@@ -213,7 +213,7 @@ following the water's heat needs an engine hook.
   price at or under tolerance x suggested; above it with chance e^(-8 (ratio / tolerance - 1)), 13% at a quarter over, else it leaves.
 - **Quality and payment** (`Quality`): 1 less 0.5 x the lukewarm share of the soak, 0.15 a game hour waited (at most 0.3), 0.3 for a soak cut
   short by cold, 0.2 for a dirty tub, 0.1 without a towel, 0.1 without soap, 0.1 without a robe, plus 0.01 for each finished decoration in the tub's building (`Decorations`: review board, zen garden, wall art, tapestry, statue, towel hanger, tea set display, monkey wall art, Okran diorama, bonedog and gorillo statues, and every building listed under `enable buildings` by a research named "Interior Decorating Items and Houseplants", trimmed and ignoring case, as Universal Wasteland Expansion has, read from the loaded data; at most 0.1) and 0.1 for each step up in bath size (`Quality.SizeBonus`: medium, oil and blood +0.1, large +0.2), never above 1. At or above 0.8 the customer owes the full price, below it price x quality / 0.8. Check-in prefers a
-  clean tub. After a good enough soak it may take a massage, then pays what it owes (added to the player's money and posted).
+  clean tub. After a good enough soak it may take a massage, then pays what it owes (added to the money of the faction whose counter it came to, and posted to that faction).
 - **Tea visits** (`TeaVisits`, phase `TeaWaiting`): a guest come for tea walks to 60 units outside the first door of its tea table's building
   (along the door leaf's way through, on the side away from the building's middle; in front of the table when it stands outside or the door's
   place is unknown) and waits there while no seat has a Tea Set. As soon as the nearest open tea table of the player's within 3000 units of
@@ -252,8 +252,9 @@ following the water's heat needs an engine hook.
   the game healed of each part since the last check, out of the part's treated damage, so it heals 4 times as fast. No chair
   of the mod has the Chair function (17) or a chair spot, so "Sit when idle" never picks one.
 - **Complaints** (`Complaints`): a quality under the kind's demand (or a long wait) pays nothing; the customer's faction loses relation per
-  complaint towards the player's (`PlayerRelations.Add`), at most the daily cap per faction. With the fight chance (twice for rowdy kinds) it
-  picks a fight: its squad gets a TEMP_ENEMY tag for each of the player's people within 300 units, never the faction.
+  complaint towards the faction whose bathhouse it visited (`PlayerRelations.Add`), at most the daily cap per pair of factions. With the fight
+  chance (twice for rowdy kinds) it picks a fight: its squad gets a TEMP_ENEMY tag for each of that faction's people within 300 units, never
+  the faction.
 - **Barks** (`Barks`): two lines per kind for getting into a tub, cold water, a complaint, leaving happy, the price and a fight; townsfolk also
   for coming in after work. English only (the
   engine has no translation catalog for mods).
@@ -346,7 +347,7 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
   no job (off shift), stand within 3000 units of the counter, have that tub's visit price in its household's purse and not have come in the
   last 24 game hours (not saved). It says a "relax after a hard day's work" line, gets a visit in a group of its own (`bathhouse.residents.<n>`,
   kind `residents`, no platoon; outside the 2-group cap) and goes through the visit as any customer. It pays from its household's purse (as much
-  as is in it) into the player's money; an unhappy one leaves without paying but costs no relation and never fights. A resident on a visit
+  as is in it) into the counter's (a tub sent to: the tub's) owner's money; an unhappy one leaves without paying but costs no relation and never fights. A resident on a visit
   does not staff the counter.
 - **Paying for everything**: a resident takes tea, a massage or a bath at check-in only when its household's purse holds the whole bill so far
   (what it owes plus the new price); check-in turns away one that can't pay. A resident the player orders into a tub pays that tub's visit
@@ -418,6 +419,23 @@ Bathhouse Basics also enables the Towel and Bathhouse Robe washes, Tea Service t
 the crafts a finished research has enabled (MeitouClient `ProductionSystem.CanCraft`, the original's bench too), so without it the washing
 machine and the tea bench show no recipe.
 
+## Multiplayer
+
+In a shared game every clan runs its own bathhouse (`Played`, `Customers/Business`, `Network/`), as Open Arms does:
+
+- **Businesses**: open switch, prices, next group, latest payments, review book and rank are kept per faction (`Clientele.Of`). Each played
+  faction gets groups at its own finished open counter or tea table (`Spawner.OpenCounter`, kinds at peace with that faction), staffed by its
+  own people; a group remembers its owner, and the owner gets the money, the messages, the rank points and the complaints' relation loss.
+- **Commands** (`Network/Commands`): every command is registered with a codec and a server check. Bathe, open piece and assign staff need a
+  piece the sender's faction owns, and send only the sender's selected characters of the piece owner's faction (the seat's selection on the
+  server); open, price and group limit change the sender's own business; the debuff switches any seat (shared by all, like the settings); the
+  debug send-customers row only the host.
+- **View** (`Network/BathhouseView`, snapshot extra `view`): the system builds it once a game second (pieces, bars, check-ins, closed pieces,
+  kept debuffs, waiting guests, each faction's counter, guest list and reviews), `ViewSource` publishes it and `ViewFeed` takes it from the
+  shown snapshot. Every panel line, bar, ledger page and status box reads it, never the system, so they work on a joined player's game; the
+  ledger and review board show the viewer's own faction's business. Text built on the server (guest list, ledger lines) is in the host's
+  language.
+
 ## Panel order
 
 On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Bathing/PanelOrder.cs`), every Bathhouse panel line shows above other mods'
@@ -428,14 +446,16 @@ building panel buttons (priority 10), in its own order. Without it the lines kee
 `BathhouseSettings`, on the Settings screen's Mods page: seats per boiler (4), Water per boiler a day (2), soak length by tub (small 2 h,
 medium 3, large 4, oil and blood 3), Soothed buff (3 days), soaks clear debuffs (on), towels kept (80%), hours between customers (6), most bathers per group (3),
 relation lost per complaint (1), most relation lost a day (5), fight chance (5%). Prices and the open switch are on the counter, saved with the
-game (sidecar version 10, which saves each tea customer's seat; 9 saved each used tub's uses (older sidecars' dirty tubs come back with none left); 8 added the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
+game (sidecar version 13, which saves a business per faction and each group's owner (older sidecars' one business goes to the host's faction at
+the first step); 10 saved each tea customer's seat; 9 saved each used tub's uses (older sidecars' dirty tubs come back with none left); 8 added the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
 
 ## Tests
 
 `Bathhouse.Tests/RecordTests` applies the records to the installed game (`KENSHI_PATH`; skipped without one) and checks links, machine data,
 research, the goals' lists, the customer kinds' squads and factions and that each bather template makes its size at any Squad size.
 `BathingTests` checks the heat rule, the bath and floor scrub clips' timing, which races get the clips, seats, the towel roll's split, which effects a soak clears, soak lengths and the sidecar round trip.
-`GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit.
+`GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit. `NetworkTests` checks every
+command's registration, round trip and server check, a clan's own business, old saves handing theirs to the host, and the view's round trip.
 `CustomerTests` checks price acceptance, the group size cap, the price steps, quality and pay, the complaints' cap, demand and the barks.
 `WorkSpotTests` checks every worked piece's front against its model. `StaffTests` checks tub clean uses (a party filling a fresh tub, the scrub, old saves), the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
 checks who is a resident, the evening, who is invited and the purse payment. `BathingTests`

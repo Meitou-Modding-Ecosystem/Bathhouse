@@ -43,10 +43,10 @@ public static class Spawner
     public static Vector3 FrontOf(BuildSite counter) => counter.Position + Vector3.Transform(new Vector3(0, 0, Front), counter.Rotation);
 
     /// <summary>
-    /// The first finished counter switched open in a building with a warm tub; null for none.
+    /// The first finished counter of <paramref name="faction"/>'s switched open in a building with a warm tub; null for none.
     /// </summary>
-    public static BuildSite? OpenCounter(World world, Func<string?, bool> warm, Func<string, bool> open) =>
-        world.Buildings.All.FirstOrDefault(s => IsCounter(s) && open(s.Id) && s.Parent is not null && warm(s.Parent));
+    public static BuildSite? OpenCounter(World world, int faction, Func<string?, bool> warm, Func<string, bool> open) =>
+        world.Buildings.All.FirstOrDefault(s => IsCounter(s) && s.Owner == faction && open(s.Id) && s.Parent is not null && warm(s.Parent));
 
     /// <summary>
     /// Whether a site is a finished check-in counter.
@@ -64,13 +64,13 @@ public static class Spawner
     public const float HigherChance = 0.3f;
 
     /// <summary>
-    /// A kind that may come now, picked by the world's random numbers among the spawnable kinds whose faction is not hostile to the player's
-    /// either way: with <see cref="HigherChance"/> one of the kinds above rank 1 that <paramref name="rank"/> has unlocked, else an everyday one
+    /// A kind that may come to <paramref name="owner"/>'s bathhouse now, picked by the world's random numbers among the spawnable kinds whose
+    /// faction is not hostile to the owner's either way: with <see cref="HigherChance"/> one of the kinds above rank 1 that <paramref name="rank"/> has unlocked, else an everyday one
     /// (rank 1); the other pool when one is empty; null for none.
     /// </summary>
-    public static CustomerType? Pick(World world, PopulationData data, int serial, RngPurpose purpose, int rank)
+    public static CustomerType? Pick(World world, PopulationData data, int serial, RngPurpose purpose, int rank, int owner)
     {
-        var welcome = CustomerTypes.All.Where(k => k.Reputation <= rank && Welcome(world, data, k)).ToList();
+        var welcome = CustomerTypes.All.Where(k => k.Reputation <= rank && Welcome(data, k, owner)).ToList();
         var everyday = welcome.Where(k => k.Reputation <= Standing.FirstRank).ToList();
         var higher = welcome.Where(k => k.Reputation > Standing.FirstRank).ToList();
         if (welcome.Count == 0) return null;
@@ -94,12 +94,12 @@ public static class Spawner
     }
 
     /// <summary>
-    /// Whether a kind can be sent: it has a template, and its faction exists and is at peace with the player's.
+    /// Whether a kind can be sent to <paramref name="player"/>'s bathhouse: it has a template, and its faction exists and is at peace with the
+    /// player's faction.
     /// </summary>
-    public static bool Welcome(World world, PopulationData data, CustomerType kind)
+    public static bool Welcome(PopulationData data, CustomerType kind, int player)
     {
         int faction = data.FactionIndex(kind.Faction);
-        int player = world.Player.Faction;
         if (!kind.Spawnable || faction < 0 || player < 0) return false;
 
         return !data.Relations.IsHostile(faction, player) && !data.Relations.IsHostile(player, faction);

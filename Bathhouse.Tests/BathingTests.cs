@@ -93,7 +93,7 @@ public sealed class BathingTests
             new PriceCommand(Service.Towel, 150) { Tick = 0 },
             new PriceCommand(Service.Massage, 200) { Tick = 0 },
         ];
-        first.Inputs(null!, commands);
+        first.Inputs(Host(), commands);
         var saved = Saved(first);
 
         var second = NewSystem();
@@ -109,17 +109,10 @@ public sealed class BathingTests
         var old = NewSystem();
         old.Read(new MemoryStream(Version2(open: false, bath: 75, towel: 150, soap: 200)));
 
-        var now = NewSystem();
-        SimCommand[] commands =
-        [
-            new OpenCommand(false) { Tick = 0 },
-            new PriceCommand(Service.Bath, 75) { Tick = 0 },
-            new PriceCommand(Service.Towel, 150) { Tick = 0 },
-            new PriceCommand(Service.Soap, 200) { Tick = 0 },
-        ];
-        now.Inputs(null!, commands);
-
-        Assert.Equal(Saved(now), Saved(old));
+        var business = old.Business(Business.Unclaimed);
+        int[] percents = [.. Enum.GetValues<Service>().Select(business.Prices.Percent)];
+        Assert.False(business.Open);
+        Assert.Equal([75, 150, 200, 100, 100], percents);
     }
 
     /// <summary>
@@ -148,6 +141,16 @@ public sealed class BathingTests
     /// A system over empty population data.
     /// </summary>
     static BathhouseSystem NewSystem() => new(RngPurpose.Test, new PopulationData { Db = new GameDatabase(), Sites = [], Factions = [] });
+
+    /// <summary>
+    /// A world the host plays at faction 2.
+    /// </summary>
+    static World Host()
+    {
+        var world = new World(new WorldSettings(), new OpenGroundWalkability((_, _) => 0));
+        world.Player.Faction = 2;
+        return world;
+    }
 
     /// <summary>
     /// The system's sidecar bytes.
