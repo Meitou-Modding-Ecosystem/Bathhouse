@@ -4,20 +4,23 @@ using Meitou.Simulation;
 namespace Bathhouse.Customers;
 
 /// <summary>
-/// The customers' part of the sidecar (layout versions 2 to 12) and of the state hash: open, prices, schedule, the complaints' day, groups, visits
+/// The customers' part of the sidecar (layout versions 2 to 13) and of the state hash: open, prices, schedule, the complaints' day, groups, visits
 /// and, from version 3, the tea and massage prices, the visits' massage and the dirty tubs (from version 9 the used tubs with their uses); from version 4, the visits' towel and soap; from
-/// version 6, the guest book (not hashed); from version 7, the visits' tea; from version 11, the groups' and visits' plans.
+/// version 6, the guest book (not hashed); from version 7, the visits' tea; from version 11, the groups' and visits' plans; from version 13, one
+/// business per faction (open, prices, schedule, book, rank) and each group's owner.
 /// </summary>
 public static class ClienteleSave
 {
+    /// <summary>
+    /// The first layout with a business per faction.
+    /// </summary>
+    public const int Businesses = 13;
+
     /// <summary>
     /// Writes the customers' state.
     /// </summary>
     public static void Write(BinaryWriter w, Clientele clientele, TubCare care)
     {
-        w.Write(clientele.Open);
-        foreach (var service in Enum.GetValues<Service>()) w.Write(clientele.Prices.Percent(service));
-        w.Write(clientele.NextGroupAt);
         w.Write(clientele.Serial);
         WriteComplaints(w, clientele.Complaints);
         WriteGroups(w, clientele.Groups);
@@ -29,37 +32,100 @@ public static class ClienteleSave
             w.Write(uses);
         }
 
-        clientele.Book.Write(w);
         w.Write(clientele.Closed.Count);
         foreach (string piece in clientele.Closed) w.Write(piece);
-        w.Write(clientele.Standing.Rank);
-        w.Write(clientele.Standing.Points);
-        w.Write(clientele.Standing.GroupLimit);
+        w.Write(clientele.Businesses.Count);
+        foreach (var (faction, business) in clientele.Businesses)
+        {
+            w.Write(faction);
+            WriteBusiness(w, business);
+        }
     }
 
     /// <summary>
-    /// Reads the customers' state written by <see cref="Write"/> in layout <paramref name="version"/> (2: bath, towel and soap prices only).
+    /// Writes one faction's business.
+    /// </summary>
+    static void WriteBusiness(BinaryWriter w, Business business)
+    {
+        w.Write(business.Open);
+        foreach (var service in Enum.GetValues<Service>()) w.Write(business.Prices.Percent(service));
+        w.Write(business.NextGroupAt);
+        business.Book.Write(w);
+        w.Write(business.Standing.Rank);
+        w.Write(business.Standing.Points);
+        w.Write(business.Standing.GroupLimit);
+    }
+
+    /// <summary>
+    /// Reads the customers' state written by <see cref="Write"/> in layout <paramref name="version"/>; a layout before <see cref="Businesses"/>
+    /// kept one business, read as <see cref="Business.Unclaimed"/>.
     /// </summary>
     public static void Read(BinaryReader r, Clientele clientele, TubCare care, int version)
     {
         clientele.Clear();
-        clientele.Open = r.ReadBoolean();
-        foreach (var service in Services(version)) clientele.Prices.Set(service, r.ReadInt32());
-        clientele.NextGroupAt = r.ReadDouble();
+        if (version < Businesses)
+        {
+            ReadOne(r, clientele, care, version);
+            return;
+        }
+
         clientele.Serial = r.ReadInt32();
         ReadComplaints(r, clientele.Complaints);
         ReadGroups(r, clientele, version);
         ReadVisits(r, clientele, version);
         care.Restore(ReadTubUses(r, version));
-        if (version >= 6) clientele.Book.Read(r);
-        else clientele.Book.Clear();
-        int closed = version >= 8 ? r.ReadInt32() : 0;
-        for (int k = 0; k < closed; k++) clientele.Closed.Add(r.ReadString());
-        clientele.Standing.Clear();
+        ReadClosed(r, clientele);
+        int count = r.ReadInt32();
+        for (int k = 0; k < count; k++)
+        {
+            int faction = r.ReadInt32();
+            clientele.Restore(faction, ReadBusiness(r));
+        }
+    }
+
+    /// <summary>
+    /// Reads one faction's business.
+    /// </summary>
+    static Business ReadBusiness(BinaryReader r)
+    {
+        var business = new Business { Open = r.ReadBoolean() };
+        foreach (var service in Enum.GetValues<Service>()) business.Prices.Set(service, r.ReadInt32());
+        business.NextGroupAt = r.ReadDouble();
+        business.Book.Read(r);
+        business.Standing.Set(r.ReadInt32(), r.ReadInt32());
+        business.Standing.GroupLimit = Math.Max(0, r.ReadInt32());
+        return business;
+    }
+
+    /// <summary>
+    /// Reads a layout before <see cref="Businesses"/> (2: bath, towel and soap prices only), its one business as <see cref="Business.Unclaimed"/>.
+    /// </summary>
+    static void ReadOne(BinaryReader r, Clientele clientele, TubCare care, int version)
+    {
+        var business = clientele.Of(Business.Unclaimed);
+        business.Open = r.ReadBoolean();
+        foreach (var service in Services(version)) business.Prices.Set(service, r.ReadInt32());
+        business.NextGroupAt = r.ReadDouble();
+        clientele.Serial = r.ReadInt32();
+        ReadComplaints(r, clientele.Complaints);
+        ReadGroups(r, clientele, version);
+        ReadVisits(r, clientele, version);
+        care.Restore(ReadTubUses(r, version));
+        if (version >= 6) business.Book.Read(r);
+        if (version >= 8) ReadClosed(r, clientele);
         if (version < 12) return;
 
-        clientele.Standing.Set(r.ReadInt32(), r.ReadInt32());
-        clientele.Standing.GroupLimit = Math.Max(0, r.ReadInt32());
+        business.Standing.Set(r.ReadInt32(), r.ReadInt32());
+        business.Standing.GroupLimit = Math.Max(0, r.ReadInt32());
+    }
+
+    /// <summary>
+    /// Reads the pieces switched closed (layout 8).
+    /// </summary>
+    static void ReadClosed(BinaryReader r, Clientele clientele)
+    {
+        int closed = r.ReadInt32();
+        for (int k = 0; k < closed; k++) clientele.Closed.Add(r.ReadString());
     }
 
     /// <summary>
@@ -97,14 +163,19 @@ public static class ClienteleSave
             hasher.Add(uses);
         }
 
-        hasher.Add(clientele.Open);
-        hasher.Add(clientele.Standing.Rank);
-        hasher.Add(clientele.Standing.Points);
-        hasher.Add(clientele.Standing.GroupLimit);
         hasher.Add(clientele.Closed.Count);
         foreach (string piece in clientele.Closed) hasher.Add(Rng.StableHash(piece));
-        foreach (var service in Enum.GetValues<Service>()) hasher.Add(clientele.Prices.Percent(service));
-        hasher.Add(clientele.NextGroupAt);
+        foreach (var (faction, business) in clientele.Businesses)
+        {
+            hasher.Add(faction);
+            hasher.Add(business.Open);
+            hasher.Add(business.Standing.Rank);
+            hasher.Add(business.Standing.Points);
+            hasher.Add(business.Standing.GroupLimit);
+            foreach (var service in Enum.GetValues<Service>()) hasher.Add(business.Prices.Percent(service));
+            hasher.Add(business.NextGroupAt);
+        }
+
         hasher.Add(clientele.Serial);
         hasher.Add(clientele.Complaints.Day);
         foreach (var (faction, lost) in clientele.Complaints.Lost)
@@ -117,6 +188,7 @@ public static class ClienteleSave
         {
             hasher.Add(Rng.StableHash(group.Tag));
             hasher.Add((int)group.Plan);
+            hasher.Add(group.Owner);
         }
 
         foreach (var visit in clientele.Visits)
@@ -177,6 +249,7 @@ public static class ClienteleSave
             w.Write(group.SpawnedAt);
             w.Write(group.Enlisted);
             w.Write((int)group.Plan);
+            w.Write(group.Owner);
         }
     }
 
@@ -191,6 +264,7 @@ public static class ClienteleSave
             var group = new CustomerGroup { Tag = r.ReadString(), Kind = r.ReadString(), Counter = r.ReadString(), SpawnedAt = r.ReadDouble() };
             group.Enlisted = r.ReadBoolean();
             if (version >= 11) group.Plan = (VisitPlan)r.ReadInt32();
+            if (version >= Businesses) group.Owner = r.ReadInt32();
             clientele.Restore(group);
         }
     }

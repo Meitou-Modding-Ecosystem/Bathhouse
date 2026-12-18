@@ -116,7 +116,7 @@ public sealed class Residents
         kind != Kind || SquadOf(world, slot) is { } squad && squad.Money >= owed;
 
     /// <summary>
-    /// A resident sent to soak by order pays the tub's visit price from its household's purse (as much as is in it) into the player's money; what
+    /// A resident sent to soak by order pays the tub's visit price from its household's purse (as much as is in it) into the tub owner's money; what
     /// was paid, 0 for anyone else or a piece that is no tub.
     /// </summary>
     public static long ChargeSoak(World world, int slot, BuildSite tub, Pricing prices)
@@ -124,7 +124,7 @@ public sealed class Residents
         if (!IsHousehold(SquadOf(world, slot)) || Tubs.KindOf(tub.Record) is not { } kind) return 0;
 
         long paid = Take(world, slot, prices.Visit(kind).Price);
-        world.Player.Money += paid;
+        Played.Pay(world, tub.Owner, paid);
         return paid;
     }
 

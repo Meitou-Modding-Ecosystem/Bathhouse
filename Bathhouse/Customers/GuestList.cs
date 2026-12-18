@@ -17,11 +17,11 @@ public readonly record struct GuestView(string Name, string Kind, string Status,
 public static class GuestList
 {
     /// <summary>
-    /// The groups on their way, as lines.
+    /// The groups on their way to <paramref name="owner"/>'s bathhouse, as lines.
     /// </summary>
-    public static string[] OnTheWay(World world, Clientele clientele) =>
+    public static string[] OnTheWay(World world, Clientele clientele, int owner) =>
     [
-        .. clientele.Groups.Where(g => !g.Enlisted).Select(g =>
+        .. clientele.Groups.Where(g => !g.Enlisted && g.Owner == owner).Select(g =>
         {
             string kind = CustomerTypes.Find(g.Kind)?.Name ?? g.Kind;
             double gone = world.GameHours - g.SpawnedAt;
@@ -34,12 +34,12 @@ public static class GuestList
     ];
 
     /// <summary>
-    /// The guests whose visits run, in lasting-id order.
+    /// The guests whose visits run at <paramref name="owner"/>'s bathhouse, in lasting-id order.
     /// </summary>
-    public static GuestView[] Of(World world, Clientele clientele, Soaks soaks, IReadOnlyList<Tub> tubs, Func<TubKind, double> length)
+    public static GuestView[] Of(World world, Clientele clientele, Soaks soaks, IReadOnlyList<Tub> tubs, Func<TubKind, double> length, int owner)
     {
         var views = new List<GuestView>();
-        foreach (var visit in clientele.Visits.Where(v => v.Phase != VisitPhase.Done))
+        foreach (var visit in clientele.Visits.Where(v => v.Phase != VisitPhase.Done && clientele.OwnerOf(v) == owner))
         {
             var who = world.LastingIds.Find(visit.Customer);
             if (who.IsNone) continue;

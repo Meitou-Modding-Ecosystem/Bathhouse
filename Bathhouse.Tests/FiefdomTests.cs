@@ -92,7 +92,8 @@ public sealed class FiefdomTests
     {
         var world = NewWorld();
         var prices = new Pricing();
-        var tub = new BuildSite { Id = "tub-1", Record = Ids.SmallTub, Materials = [] };
+        world.Player.Faction = 2;
+        var tub = new BuildSite { Id = "tub-1", Record = Ids.SmallTub, Materials = [], Owner = 2 };
         var household = Household("home:a", money: 10_000);
         var resident = Put(world, household, Vector3.Zero);
         var guard = Put(world, Household("guards:b", money: 10_000), Vector3.Zero);
