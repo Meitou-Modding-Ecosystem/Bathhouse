@@ -1,5 +1,6 @@
 using Bathhouse.Bathing;
 using Bathhouse.Customers;
+using Bathhouse.Network;
 using Bathhouse.Records;
 using Bathhouse.Staffing;
 using GutenStructure.Localisation;
@@ -22,7 +23,12 @@ public sealed class BathhouseMod : IMod, IModDataPhase
     public const string Id = "bathhouse";
 
     /// <summary>
-    /// The system of the latest world, for the panels and the debug row.
+    /// The snapshot extra's name: the view every panel reads (docs/bathhouse.md "Multiplayer").
+    /// </summary>
+    public const string ViewName = "view";
+
+    /// <summary>
+    /// The system of the latest world on a game that runs it (the host's), for the combat moves and the debug rows.
     /// </summary>
     BathhouseSystem? _latest;
 
@@ -88,15 +94,29 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         _floorScrub = context.Data.Find(Ids.FloorScrubMove) is { } scrub ? CombatTechnique.From(scrub) : null;
         context.AddCombatMove(ScrubMove);
         context.AddSystem("bathhouse", build => _latest = new BathhouseSystem(purpose, build.Data), SystemAnchor.End);
-        ConditionBars.System = () => _latest;
+        var feed = Network(context);
         context.Harmony.PatchAll(typeof(BathhouseMod).Assembly);
         if (FiefdomDraw.Patch(context.Harmony) is { } drawn) context.Log(drawn);
-        context.AddUi(new BathhouseUi(() => _latest, new CounterLedger(() => _latest, context.Enqueue, () => context.Tick)));
-        WhatsNewWindow.Add(context, settings, () => _latest is not null);
-        context.AddUi(new WaitingStatus(() => _latest));
+        context.AddUi(new BathhouseUi(feed, new CounterLedger(feed, context.Enqueue, () => context.Tick)));
+        WhatsNewWindow.Add(context, settings, () => feed.Running);
+        context.AddUi(new WaitingStatus(() => feed.Current));
         context.AddDebugCommand("Bathhouse: tubs and bathers", _ => Told(context, _latest?.View ?? "no world yet"));
         context.AddDebugCommand("Bathhouse: send customers (kind)", debug => SendCustomers(debug, tea: false), hasField: true);
         context.AddDebugCommand("Bathhouse: send tea customers (kind)", debug => SendCustomers(debug, tea: true), hasField: true);
+    }
+
+    /// <summary>
+    /// Registers the commands and the view that carry the bathhouse to joined players (docs/bathhouse.md "Multiplayer"); the feed the panels read.
+    /// </summary>
+    ViewFeed Network(ModContext context)
+    {
+        Commands.Register(context);
+        context.RegisterSnapshotExtra(ViewName, new BathhouseViewCodec());
+        context.AddSystem("bathhouse view", _ => new ViewSource(() => _latest), SystemAnchor.End);
+        var feed = new ViewFeed();
+        context.AddFrame(frame => feed.Take(frame.Snapshot));
+        ConditionBars.View = () => feed.Current;
+        return feed;
     }
 
     /// <summary>

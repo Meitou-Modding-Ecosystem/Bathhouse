@@ -1,4 +1,5 @@
 using Bathhouse.Customers;
+using Bathhouse.Network;
 using Bathhouse.Records;
 using Bathhouse.Staffing;
 using GutenStructure.Localisation;
@@ -12,9 +13,9 @@ namespace Bathhouse.Bathing;
 /// switches for the bad effects soaks clear, a counter its check-in line and the button of its ledger window (<see cref="CounterLedger"/>), a tea
 /// table and a massage station their price; a piece with
 /// a staff job (<see cref="StaffRoles.OfferedBy"/>) adds the button that assigns it. The sources run on the host's thread and read only the
-/// system's published views.
+/// published view (<see cref="ViewFeed"/>), so they work on a joined player's game too; prices and the rank are the viewer's faction's.
 /// </summary>
-public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger ledger) : IUiExtension
+public sealed class BathhouseUi(ViewFeed feed, CounterLedger ledger) : IUiExtension
 {
     /// <summary>
     /// The most debuff switches a boiler's panel shows (the panel holds about six lines).
@@ -51,32 +52,32 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     }
 
     /// <summary>
-    /// The lines of the selected piece: none for a piece that is not the bathhouse's or not the player's.
+    /// The lines of the selected piece: none for a piece that is not the bathhouse's or not the viewer's, or before a world runs.
     /// </summary>
     IEnumerable<UiBuildingAction> Lines(UiBuildingContext context)
     {
         var building = context.Building;
-        if (!building.Owned || system() is not { } bathhouse) return [];
+        if (!building.Owned || !feed.Running) return [];
 
         // The staff button first: the panel clips lines past its lower edge, and a storage piece's own lines push ours down.
         var lines = new List<UiBuildingAction>();
         if (StaffRoles.OfferedBy(building.Record) is { } role && building.SiteId is { } site) lines.Add(AssignLine(context, site, role));
 
-        lines.AddRange(PieceLines(context, bathhouse));
+        lines.AddRange(PieceLines(context, feed.Current, feed.Mine));
         return lines.Select(l => l.At(PanelOrder.Own));
     }
 
     /// <summary>
     /// The piece's own lines, after its staff button.
     /// </summary>
-    IEnumerable<UiBuildingAction> PieceLines(UiBuildingContext context, BathhouseSystem bathhouse)
+    IEnumerable<UiBuildingAction> PieceLines(UiBuildingContext context, BathhouseView bathhouse, BusinessView mine)
     {
         var building = context.Building;
-        var counter = bathhouse.Counter;
+        var counter = mine.Counter;
         if (building.Record == Ids.Counter && building.SiteId is { } site)
             return [CheckInLine(bathhouse.CheckIn(site)), OpenLine(context, bathhouse, site, ModText.Mark("check-in")), LedgerLine(site)];
 
-        if (building.Record == Ids.ReviewBoard) return ReviewLines(context, bathhouse.Reviews);
+        if (building.Record == Ids.ReviewBoard) return ReviewLines(context, mine.Reviews);
         if (building.Record == Ids.TeaTable && building.SiteId is { } table)
             return [OpenLine(context, bathhouse, table, ModText.Mark("tea")), PriceLine(context, Service.Tea, counter.Percent(Service.Tea), Tooltip(Service.Tea))];
 
@@ -92,7 +93,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// <summary>
     /// A piece's open switch: an open counter checks customers in, an open tea table or massage bed is offered to them. Pressing it flips it.
     /// </summary>
-    static UiBuildingAction OpenLine(UiBuildingContext context, BathhouseSystem bathhouse, string site, string service)
+    static UiBuildingAction OpenLine(UiBuildingContext context, BathhouseView bathhouse, string site, string service)
     {
         bool open = bathhouse.IsOpen(site);
         var flip = new OpenPieceCommand(site, !open) { Tick = 0 };
@@ -161,7 +162,7 @@ public sealed class BathhouseUi(Func<BathhouseSystem?> system, CounterLedger led
     /// <summary>
     /// One switch per bad effect of any mod (the first <see cref="MaxDebuffLines"/>): whether a soak clears it.
     /// </summary>
-    static IEnumerable<UiBuildingAction> DebuffLines(UiBuildingContext context, BathhouseSystem bathhouse)
+    static IEnumerable<UiBuildingAction> DebuffLines(UiBuildingContext context, BathhouseView bathhouse)
     {
         foreach (var effect in Soothing.Debuffs.Take(MaxDebuffLines))
         {

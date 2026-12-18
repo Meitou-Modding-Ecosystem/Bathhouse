@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using Bathhouse.Customers;
+using Bathhouse.Network;
 using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
@@ -31,9 +32,10 @@ public enum LedgerPage
 /// <summary>
 /// The bathhouse ledger window (docs/bathhouse.md "Panels"), with a tab per <see cref="LedgerPage"/>: the counter's check-in, open switch, prices
 /// and latest customers; the guest list; and the review board's record. The counter's and the review board's panel buttons open it on their page;
-/// it reads only the system's published views on the host's thread and changes the world through commands.
+/// it reads only the published view (<see cref="ViewFeed"/>: the viewer's faction's business) on the host's thread and changes the world through
+/// commands.
 /// </summary>
-public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimCommand> enqueue, Func<long> tick)
+public sealed class CounterLedger(ViewFeed feed, Action<SimCommand> enqueue, Func<long> tick)
 {
     #region Window
 
@@ -135,13 +137,14 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// </summary>
     UiNode Window(float screenWidth)
     {
-        if (!_open || system() is not { } bathhouse) return new UiNode(_keys.Window) { Visible = false };
+        if (!_open || !feed.Running) return new UiNode(_keys.Window) { Visible = false };
 
         var rows = new LedgerRows(_keys, screenWidth);
         rows.Title(ModText.Mark("Bathhouse ledger"), [.. Enum.GetValues<LedgerPage>().Select(p => (Caption(p), p.ToString(), p == _page))]);
-        if (_page == LedgerPage.Counter) CounterPage(rows, bathhouse);
-        else if (_page == LedgerPage.Guests) GuestPages.Guests(rows, bathhouse.Guests);
-        else GuestPages.Reviews(rows, bathhouse.Reviews, _reviewsFrom, _keys.Page);
+        var mine = feed.Mine;
+        if (_page == LedgerPage.Counter) CounterPage(rows, feed.Current, mine);
+        else if (_page == LedgerPage.Guests) GuestPages.Guests(rows, mine.Guests);
+        else GuestPages.Reviews(rows, mine.Reviews, _reviewsFrom, _keys.Page);
 
         return rows.Build();
     }
@@ -163,12 +166,12 @@ public sealed class CounterLedger(Func<BathhouseSystem?> system, Action<SimComma
     /// <summary>
     /// The Counter page: check-in, customers, prices and the latest payments and complaints.
     /// </summary>
-    void CounterPage(LedgerRows rows, BathhouseSystem bathhouse)
+    void CounterPage(LedgerRows rows, BathhouseView bathhouse, BusinessView mine)
     {
-        CheckInRows(rows, bathhouse.CheckIn(_counter ?? bathhouse.FirstCounter));
-        CustomerRows(rows, bathhouse.Counter);
-        PriceRows(rows, bathhouse.Counter);
-        RecentRows(rows, bathhouse.Counter);
+        CheckInRows(rows, bathhouse.CheckIn(_counter ?? bathhouse.FirstCounter(feed.Faction >= 0 ? feed.Faction : bathhouse.Host)));
+        CustomerRows(rows, mine.Counter);
+        PriceRows(rows, mine.Counter);
+        RecentRows(rows, mine.Counter);
     }
 
     /// <summary>

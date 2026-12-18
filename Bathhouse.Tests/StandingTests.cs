@@ -105,8 +105,8 @@ public sealed class StandingTests
     public void The_rank_and_limit_survive_a_save()
     {
         var system = System();
-        system.Standing.Set(3, 4);
-        system.Standing.GroupLimit = 5;
+        system.Business(2).Standing.Set(3, 4);
+        system.Business(2).Standing.GroupLimit = 5;
         using var stream = new MemoryStream();
         system.Write(stream);
 
@@ -114,7 +114,8 @@ public sealed class StandingTests
         stream.Position = 0;
         read.Read(stream);
 
-        Assert.Equal((3, 4, 5), (read.Standing.Rank, read.Standing.Points, read.Standing.GroupLimit));
+        var standing = read.Business(2).Standing;
+        Assert.Equal((3, 4, 5), (standing.Rank, standing.Points, standing.GroupLimit));
     }
 
     /// <summary>
