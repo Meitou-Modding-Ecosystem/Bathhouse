@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using Bathhouse.Customers;
+using Bathhouse.Network;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 
@@ -11,7 +12,7 @@ namespace Bathhouse.Bathing;
 /// Uses the engine's <c>UiRegistration.AddCharacterStatus</c> when the running game has it, found by reflection so the mod still loads on a game
 /// without it (where it shows nothing).
 /// </summary>
-public sealed class WaitingStatus(Func<BathhouseSystem?> system) : IUiExtension
+public sealed class WaitingStatus(Func<BathhouseView?> view) : IUiExtension
 {
     /// <summary>
     /// The engine's status record's full name.
@@ -42,7 +43,7 @@ public sealed class WaitingStatus(Func<BathhouseSystem?> system) : IUiExtension
     /// <summary>
     /// The waiting guest's label, value and tooltip for the character <paramref name="id"/>, or null when it is not waiting.
     /// </summary>
-    public string[]? For(CharacterId id) => system()?.WaitOf(id) is { } wait ? [wait.Label, wait.Value, wait.Tooltip] : null;
+    public string[]? For(CharacterId id) => view()?.WaitOf(id) is { } wait ? [wait.Label, wait.Value, wait.Tooltip] : null;
 
     /// <summary>
     /// The source the engine calls, built for its status record <paramref name="status"/>: <see cref="For"/> of the context's character, made into

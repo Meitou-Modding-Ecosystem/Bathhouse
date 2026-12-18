@@ -204,15 +204,17 @@ public static class StaffRoles
     }
 
     /// <summary>
-    /// Gives each of the player's selected characters the role's job at a piece, once: a character may hold the role at several pieces, each job
-    /// working its own piece.
+    /// Gives each of <paramref name="selection"/> (the asking seat's selected characters) of the piece owner's faction the role's job at the
+    /// piece, once: a character may hold the role at several pieces, each job working its own piece.
     /// </summary>
-    public static void Assign(World world, string site, StaffRole role)
+    public static void Assign(World world, string site, StaffRole role, IReadOnlyList<CharacterId> selection)
     {
         var type = TypeOf(role);
-        foreach (var who in world.Player.Selection)
+        int owner = world.Buildings.Find(site)?.Owner ?? -1;
+        foreach (var who in selection)
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+            if (cold.Faction != owner) continue;
 
             if (cold.Jobs.Any(j => j.Type == type && j.Site == site)) continue;
 

@@ -1,5 +1,6 @@
 using Bathhouse.Bathing;
 using Bathhouse.Customers;
+using Bathhouse.Network;
 using Meitou.Data;
 using Meitou.Data.Ui;
 using Meitou.Game.Ui;
@@ -192,15 +193,16 @@ public sealed class LedgerTests
     static bool Fits(UiNode window) => LedgerRows.Top + window.Placement.Height.Pixels <= ScreenHeight;
 
     /// <summary>
-    /// A host with the bathhouse's interface over a fresh system, and the commands its ledger queues.
+    /// A host with the bathhouse's interface over a world with no business yet, and the commands its ledger queues.
     /// </summary>
     static (UiHost Host, CounterLedger Ledger, List<SimCommand> Sent) Host()
     {
-        var system = new BathhouseSystem(RngPurpose.Test, new PopulationData { Db = new GameDatabase(), Sites = [], Factions = [] });
+        var feed = new ViewFeed();
+        feed.Take(new WorldSnapshot(1, []) { Extras = [new BathhouseView { Host = 2 }] });
         var sent = new List<SimCommand>();
-        var ledger = new CounterLedger(() => system, sent.Add, () => 7);
+        var ledger = new CounterLedger(feed, sent.Add, () => 7);
         var host = new UiHost();
-        host.Register(new BathhouseUi(() => system, ledger));
+        host.Register(new BathhouseUi(feed, ledger));
         return (host, ledger, sent);
     }
 

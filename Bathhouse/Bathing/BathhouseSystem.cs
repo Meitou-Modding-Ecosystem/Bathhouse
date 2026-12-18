@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Bathhouse.Customers;
+using Bathhouse.Network;
 using Bathhouse.Staffing;
 using GutenStructure.Localisation;
 using Meitou.Modding;
@@ -17,12 +18,12 @@ namespace Bathhouse.Bathing;
 public sealed record KeepDebuffCommand(string Effect, bool Keep) : SimCommand;
 
 /// <summary>
-/// Sends the player's selected characters to bathe in a tub (the tub panel's "Take a bath" button).
+/// Sends the sender's selected characters of the tub owner's faction to bathe in a tub (the tub panel's "Take a bath" button).
 /// </summary>
 public sealed record BatheCommand(string Tub) : SimCommand;
 
 /// <summary>
-/// Opens the bathhouse to customers, or closes it (the counter's switch).
+/// Opens the sender's faction's bathhouse to customers, or closes it (the ledger's switch).
 /// </summary>
 public sealed record OpenCommand(bool Open) : SimCommand;
 
@@ -32,22 +33,22 @@ public sealed record OpenCommand(bool Open) : SimCommand;
 public sealed record OpenPieceCommand(string Site, bool Open) : SimCommand;
 
 /// <summary>
-/// Sets the most bathers a group may bring, up to what the rank unlocked; 0 for all of it (the review board's line).
+/// Sets the most bathers a group may bring to the sender's faction, up to what its rank unlocked; 0 for all of it (the review board's line).
 /// </summary>
 public sealed record GroupLimitCommand(int Most) : SimCommand;
 
 /// <summary>
-/// Sets a service's price, in percent of its suggested price (the counter's price lines).
+/// Sets a service's price at the sender's faction's bathhouse, in percent of its suggested price (the counter's price lines).
 /// </summary>
 public sealed record PriceCommand(Service Service, int Percent) : SimCommand;
 
 /// <summary>
-/// Sends a group of a customer kind now (the debug rows): as usual, or only for tea (<paramref name="Tea"/>).
+/// Sends a group of a customer kind to the host's bathhouse now (the debug rows): as usual, or only for tea (<paramref name="Tea"/>).
 /// </summary>
 public sealed record SendCustomersCommand(string Kind, bool Tea = false) : SimCommand;
 
 /// <summary>
-/// Gives the player's selected characters a staff job at a piece (a piece's "Assign selected" button).
+/// Gives the sender's selected characters of the piece owner's faction a staff job at a piece (a piece's "Assign selected" button).
 /// </summary>
 public sealed record AssignStaffCommand(string Site, StaffRole Role) : SimCommand;
 
@@ -58,15 +59,20 @@ public sealed record AssignStaffCommand(string Site, StaffRole Role) : SimComman
 public readonly record struct CounterView(bool Open, int[] Percents, long VisitPrice, int Groups, int Visits, string Latest, string[] Recent)
 {
     /// <summary>
+    /// A business before its first customer: open, every price at the suggested one.
+    /// </summary>
+    public static CounterView Start => new(true, [100, 100, 100, 100, 100], 0, 0, 0, "No customers yet.", []);
+
+    /// <summary>
     /// A service's percent.
     /// </summary>
     public int Percent(Service service) => Percents[(int)service];
 }
 
 /// <summary>
-/// What a counter's check-in line shows: what it waits for (null: ready), and whether a customer would get a towel and soap.
+/// What a counter's check-in line shows: what it waits for (null: ready), whether a customer would get a towel and soap, and the counter's owner.
 /// </summary>
-public readonly record struct CheckInView(CheckInNeed? Need, bool Towel, bool Soap);
+public readonly record struct CheckInView(CheckInNeed? Need, bool Towel, bool Soap, int Owner = -1);
 
 /// <summary>
 /// What the ledger's guest list shows: the groups on their way and the guests whose visits run.
@@ -155,9 +161,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     readonly LockerTheft _theft = new();
 
     /// <summary>
-    /// The customer kinds the debug rows asked to send since the last check, and whether each comes only for tea.
+    /// The customer kinds the debug rows asked to send since the last check, whether each comes only for tea, and to whose bathhouse.
     /// </summary>
-    readonly List<(string Kind, bool Tea)> _sendKinds = [];
+    readonly List<(string Kind, bool Tea, int Faction)> _sendKinds = [];
 
     /// <summary>
     /// The mod's random purpose, for towel rolls.
@@ -165,7 +171,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     readonly RngPurpose _purpose;
 
     /// <summary>
-    /// The player's characters sent to bathe since the last check, with their tub's site, in command order.
+    /// The players' characters sent to bathe since the last check, with their tub's site, in command order.
     /// </summary>
     readonly List<(CharacterId Who, string Tub)> _sent = [];
 
@@ -197,25 +203,39 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
-        foreach (var command in commands)
+        foreach (var command in commands) Input(world, command);
+    }
+
+    /// <summary>
+    /// One command: a business switch acts for the sender's faction (<see cref="Commands.FactionOf"/>), a bath or staff button sends the sender's
+    /// selection.
+    /// </summary>
+    void Input(World world, SimCommand command)
+    {
+        switch (command)
         {
-            if (command is BatheCommand bathe) Bathe(world, bathe.Tub);
-            else if (command is KeepDebuffCommand keep) Keep(keep);
-            else if (command is OpenCommand open) _clientele.Open = open.Open;
-            else if (command is OpenPieceCommand piece) OpenPiece(piece);
-            else if (command is PriceCommand price) _clientele.Prices.Set(price.Service, price.Percent);
-            else if (command is GroupLimitCommand limit) _clientele.Standing.GroupLimit = Math.Max(0, limit.Most);
-            else if (command is SendCustomersCommand send) _sendKinds.Add((send.Kind, send.Tea));
-            else if (command is AssignStaffCommand assign) StaffRoles.Assign(world, assign.Site, assign.Role);
+            case BatheCommand bathe: Bathe(Commands.SelectionOf(world, bathe), bathe.Tub); break;
+            case KeepDebuffCommand keep: Keep(keep); break;
+            case OpenCommand open: Business(Commands.FactionOf(world, open)).Open = open.Open; break;
+            case OpenPieceCommand piece: OpenPiece(piece); break;
+            case PriceCommand price: Business(Commands.FactionOf(world, price)).Prices.Set(price.Service, price.Percent); break;
+            case GroupLimitCommand limit: Business(Commands.FactionOf(world, limit)).Standing.GroupLimit = Math.Max(0, limit.Most); break;
+            case SendCustomersCommand send: _sendKinds.Add((send.Kind, send.Tea, Commands.FactionOf(world, send))); break;
+            case AssignStaffCommand assign: StaffRoles.Assign(world, assign.Site, assign.Role, Commands.SelectionOf(world, assign)); break;
         }
     }
 
     /// <summary>
-    /// Notes the player's selected characters as sent to the tub; the next check sends them.
+    /// The business of a faction (<see cref="Clientele.Of"/>).
     /// </summary>
-    void Bathe(World world, string tub)
+    public Business Business(int faction) => _clientele.Of(faction);
+
+    /// <summary>
+    /// Notes the selected characters as sent to the tub; the next check sends those of the tub owner's faction.
+    /// </summary>
+    void Bathe(IReadOnlyList<CharacterId> selection, string tub)
     {
-        foreach (var who in world.Player.Selection) _sent.Add((who, tub));
+        foreach (var who in selection) _sent.Add((who, tub));
     }
 
     /// <summary>
@@ -228,11 +248,6 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     }
 
     /// <summary>
-    /// Whether a counter, tea table or massage bed is switched open (the UI reads it).
-    /// </summary>
-    public bool IsOpen(string site) => _clientele.IsOpen(site);
-
-    /// <summary>
     /// Keeps a bad effect from being cleared by soaks, or clears it again.
     /// </summary>
     void Keep(KeepDebuffCommand keep)
@@ -240,7 +255,6 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         if (keep.Keep) _kept.Add(keep.Effect);
         else _kept.Remove(keep.Effect);
 
-        _keptView = new SortedSet<string>(_kept, StringComparer.Ordinal);
     }
 
     public void GoodsTaken(World world, in GoodsTaken take) => _theft.Heard(world, take);
@@ -276,9 +290,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// </summary>
     void SendCustomers(World world, List<Tub> tubs)
     {
-        foreach (var (key, tea) in _sendKinds)
+        foreach (var (key, tea, faction) in _sendKinds)
         {
-            if (CustomerTypes.Find(key) is { } kind && Send(world, tubs, kind, tea)) continue;
+            if (CustomerTypes.Find(key) is { } kind && Send(world, tubs, kind, tea, faction)) continue;
 
             world.Post(tea
                 ? ModText.Format("Bathhouse: no {1} group sent for tea (needs a known kind with a source, and an open tea table).", key)
@@ -289,13 +303,13 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     }
 
     /// <summary>
-    /// Sends one group of a kind, come as usual or only for tea; false when it could not.
+    /// Sends one group of a kind to a faction's bathhouse, come as usual or only for tea; false when it could not.
     /// </summary>
-    bool Send(World world, List<Tub> tubs, CustomerType kind, bool tea) =>
-        tea ? _clientele.SendForTea(world, tubs, kind) : _clientele.SendNow(world, tubs, kind);
+    bool Send(World world, List<Tub> tubs, CustomerType kind, bool tea, int faction) =>
+        tea ? _clientele.SendForTea(world, tubs, kind, faction) : _clientele.SendNow(world, tubs, kind, faction);
 
     /// <summary>
-    /// Sends the player's characters sent to bathe to their tub; one that cannot go says why.
+    /// Sends the characters sent to bathe to their tub, each only to a tub of its own faction; one that cannot go says why.
     /// </summary>
     void SendPlayers(World world, List<Tub> tubs)
     {
@@ -304,8 +318,8 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         foreach (var (who, site) in sent)
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || !world.Characters.Next[slot].Alive) continue;
-            if (world.Characters.Cold(slot) is not { IsPlayer: true }) continue;
-            if (tubs.Find(t => t.Site.Id == site) is not { } tub) continue;
+            if (world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+            if (tubs.Find(t => t.Site.Id == site) is not { } tub || tub.Site.Owner != cold.Faction) continue;
             if (_soaks.Send(world, slot, tub, player: true)) continue;
 
             var heat = _heating.Of(tub.Building);
@@ -373,9 +387,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     #region Views
 
     /// <summary>
-    /// The latest view of each tub, boiler and hot-water tea piece by site id (written in the tick, read on the host's thread).
+    /// The latest view for the interface (written in the tick, published with each snapshot: <see cref="ViewSource"/>).
     /// </summary>
-    volatile Dictionary<string, PieceView> _pieces = [];
+    volatile BathhouseView _published = BathhouseView.Empty;
 
     /// <summary>
     /// The latest debug view (written in the tick, read on the host's thread).
@@ -383,44 +397,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     volatile string _view = "No bathhouse yet.";
 
     /// <summary>
-    /// The latest bars under each piece's Condition bar by site id (written in the tick, read on the host's thread).
+    /// What the interface shows, as of the last check (<see cref="BathhouseView"/>).
     /// </summary>
-    volatile Dictionary<string, Bar[]> _bars = [];
-
-    /// <summary>
-    /// The bars under a piece's Condition bar; null for a site without any.
-    /// </summary>
-    public Bar[]? Bars(string site) => _bars.TryGetValue(site, out var bars) ? bars : null;
-
-    /// <summary>
-    /// The latest view of a tub, boiler or tea piece; null for none.
-    /// </summary>
-    public PieceView? Piece(string? site) => site is not null && _pieces.TryGetValue(site, out var view) ? view : null;
-
-    /// <summary>
-    /// The latest view of the counters (written in the tick, read on the host's thread).
-    /// </summary>
-    volatile StrongBox<CounterView> _counter = new(new CounterView(true, [100, 100, 100, 100, 100], 0, 0, 0, "No customers yet.", []));
-
-    /// <summary>
-    /// What a counter's panel shows.
-    /// </summary>
-    public CounterView Counter => _counter.Value;
-
-    /// <summary>
-    /// The latest check-in view of each counter by site id (written in the tick, read on the host's thread).
-    /// </summary>
-    volatile Dictionary<string, CheckInView> _checkIns = [];
-
-    /// <summary>
-    /// A counter's check-in view; null for another site.
-    /// </summary>
-    public CheckInView? CheckIn(string? site) => site is not null && _checkIns.TryGetValue(site, out var view) ? view : null;
-
-    /// <summary>
-    /// The first counter's site id; null for none.
-    /// </summary>
-    public string? FirstCounter => _checkIns.Keys.Order(StringComparer.Ordinal).FirstOrDefault();
+    public BathhouseView Published => _published;
 
     /// <summary>
     /// The debug row's view: each building's heat, then each soak.
@@ -443,47 +422,30 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     public long? ScrubbingSince(CharacterId id) => _staff.ScrubbingSince(id);
 
     /// <summary>
-    /// The latest guest list (written in the tick, read on the host's thread).
-    /// </summary>
-    volatile GuestsNow _guests = new([], []);
-
-    /// <summary>
-    /// The ledger's guest list.
-    /// </summary>
-    public GuestsNow Guests => _guests;
-
-    /// <summary>
-    /// The latest waiting guests, by character (written in the tick, read on the host's thread).
-    /// </summary>
-    volatile Dictionary<CharacterId, GuestWait> _waits = [];
-
-    /// <summary>
-    /// What <paramref name="id"/> is waiting on at the bathhouse (<see cref="GuestWaits"/>), or null when it is not a waiting guest.
-    /// </summary>
-    public GuestWait? WaitOf(CharacterId id) => _waits.TryGetValue(id, out var wait) ? wait : null;
-
-    /// <summary>
-    /// The latest review board view (written in the tick, read on the host's thread).
-    /// </summary>
-    volatile ReviewsNow _reviews = new(default, []);
-
-    /// <summary>
-    /// The review board's view.
-    /// </summary>
-    public ReviewsNow Reviews => _reviews;
-
-    /// <summary>
-    /// The bathhouse's rank, points and group limit (<see cref="Customers.Standing"/>); the simulation's own, for the serial step and tests.
-    /// </summary>
-    public Standing Standing => _clientele.Standing;
-
-    /// <summary>
-    /// Publishes the panels' and the debug row's views.
+    /// Publishes the interface's and the debug row's views.
     /// </summary>
     void Publish(World world, List<Tub> tubs, BathhouseSettings settings)
     {
-        _bars = _panelBars.Build(world, tubs, _soaks, settings);
-        var pieces = new Dictionary<string, PieceView>(StringComparer.Ordinal);
+        _published = new BathhouseView
+        {
+            Host = world.Player.Faction,
+            Pieces = PiecesNow(world, tubs),
+            Bars = _panelBars.Build(world, tubs, _soaks, settings),
+            CheckIns = CheckInsNow(world, tubs),
+            Closed = new SortedSet<string>(_clientele.Closed, StringComparer.Ordinal),
+            Kept = new SortedSet<string>(_kept, StringComparer.Ordinal),
+            Waits = GuestWaits.Of(world, _clientele),
+            Businesses = BusinessesNow(world, tubs, settings),
+        };
+        _view = Describe(world, tubs);
+    }
+
+    /// <summary>
+    /// Each tub's, boiler's and hot-water tea piece's view now.
+    /// </summary>
+    SortedDictionary<string, PieceView> PiecesNow(World world, List<Tub> tubs)
+    {
+        var pieces = new SortedDictionary<string, PieceView>(StringComparer.Ordinal);
         foreach (var tub in tubs)
         {
             int taken = _soaks.All.Count(s => s.Tub == tub.Site.Id);
@@ -496,48 +458,60 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         foreach (var site in world.Buildings.All.Where(s => s.Record is Records.Ids.TeaBench or Records.Ids.UsedTeaRack))
             pieces[site.Id] = new PieceView(_heating.Of(site.Parent), 0, 0, Tea: true);
 
-        _pieces = pieces;
-        _counter = new StrongBox<CounterView>(CounterNow());
-        _checkIns = CheckInsNow(world, tubs);
-        _guests = new GuestsNow(GuestList.OnTheWay(world, _clientele), GuestList.Of(world, _clientele, _soaks, tubs, LengthNow));
-        _reviews = ReviewsNow(world, settings);
-        _waits = GuestWaits.Of(world, _clientele);
-        _view = Describe(world, tubs);
+        return pieces;
     }
 
     /// <summary>
-    /// The review board's view now.
+    /// Each faction's business view now (none for one a save older than layout 13 has not handed over yet).
     /// </summary>
-    ReviewsNow ReviewsNow(World world, BathhouseSettings settings)
+    SortedDictionary<int, BusinessView> BusinessesNow(World world, List<Tub> tubs, BathhouseSettings settings)
     {
-        var book = _clientele.Book;
-        var standing = _clientele.Standing;
+        var views = new SortedDictionary<int, BusinessView>();
+        foreach (var (faction, business) in _clientele.Businesses.Where(b => b.Key != Customers.Business.Unclaimed))
+        {
+            var guests = new GuestsNow(GuestList.OnTheWay(world, _clientele, faction),
+                GuestList.Of(world, _clientele, _soaks, tubs, LengthNow, faction));
+            views[faction] = new BusinessView(CounterNow(business, faction), guests, ReviewsNow(world, business, settings));
+        }
+
+        return views;
+    }
+
+    /// <summary>
+    /// A business's review board view now.
+    /// </summary>
+    static ReviewsNow ReviewsNow(World world, Business business, BathhouseSettings settings)
+    {
+        var book = business.Book;
+        var standing = business.Standing;
         int unlocked = GroupSize.Unlocked(standing.Rank, settings.StartGroupSize);
         return new ReviewsNow(book.Summary(world.GameHours), [.. book.Records.Reverse()], standing.Describe(), unlocked, standing.GroupLimit);
     }
 
     /// <summary>
-    /// The counters' view now.
+    /// A faction's counter view now.
     /// </summary>
-    CounterView CounterNow()
+    CounterView CounterNow(Business business, int faction)
     {
-        var prices = _clientele.Prices;
-        int running = _clientele.Visits.Count(v => v.Phase != VisitPhase.Done);
+        var prices = business.Prices;
+        int groups = _clientele.Groups.Count(g => g.Owner == faction);
+        int running = _clientele.Visits.Count(v => v.Phase != VisitPhase.Done && _clientele.OwnerOf(v) == faction);
         int[] percents = Enum.GetValues<Service>().Select(prices.Percent).ToArray();
         long visit = prices.Visit(TubKind.Medium).Price;
-        return new CounterView(_clientele.Open, percents, visit, _clientele.Groups.Count, running, _clientele.Latest, [.. _clientele.Recent]);
+        return new CounterView(business.Open, percents, visit, groups, running, business.Latest, [.. business.Recent]);
     }
 
     /// <summary>
     /// What each counter's check-in lacks now.
     /// </summary>
-    Dictionary<string, CheckInView> CheckInsNow(World world, List<Tub> tubs)
+    SortedDictionary<string, CheckInView> CheckInsNow(World world, List<Tub> tubs)
     {
-        var views = new Dictionary<string, CheckInView>(StringComparer.Ordinal);
+        var views = new SortedDictionary<string, CheckInView>(StringComparer.Ordinal);
         foreach (var counter in world.Buildings.All.Where(Spawner.IsCounter))
         {
             var stock = Stock.Of(world, counter);
-            views[counter.Id] = new CheckInView(_clientele.Waiting(world, counter, tubs), stock.Towels is not null, stock.Soap is not null);
+            var need = _clientele.Waiting(world, counter, tubs);
+            views[counter.Id] = new CheckInView(need, stock.Towels is not null, stock.Soap is not null, counter.Owner);
         }
 
         return views;
@@ -577,14 +551,9 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     readonly SortedSet<string> _kept = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// A copy of <see cref="_kept"/> for the panel (written in the tick, read on the host's thread).
+    /// Whether soaks leave the effect alone; the simulation's own, for the serial step and tests (the interface reads <see cref="Published"/>).
     /// </summary>
-    volatile SortedSet<string> _keptView = new(StringComparer.Ordinal);
-
-    /// <summary>
-    /// Whether soaks leave the effect alone.
-    /// </summary>
-    public bool Keeps(string effect) => _keptView.Contains(effect);
+    public bool Keeps(string effect) => _kept.Contains(effect);
 
     #endregion
 
@@ -593,7 +562,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// <summary>
     /// The sidecar layout's version.
     /// </summary>
-    public const int SaveVersion = 12;
+    public const int SaveVersion = 13;
 
     public void Write(Stream stream)
     {
@@ -643,7 +612,6 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _kept.Clear();
         int kept = r.ReadInt32();
         for (int k = 0; k < kept; k++) _kept.Add(r.ReadString());
-        _keptView = new SortedSet<string>(_kept, StringComparer.Ordinal);
 
         _heating.Owed.Clear();
         int owed = r.ReadInt32();
