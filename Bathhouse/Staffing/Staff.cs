@@ -13,15 +13,15 @@ namespace Bathhouse.Staffing;
 /// One stop of an errand: where to go, how long to work there, what is done at the end (false: the errand is called off) and the caption of the
 /// work bar shown while working there (null: none, as for the short handling stops). With <see cref="WorkAt"/>, the worker steps from
 /// <see cref="Point"/> to that spot for the work and back out to <see cref="Point"/> after it, as a bather steps into a tub (a tub scrubber works
-/// inside the tub).
+/// inside the tub). With <see cref="Face"/>, the worker looks at that spot while working there (a clerk at its counter).
 /// </summary>
-public sealed record Leg(Vector3 Point, double Hours, Func<World, int, bool> Done, Vector3? WorkAt = null, string? Bar = null);
+public sealed record Leg(Vector3 Point, double Hours, Func<World, int, bool> Done, Vector3? WorkAt = null, string? Bar = null, Vector3? Face = null);
 
 /// <summary>
-/// A staff member's errand: the job it serves (its index in the job list and its role), its stops left, and when the work at the current stop ends
-/// (NaN while walking). Not saved: tasks are not, so a loaded staff member plans its job again.
+/// A staff member's errand: the job it serves (its index in the job list, its role and its piece), its stops left, and when the work at the current
+/// stop ends (NaN while walking). Not saved: tasks are not, so a loaded staff member plans its job again.
 /// </summary>
-public sealed class Errand(StaffRole role, int job, Queue<Leg> legs)
+public sealed class Errand(StaffRole role, int job, string site, Queue<Leg> legs)
 {
     /// <summary>
     /// The role.
@@ -32,6 +32,11 @@ public sealed class Errand(StaffRole role, int job, Queue<Leg> legs)
     /// The job's index in the character's job list.
     /// </summary>
     public int Job { get; } = job;
+
+    /// <summary>
+    /// The site of the piece the job is at.
+    /// </summary>
+    public string Site { get; } = site;
 
     /// <summary>
     /// The stops left, the current one first.
@@ -88,9 +93,8 @@ public sealed class Staff(Plans plans) : IJobSource
     {
         foreach (var (who, errand) in _errands)
         {
-            if (errand.Role != StaffRole.Scrubber || double.IsNaN(errand.WorkUntil) || errand.Legs.Peek() is not { Hours: > 0 } leg) continue;
-            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { } cold) continue;
-            if (errand.Job >= cold.Jobs.Count || cold.Jobs[errand.Job].Site != tub) continue;
+            if (errand.Role != StaffRole.Scrubber || errand.Site != tub || double.IsNaN(errand.WorkUntil)) continue;
+            if (errand.Legs.Peek() is not { Hours: > 0 } leg || !world.Characters.TryResolveNext(who, out _)) continue;
 
             return Math.Clamp(1 - (errand.WorkUntil - world.GameHours) / leg.Hours, 0, 1);
         }
@@ -108,7 +112,7 @@ public sealed class Staff(Plans plans) : IJobSource
         if (JobAt(world, slot, k) is not { } job || StaffRoles.RoleOf(job.Type) is not { } role) return DecisionCheck.No(null);
         if (_errands.TryGetValue(world.Characters.IdOf(slot), out var errand) && errand.Job == k) return DecisionCheck.Runs;
 
-        return plans.Plan(world, slot, role, job.Site) is not null ? DecisionCheck.Run : DecisionCheck.No(null);
+        return Plan(world, slot, role, job.Site) is not null ? DecisionCheck.Run : DecisionCheck.No(null);
     }
 
     /// <summary>
@@ -123,9 +127,9 @@ public sealed class Staff(Plans plans) : IJobSource
         }
 
         if (JobAt(world, slot, k) is not { } job || StaffRoles.RoleOf(job.Type) is not { } role) return;
-        if (plans.Plan(world, slot, role, job.Site) is not { Count: > 0 } legs) return;
+        if (Plan(world, slot, role, job.Site) is not { Count: > 0 } legs) return;
 
-        var errand = new Errand(role, k, legs);
+        var errand = new Errand(role, k, job.Site!, legs);
         _errands[world.Characters.IdOf(slot)] = errand;
         Walk(world, slot, errand);
     }
@@ -141,6 +145,39 @@ public sealed class Staff(Plans plans) : IJobSource
         _errands.Remove(who);
         StepOut(world, slot, errand);
         TaskStart.Stand(world.Characters, slot);
+    }
+
+    /// <summary>
+    /// The errand of a role's job at a piece (<see cref="Plans.Plan"/>); null for nothing to do, as for a clerk whose counter has another at work.
+    /// </summary>
+    Queue<Leg>? Plan(World world, int slot, StaffRole role, string? site) =>
+        role == StaffRole.Clerk && HasOtherClerk(world, world.Characters.IdOf(slot), site) ? null : plans.Plan(world, slot, role, site);
+
+    #endregion
+
+    #region Counter shifts
+
+    /// <summary>
+    /// Ticks a counter stays its clerk's between two errands (one game second), so another holder of the job does not step in while the clerk picks
+    /// up its next.
+    /// </summary>
+    public const long HoldTicks = 30;
+
+    /// <summary>
+    /// The clerk who last finished an errand at each counter, and the tick it did. Not saved, as errands are not.
+    /// </summary>
+    readonly Dictionary<string, (CharacterId Who, long EndedAt)> _shifts = [];
+
+    /// <summary>
+    /// Whether somebody other than <paramref name="who"/> clerks at a counter: one clerk works each counter, and the other holders of its job go on
+    /// to their next jobs until that clerk leaves (an order, a job above it in its list).
+    /// </summary>
+    bool HasOtherClerk(World world, CharacterId who, string? counter)
+    {
+        if (counter is null) return false;
+        if (_errands.Any(e => e.Key != who && e.Value.Role == StaffRole.Clerk && e.Value.Site == counter)) return true;
+
+        return _shifts.TryGetValue(counter, out var last) && last.Who != who && world.Tick - last.EndedAt < HoldTicks;
     }
 
     #endregion
@@ -207,6 +244,15 @@ public sealed class Staff(Plans plans) : IJobSource
     }
 
     /// <summary>
+    /// Turns a standing worker to look at a spot.
+    /// </summary>
+    static void Turn(World world, int slot, Vector3 at)
+    {
+        ref var hot = ref world.Characters.Next[slot];
+        hot.Yaw = MathF.Atan2(at.X - hot.Position.X, at.Z - hot.Position.Z);
+    }
+
+    /// <summary>
     /// Publishes the tub scrubbers at work for <see cref="ScrubbingSince"/>.
     /// </summary>
     void PublishScrubbers() =>
@@ -220,6 +266,12 @@ public sealed class Staff(Plans plans) : IJobSource
     void StepOne(World world, int slot, CharacterId who, Errand errand)
     {
         var leg = errand.Legs.Peek();
+        if (CalledBack(errand, leg))
+        {
+            Finish(world, slot, who, errand);
+            return;
+        }
+
         if (double.IsNaN(errand.WorkUntil))
         {
             if (!Arrived(world, slot, leg.Point)) return;
@@ -230,14 +282,21 @@ public sealed class Staff(Plans plans) : IJobSource
             Work(world, slot, errand);
         }
 
+        if (leg.Face is { } at) Turn(world, slot, at);
         if (world.GameHours < errand.WorkUntil) return;
 
         StepOut(world, slot, errand);
         errand.Legs.Dequeue();
         errand.WorkUntil = double.NaN;
-        if (!leg.Done(world, slot) || errand.Legs.Count == 0) Finish(world, slot, who);
+        if (!leg.Done(world, slot) || errand.Legs.Count == 0) Finish(world, slot, who, errand);
         else Walk(world, slot, errand);
     }
+
+    /// <summary>
+    /// Whether a clerk away stocking (not on its shift, the stop where it faces its counter) has a guest coming: it drops the trip and goes back to
+    /// the counter.
+    /// </summary>
+    bool CalledBack(Errand errand, Leg leg) => errand.Role == StaffRole.Clerk && leg.Face is null && plans.Expects(errand.Site);
 
     /// <summary>
     /// Goes on with an errand: back to work at its stop, or on the walk there.
@@ -270,9 +329,10 @@ public sealed class Staff(Plans plans) : IJobSource
     /// <summary>
     /// Ends an errand: the character stands, and the chooser picks its next job (this one again when there is more work).
     /// </summary>
-    void Finish(World world, int slot, CharacterId who)
+    void Finish(World world, int slot, CharacterId who, Errand errand)
     {
         _errands.Remove(who);
+        if (errand.Role == StaffRole.Clerk) _shifts[errand.Site] = (who, world.Tick);
         TaskStart.Stand(world.Characters, slot);
         if (world.Characters.Cold(slot) is { } cold) DecisionSystem.Request(cold);
     }

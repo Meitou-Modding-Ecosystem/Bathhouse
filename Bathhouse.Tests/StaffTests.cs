@@ -258,7 +258,7 @@ public sealed class StaffTests
         world.Buildings.Add(site);
         var care = new TubCare();
         care.Used("tub-1");
-        var plans = new Plans(new Soaks(new Heating(), (_, _, _, _) => { }), care);
+        var plans = new Plans(new Soaks(new Heating(), (_, _, _, _) => { }), care, _ => false);
 
         var leg = Assert.Single(plans.Plan(world, 0, StaffRole.Scrubber, "tub-1")!);
 

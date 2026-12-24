@@ -314,7 +314,7 @@ public sealed class PanelBars(Heating heating, TubCare care, Clientele clientele
     {
         int towels = Massage.TowelsIn(world, station);
         int most = Math.Max(1, FurnitureRecords.CapacityOf(Ids.MassageStation));
-        return new Bar(ModText.Mark("Towels"), (float)towels / most, $"{towels}/{most}", ModText.Mark("A massage uses one Towel from the station. Haulers keep it stocked."));
+        return new Bar(ModText.Mark("Towels"), (float)towels / most, $"{towels}/{most}", ModText.Mark("A massage uses one Towel from the station. The Bathhouse clerk and haulers keep it stocked."));
     }
 
     #endregion

@@ -1,3 +1,4 @@
+using Bathhouse.Customers;
 using Bathhouse.Records;
 using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
@@ -14,7 +15,7 @@ namespace Bathhouse.Staffing;
 public enum StaffRole
 {
     /// <summary>
-    /// Stands behind the check-in counter, so it is staffed.
+    /// Stands behind the check-in counter, so it is staffed, and stocks it and the building's massage stations between guests.
     /// </summary>
     Clerk,
 
@@ -140,37 +141,66 @@ public static class StaffRoles
     }
 
     /// <summary>
-    /// Turns the game's Hauling to job (124, what a Shift + right click on a storage gives) at a piece that offers a role into that role's job, in
-    /// its place in the list: the counter, the tubs and the massage station are storages so that the click gives a job (docs/bathhouse.md
-    /// "Staff"). The cistern is an automatic machine, so its click gives Operating automatic machine (152), which becomes the Water carrier job.
-    /// A haul it started stops.
+    /// Turns the job a player's Shift + right click just gave at a tub or the cistern into that piece's staff job, in its place in the list
+    /// (docs/bathhouse.md "Staff"): the game gives Hauling to (124) at a tub, a storage that takes nothing, and Operating automatic machine (152) at
+    /// the cistern. Called with the player's own command, after the game gave the job: the same jobs given any other way (Fiefdom's porters haul to
+    /// every storage in town) and those of squads the player does not lead stay what they are. The counter and the massage station take goods, so
+    /// Hauling to there stays hauling.
     /// </summary>
-    public static void TakeClickedJobs(World world)
+    public static void TakeClick(World world, AddJob click)
+    {
+        if (Clicked(click.Type, world.Buildings.Find(click.Site)?.Record) is not { } role) return;
+
+        foreach (var who in world.Ordered(click, click.Characters))
+        {
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+            if (world.Squads.Find(cold.SquadId) is { Independent: true }) continue;
+
+            int k = cold.Jobs.FindIndex(j => j.Type == click.Type && j.Site == click.Site);
+            if (k >= 0) Convert(world, slot, cold, k, role, click.Site);
+        }
+    }
+
+    /// <summary>
+    /// The role a clicked game job at a piece becomes: Hauling to at a tub, Operating automatic machine at the cistern; null for any other.
+    /// </summary>
+    static StaffRole? Clicked(TaskType type, string? record) => (type, OfferedBy(record)) switch
+    {
+        (TaskType.OperateStorage, StaffRole.Scrubber) => StaffRole.Scrubber,
+        (TaskType.OperateAutomaticMachinery, StaffRole.Water) => StaffRole.Water,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Takes the clerk, scrubber, massage and water jobs off the people Fiefdom runs, once, in a save from before layout 14: versions before 0.6.0
+    /// turned their porters' hauling and filling jobs into those, and a clerk's job always has work, so none below it ran. Fiefdom gives the jobs of
+    /// its own Work tab again.
+    /// </summary>
+    public static void FreeTownsfolk(World world)
     {
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (table.Cold(slot) is not { IsPlayer: true, Jobs: { Count: > 0 } jobs } cold) continue;
+            if (!Residents.IsFiefdoms(world.Squads.Find(cold.SquadId))) continue;
 
-            for (int k = 0; k < jobs.Count; k++)
+            for (int k = jobs.Count - 1; k >= 0; k--)
             {
-                if (jobs[k].Site is not { } site || Clicked(jobs[k].Type, world.Buildings.Find(site)?.Record) is not { } role) continue;
-
-                Convert(world, slot, cold, k, role, site);
+                if (RoleOf(jobs[k].Type) is StaffRole.Clerk or StaffRole.Scrubber or StaffRole.Massage or StaffRole.Water) Drop(world, slot, cold, k);
             }
         }
     }
 
     /// <summary>
-    /// The role a clicked game job at a piece becomes: Hauling to at the counter, a tub or the massage station, Operating automatic machine at the
-    /// cistern; null for any other.
+    /// Takes job <paramref name="k"/> off a character; one working it stands and looks for its next job.
     /// </summary>
-    static StaffRole? Clicked(TaskType type, string? record) => (type, OfferedBy(record)) switch
+    static void Drop(World world, int slot, CharacterCold cold, int k)
     {
-        (TaskType.OperateStorage, StaffRole.Clerk or StaffRole.Scrubber or StaffRole.Massage) => OfferedBy(record),
-        (TaskType.OperateAutomaticMachinery, StaffRole.Water) => StaffRole.Water,
-        _ => null,
-    };
+        if (cold.Running is { Source: TaskSource.Job } run && run.Row == cold.Jobs[k].Type) TaskStart.Stand(world.Characters, slot);
+
+        RemoveAt(cold, k);
+        DecisionSystem.Request(cold);
+    }
 
     /// <summary>
     /// Puts the role's job in place of the clicked job <paramref name="k"/>; a second one at the same piece goes (jobs at other pieces of the

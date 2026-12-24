@@ -6,7 +6,7 @@ namespace Bathhouse.Records;
 /// <summary>
 /// Where people stand to work or use a piece (docs/bathhouse.md "Work spots"): in front of it (its local +Z, the side its model faces,
 /// docs/structures.md), <see cref="Clearance"/> past its front face. The machines' operators stand there (a use node on the machine), and so do
-/// staff taking or putting goods and bathers stepping into a tub.
+/// staff taking or putting goods and bathers stepping into a tub. The check-in counter's clerk stands on its other side (<see cref="Behind"/>).
 /// </summary>
 public static class WorkSpots
 {
@@ -72,6 +72,11 @@ public static class WorkSpots
     public const float NodeYaw = -MathF.PI / 2;
 
     /// <summary>
+    /// The turn of a use node behind a piece, the other way round from <see cref="NodeYaw"/>, so its marker points at the piece from there.
+    /// </summary>
+    public const float BehindYaw = -NodeYaw;
+
+    /// <summary>
     /// The pieces with a measured front.
     /// </summary>
     public static IEnumerable<string> Pieces => Faces.Keys;
@@ -95,6 +100,27 @@ public static class WorkSpots
     /// The piece's two front use nodes in its own frame: either side of its spot.
     /// </summary>
     public static Vector3[] Nodes(string record) => [Local(record) - new Vector3(NodeSpread, 0, 0), Local(record) + new Vector3(NodeSpread, 0, 0)];
+
+    /// <summary>
+    /// The spot behind a piece in its own frame: as far out as its front spot, since a model's origin is its middle.
+    /// </summary>
+    public static Vector3 LocalBehind(string record) => -Local(record);
+
+    /// <summary>
+    /// Every use node a piece gets, in its own frame, with its turn about Y: the two in front, and the check-in counter's behind it where its clerk
+    /// stands. The build ghost draws each as a green marker and hides one that is blocked, so a counter too near a wall shows no clerk's spot.
+    /// </summary>
+    public static IEnumerable<(Vector3 At, float Yaw)> UseNodes(string record)
+    {
+        foreach (var at in Nodes(record)) yield return (at, NodeYaw);
+
+        if (record == Ids.Counter) yield return (LocalBehind(record), BehindYaw);
+    }
+
+    /// <summary>
+    /// The spot behind a piece in the world: where the check-in counter's clerk stands.
+    /// </summary>
+    public static Vector3 Behind(BuildSite site) => site.Position + Vector3.Transform(LocalBehind(site.Record), site.Rotation);
 
     /// <summary>
     /// The piece's spot in the world.
