@@ -96,7 +96,7 @@ static class MachineRecords
         var record = RecordKit.Copy(model, spec.Id, spec.Name, "functionality", "upgrades to");
 
         if (model != standIn) KeepCost(standIn, record);
-        if (model != standIn) FurnitureRecords.AddFrontNodes(record, spec.Id);
+        if (model != standIn) FurnitureRecords.AddWorkNodes(record, spec.Id);
 
         RecordKit.Links(record, "functionality", (work, 0, 0));
         record.Strings["building category"] = RecordKit.BuildCategory;
@@ -247,7 +247,7 @@ static class MachineRecords
         var record = RecordKit.Copy(model, Ids.Cistern, ModText.Mark("Water Cistern"), "functionality", "upgrades to", "limit inventory");
 
         if (model != standIn) KeepCost(standIn, record);
-        if (model != standIn) FurnitureRecords.AddFrontNodes(record, Ids.Cistern);
+        if (model != standIn) FurnitureRecords.AddWorkNodes(record, Ids.Cistern);
         RecordKit.Links(record, "functionality", (Ids.CisternWork, 0, 0));
         record.Bools["has inventory"] = false;
         record.Ints["max operators"] = 0;
@@ -298,7 +298,7 @@ static class MachineRecords
         var record = RecordKit.Copy(model, Ids.UsedTeaRack, ModText.Mark("Used Tea Rack"), "functionality", "upgrades to", "limit inventory");
 
         if (model != standIn) KeepCost(standIn, record);
-        if (model != standIn) FurnitureRecords.AddFrontNodes(record, Ids.UsedTeaRack);
+        if (model != standIn) FurnitureRecords.AddWorkNodes(record, Ids.UsedTeaRack);
         RecordKit.Links(record, "functionality", (Ids.UsedTeaRackWork, 0, 0));
         record.Bools["has inventory"] = false;
         record.Ints["max operators"] = 0;

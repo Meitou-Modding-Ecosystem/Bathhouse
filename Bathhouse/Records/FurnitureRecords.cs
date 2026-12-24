@@ -201,14 +201,15 @@ static class FurnitureRecords
             ModText.Mark("Customers lie here for a massage. Build a massage station within 5 m in the same building: each bed pairs with the nearest one."
             + " Heals bandaged wounds four times as fast while its attendant works the station. Your own people only use it when ordered to.")),
         new(Ids.MassageStation, ModText.Mark("Massage Station"), "3471-otto.mod", "Small Table", Use.Limited,
-            ModText.Mark("Holds up to 5 towels, which haulers bring. Give one of your people its Massage attendant job (panel button, or Shift + right"
-            + " click the station): they come over while someone lies on a massage bed within 5 m of it. Each hour of massage pays by the"
-            + " attendant's Dexterity (up to 300 an hour at 100), which the work trains a little, and a massage uses one towel. Set the"
-            + " massage price on its panel.")),
+            ModText.Mark("Holds up to 5 towels, which the Bathhouse clerk and haulers (Shift + right click the station) bring. Give one of your people"
+            + " its Massage attendant job (panel button, or right click the station and pick Work as): they come over while someone lies on a"
+            + " massage bed within 5 m of it. Each hour of massage pays by the attendant's Dexterity (up to 300 an hour at 100), which the work"
+            + " trains a little, and a massage uses one towel. Set the massage price on its panel.")),
         new(Ids.Counter, ModText.Mark("Check-in Counter"), "3469-otto.mod", "Shop Counter", Use.Limited,
-            ModText.Mark("The heart of the bathhouse: customers come to it from 6:00 to 22:00 while it stands in a building with a warm tub. Keep towels"
-            + " and soap in it or in the building's stores, have someone stand by it (Bathhouse clerk: panel button, or Shift + right click the counter), and set prices and open it"
-            + " on its panel.")),
+            ModText.Mark("The heart of the bathhouse: customers come to it from 6:00 to 22:00 while it stands in a building with a warm tub. Give one of"
+            + " your people its Bathhouse clerk job (panel button, or right click the counter and pick Work as). The clerk stands at the green mark"
+            + " behind it and, between guests, stocks it and the building's massage stations with towels and soap from the building's stores."
+            + " Shift + right click the counter to have haulers stock it too. Set prices and open it on its panel.")),
         new(Ids.Lockers, ModText.Mark("Lockers"), "1532622-rebirth.mod", "Crossbow Locker", Use.LockedPrivate,
             ModText.Mark("Holds bathers' clothes, and locks; haulers leave it alone. Bathers in the same building take off their shirt, armour, trousers"
             + " and boots and keep them in their inventory, or here when it is full. Taking a bather's things out of here is theft to anyone"
@@ -281,7 +282,7 @@ static class FurnitureRecords
 
         if (spec.Use == Use.Model && model != standIn) KeepWork(standIn, record);
         if (spec.Id == Ids.MassageBed && model != standIn) KeepUseNodes(standIn, record);
-        if (model != standIn && WorkSpots.Measured(spec.Id)) AddFrontNodes(record, spec.Id);
+        if (model != standIn && WorkSpots.Measured(spec.Id)) AddWorkNodes(record, spec.Id);
 
         SetUse(record, spec);
         record.Strings["building category"] = RecordKit.BuildCategory;
@@ -360,11 +361,11 @@ static class FurnitureRecords
     static Vector3 Raised(float scale) => new(0, LieRaise / scale, 0);
 
     /// <summary>
-    /// Adds the piece's front use nodes (<see cref="WorkSpots.Nodes"/>), turned <see cref="WorkSpots.NodeYaw"/>.
+    /// Adds the piece's use nodes (<see cref="WorkSpots.UseNodes"/>).
     /// </summary>
-    internal static void AddFrontNodes(FcsRecord record, string piece)
+    internal static void AddWorkNodes(FcsRecord record, string piece)
     {
-        foreach (var at in WorkSpots.Nodes(piece)) AddUseNode(record, at, WorkSpots.NodeYaw);
+        foreach (var (at, yaw) in WorkSpots.UseNodes(piece)) AddUseNode(record, at, yaw);
     }
 
     /// <summary>

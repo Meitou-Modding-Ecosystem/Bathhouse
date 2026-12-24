@@ -1,4 +1,3 @@
-using System.Numerics;
 using Bathhouse.Bathing;
 using Bathhouse.Customers;
 using Bathhouse.Records;
@@ -11,9 +10,10 @@ namespace Bathhouse.Staffing;
 
 /// <summary>
 /// What each staff job does next (docs/bathhouse.md "Staff"), as an errand of stops; null when its job has nothing to do. A plan only reads the
-/// world: the stops' ends move the goods, checking again that they are still there.
+/// world: the stops' ends move the goods, checking again that they are still there. <paramref name="expects"/>: whether a guest is on the way to a
+/// counter or waits at it (<see cref="Clientele.Expects"/>).
 /// </summary>
-public sealed class Plans(Soaks soaks, TubCare care)
+public sealed class Plans(Soaks soaks, TubCare care, Func<string, bool> expects)
 {
     #region State
 
@@ -28,7 +28,7 @@ public sealed class Plans(Soaks soaks, TubCare care)
     public const double Handling = 0.05;
 
     /// <summary>
-    /// The most towels a laundry runner carries at once.
+    /// The most units staff carry at once.
     /// </summary>
     public const int Armful = 10;
 
@@ -36,11 +36,6 @@ public sealed class Plans(Soaks soaks, TubCare care)
     /// The soap a laundry runner keeps in the washing machine.
     /// </summary>
     public const int SoapKept = 3;
-
-    /// <summary>
-    /// How far behind a counter (its local -Z) the clerk stands.
-    /// </summary>
-    public const float BehindCounter = 15;
 
     /// <summary>
     /// Game hours a massage attendant works before it checks again whether a bed is taken.
@@ -56,7 +51,7 @@ public sealed class Plans(Soaks soaks, TubCare care)
 
         var legs = role switch
         {
-            StaffRole.Clerk => Clerk(piece),
+            StaffRole.Clerk => Clerk(world, slot, piece),
             StaffRole.Scrubber => Scrub(world, piece),
             StaffRole.Laundry => Laundry(world, slot, piece),
             StaffRole.Tea => Tea(world, slot, piece.Parent),
@@ -68,12 +63,78 @@ public sealed class Plans(Soaks soaks, TubCare care)
 
     #endregion
 
-    #region Clerk, attendant and scrubber
+    #region Clerk
 
     /// <summary>
-    /// The clerk stands behind its counter for a shift.
+    /// The towels and the soap a clerk keeps in its counter: an armful of each.
     /// </summary>
-    static Leg[] Clerk(BuildSite counter) => [new Leg(Behind(counter), ClerkShift, (_, _) => true)];
+    public const int CounterStock = Armful;
+
+    /// <summary>
+    /// Whether a guest is on the way to a counter or waits at it.
+    /// </summary>
+    public bool Expects(string counter) => expects(counter);
+
+    /// <summary>
+    /// The clerk stands at the use node behind its counter for a shift, facing it; between guests it stocks the shelves first.
+    /// </summary>
+    Leg[] Clerk(World world, int slot, BuildSite counter)
+    {
+        var stock = expects(counter.Id) ? null : Restock(world, slot, counter);
+        return stock ?? [new Leg(WorkSpots.Behind(counter), ClerkShift, (_, _) => true, Face: counter.Position)];
+    }
+
+    /// <summary>
+    /// The clerk's next stocking trip, to the first of its shelves that runs short: put what it carries there, else fetch it from a store. With none
+    /// short, it takes what it still carries back to its rack. Null for nothing to do.
+    /// </summary>
+    static Leg[]? Restock(World world, int slot, BuildSite counter)
+    {
+        if (counter.Parent is not { } building || Goods.Carried(world, slot) is not { } bag) return null;
+
+        foreach (var (shelf, item, full) in Shelves(world, building, counter))
+        {
+            int need = HasRoom(world, Goods.StoreOf(world, shelf), item) ? full - Goods.Count(Goods.StoreOf(world, shelf), item) : 0;
+            if (need <= 0) continue;
+
+            var put = new Leg(WorkSpots.Front(shelf), Handling, (w, s) => Put(w, s, shelf, item, need));
+            if (Goods.Count(bag, item) > 0) return [put];
+
+            // The washing machine takes soap only from the stores, so the clerk leaves it what a laundry runner loads.
+            int kept = item == Ids.Soap ? SoapKept : 0;
+            if (!HasRoom(world, bag, item) || StoreWith(world, building, item, kept) is not { } store) continue;
+
+            return [Pick(store, item, Math.Min(need, Goods.Count(Goods.StoreOf(world, store), item) - kept)), put];
+        }
+
+        return Return(world, bag, building, Ids.Towel, Ids.TowelRack) ?? Return(world, bag, building, Ids.Soap, Ids.SoapShelf);
+    }
+
+    /// <summary>
+    /// What a clerk keeps full, in order: the building's massage stations with towels, then its counter with towels and soap.
+    /// </summary>
+    static IEnumerable<(BuildSite Shelf, string Item, int Full)> Shelves(World world, string building, BuildSite counter)
+    {
+        foreach (var station in Goods.PiecesIn(world, building, Ids.MassageStation))
+            yield return (station, Ids.Towel, FurnitureRecords.CapacityOf(Ids.MassageStation));
+
+        yield return (counter, Ids.Towel, CounterStock);
+        yield return (counter, Ids.Soap, CounterStock);
+    }
+
+    /// <summary>
+    /// Takes a carried item back to a rack of its own with room; null when it carries none or no rack takes it.
+    /// </summary>
+    static Leg[]? Return(World world, Inventory bag, string building, string item, string rackRecord)
+    {
+        if (Goods.Count(bag, item) == 0 || WithRoom(world, building, rackRecord, item) is not { } rack) return null;
+
+        return [new Leg(WorkSpots.Front(rack), Handling, (w, s) => Put(w, s, rack, item))];
+    }
+
+    #endregion
+
+    #region Attendant and scrubber
 
     /// <summary>
     /// The massage attendant stands at its station's work spot for a spell while someone lies on a paired bed and the station holds a towel.
@@ -244,7 +305,7 @@ public sealed class Plans(Soaks soaks, TubCare care)
             if (most > 0 && hamper is not null) return [Pick(hamper, dirty, most), new Leg(WorkSpots.Front(washer), Handling, (w, s) => Load(w, s, washer))];
         }
 
-        var store = SoapStore(world, building);
+        var store = StoreWith(world, building, Ids.Soap);
         if (store is null || InputCount(machine, Ids.Soap) >= SoapKept || Room(machine, Ids.Soap) == 0) return null;
 
         return [Pick(store, Ids.Soap, SoapKept), new Leg(WorkSpots.Front(washer), Handling, (w, s) => Load(w, s, washer))];
@@ -263,14 +324,7 @@ public sealed class Plans(Soaks soaks, TubCare care)
     /// </summary>
     static BuildSite? WithRoom(World world, string building, string piece, string item) =>
         Goods.PiecesIn(world, building, piece)
-            .FirstOrDefault(s => Goods.StoreOf(world, s) is { } store && Goods.Make(world, item) is { } unit && store.HasRoomFor(unit));
-
-    /// <summary>
-    /// The first storage piece in the building (not a hamper or the counter) holding soap.
-    /// </summary>
-    static BuildSite? SoapStore(World world, string building) =>
-        world.Buildings.All.FirstOrDefault(s => s.Parent == building && s.Record is not Ids.Hamper and not Ids.RobeHamper and not Ids.Counter
-            && s.Complete && world.Machines.Find(s.Id) is { Data.IsStorage: true, Storage: { } store } && Goods.Count(store, Ids.Soap) > 0);
+            .FirstOrDefault(s => HasRoom(world, Goods.StoreOf(world, s), item));
 
     /// <summary>
     /// Puts the carried goods the washer's sections take (dirty goods of the current craft, soap) into them, as many as fit.
@@ -423,6 +477,21 @@ public sealed class Plans(Soaks soaks, TubCare care)
     #region Moving goods
 
     /// <summary>
+    /// The first storage piece in the building (not a hamper, a counter or a massage station) holding more than <paramref name="kept"/> of an item;
+    /// null for none.
+    /// </summary>
+    static BuildSite? StoreWith(World world, string building, string item, int kept = 0) =>
+        world.Buildings.All.FirstOrDefault(s => s.Parent == building && s.Complete && !s.Destroyed
+            && s.Record is not (Ids.Hamper or Ids.RobeHamper or Ids.Counter or Ids.MassageStation)
+            && world.Machines.Find(s.Id) is { Data.IsStorage: true, Storage: { } store } && Goods.Count(store, item) > kept);
+
+    /// <summary>
+    /// Whether an inventory has room for one more of an item; false for no inventory.
+    /// </summary>
+    static bool HasRoom(World world, Inventory? inventory, string item) =>
+        inventory is not null && Goods.Make(world, item) is { } unit && inventory.HasRoomFor(unit);
+
+    /// <summary>
     /// A stop that takes up to <paramref name="most"/> of a record from a piece's storage into the staff member's inventory.
     /// </summary>
     static Leg Pick(BuildSite from, string record, int most) => new(WorkSpots.Front(from), Handling, (w, s) => Take(w, s, from, record, most));
@@ -446,11 +515,6 @@ public sealed class Plans(Soaks soaks, TubCare care)
 
         return Goods.Move(world, bag, store, record, most) > 0;
     }
-
-    /// <summary>
-    /// Where the clerk stands: behind the counter.
-    /// </summary>
-    static Vector3 Behind(BuildSite counter) => counter.Position + Vector3.Transform(new Vector3(0, 0, -BehindCounter), counter.Rotation);
 
     #endregion
 }

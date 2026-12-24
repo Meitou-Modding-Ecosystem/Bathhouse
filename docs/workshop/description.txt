@@ -59,6 +59,7 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3854093532
 [h2]Staff[/h2]
 [list]
 [*]Six jobs you assign from each piece's panel: clerk, tub scrubber, laundry runner, massage attendant, tea server and water carrier.
+[*]Clerks stand behind the counter to check guests in, and stock it and the massage stations with towels and soap between guests.
 [*]Scrubbers kneel and scrub used tubs clean. Dirty tubs mean unhappy guests.
 [*]Work bars show bathing, massaging and scrubbing progress.
 [/list]

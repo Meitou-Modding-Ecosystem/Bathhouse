@@ -790,6 +790,12 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
     }
 
     /// <summary>
+    /// Whether a guest walks to a counter or waits at it, so its clerk stays.
+    /// </summary>
+    public bool Expects(string counter) =>
+        _visits.Values.Any(v => v.Phase == VisitPhase.Arriving && _groups.GetValueOrDefault(v.Group)?.Counter == counter);
+
+    /// <summary>
     /// The visit's counter while it stands; null once it is gone.
     /// </summary>
     BuildSite? CounterOf(World world, Visit visit)
