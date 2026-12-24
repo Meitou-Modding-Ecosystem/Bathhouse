@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.6.2",
+    "lines": [
+      "Multiplayer: the host no longer breaks on a price or staff button from a joined player whose game knows a different list of them."
+    ]
+  },
+  {
     "version": "0.6.1",
     "lines": [
       "Multiplayer: Fiefdom townsfolk visit only the bathhouse of their own clan, and pay that clan."
