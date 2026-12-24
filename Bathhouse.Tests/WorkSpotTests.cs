@@ -1,5 +1,7 @@
+using System.Numerics;
 using System.Text.Json;
 using Bathhouse.Records;
+using Meitou.Simulation.Construction;
 
 namespace Bathhouse.Tests;
 
@@ -60,6 +62,32 @@ public sealed class WorkSpotTests
 
         Assert.True(face >= front - Slack, $"{piece}: face {face} is short of {model}'s front {front:0.00}; its spot would stand in the model");
         Assert.All(WorkSpots.Nodes(piece), node => Assert.True(node.Z >= front + WorkSpots.Clearance - Slack, $"{piece}: a node is inside reach"));
+    }
+
+    [Fact]
+    public void Every_use_nodes_marker_points_at_its_piece()
+    {
+        foreach (var piece in WorkSpots.Pieces)
+        {
+            Assert.All(WorkSpots.UseNodes(piece), node =>
+            {
+                // The build ghost's green marker points along the node's local -X.
+                var marker = Vector3.Transform(-Vector3.UnitX, Quaternion.CreateFromAxisAngle(Vector3.UnitY, node.Yaw));
+                Assert.True(marker.Z * node.At.Z < -0.99f * MathF.Abs(node.At.Z), $"{piece}: the marker at {node.At} points along {marker}");
+            });
+        }
+    }
+
+    [Fact]
+    public void Only_the_counter_has_a_use_node_behind_it_where_its_clerk_stands_clear_of_the_model()
+    {
+        foreach (var piece in WorkSpots.Pieces.Where(p => p != Ids.Counter)) Assert.DoesNotContain(WorkSpots.UseNodes(piece), node => node.At.Z < 0);
+
+        var spot = Assert.Single(WorkSpots.UseNodes(Ids.Counter), node => node.At.Z < 0).At;
+        string model = StructureNames()[Block(Ids.LookOf(Ids.Counter)!)];
+        var counter = new BuildSite { Id = "counter", Record = Ids.Counter, Materials = [], Position = new Vector3(100, 0, 50) };
+        Assert.Equal(counter.Position + spot, WorkSpots.Behind(counter));
+        Assert.True(-spot.Z >= ModelFront(model) + WorkSpots.Clearance - Slack, $"the clerk at {spot} stands in reach of {model}");
     }
 
     [Fact]

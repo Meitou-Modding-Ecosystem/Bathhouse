@@ -83,7 +83,8 @@ local X (`yaw` 0, head rest at -X) and keeps only the Bed's -Z node (`KeepUseNod
   tea bench's operator stood inside it). The machines' functionalities have `use range` 10, so operators walk up to the nearer node instead of
   stopping anywhere near the origin. Staff take and put goods, and bathers step in and out of a tub, at the same spot. `WorkSpotTests` measures
   each own model in `Structures` (half its depth at its `.json` height) and fails when a worked piece has no measured front or its front falls
-  short of its model's.
+  short of its model's. The check-in counter gets a third node behind it (local -Z, as far out, turned 90° so its marker points at the counter
+  too): the clerk's spot (`WorkSpots.Behind`). The ghost hides a blocked node's marker, so a counter too near a wall shows none there.
 Model textures are kept at 2048 (base colour and metal/roughness as JPEG quality 92, normal map as lossless PNG): the import bakes 2048 DDS
 by default (`textureSize`), so a 4096 source only grows the repo.
 The Tea Set Cabinet model came from a 1.6 million triangle export, cut to 130,000 triangles keeping its UV seams (meshoptimizer's
@@ -295,12 +296,19 @@ following the water's heat needs an engine hook.
 `Staffing/`. Six mod job types (`AddJobType`, 4403 to 4408), each in the character's job list on the piece it was given at: the piece's panel
 button "Assign selected: <job>" (the panel's first mod line, as lines past the panel's edge are clipped) gives it to the selected characters (a character may hold a job type at several pieces, each job working its own piece, once per piece); the jobs panel shows and removes it and the game
 saves it. Each job is also offered (`AddJobOffer`, `StaffRoles.Offer`): the piece's right-click menu shows "Work as: <job>" to selected people, and
-other mods read the offers, so Fiefdom's Work tab can staff them. A Shift + right click on the counter, a tub or the massage station works too, with no engine hook: all are storages, so the game gives its Hauling to job
-(124) there (at the cistern, an automatic machine, Operating automatic machinery, 152), and the system's serial step (`StaffRoles.TakeClickedJobs`) puts the clerk's, scrubber's or water carrier's job in its place in the list. `Staff` is the jobs' `IJobSource`: when the chooser asks, the job's plan (`Plans`) gives an errand of stops (walk there, work for a
+other mods read the offers, so Fiefdom's Work tab can staff them. A player's Shift + right click on a tub or the cistern works too, with no
+engine hook: the game gives its Hauling to job (124) at a tub, a storage, and Operating automatic machinery (152) at the cistern, and the system,
+which gets the same `AddJob` command after the game's production, puts the scrubber's or water carrier's job in its place in the list
+(`StaffRoles.TakeClick`). Only that command converts, and not for a squad the player does not lead (`Squad.Independent`), so the hauling jobs
+other mods give stay. At the counter and the massage station, which take goods, the click stays the game's Hauling to. `Staff` is the jobs' `IJobSource`: when the chooser asks, the job's plan (`Plans`) gives an errand of stops (walk there, work for a
 time, then move goods, re-checking they are there); the errand runs on the job's row until done, then the chooser picks again. Errands are not
 saved: a loaded staff member plans again.
 
-- **Clerk** (counter): stands 15 units behind the counter for an hour at a time, so it is staffed.
+- **Clerk** (counter): stands at the counter's node behind it (Work spots), facing it, for an hour at a time, so it is staffed. Between guests
+  (no visit walking to that counter or waiting at it, `Clientele.Expects`) it stocks first, a trip at a time (`Plans.Restock`): towels to the
+  building's massage stations (5 each), then towels and soap to its counter (10 of each), from the building's other stores (not a hamper), leaving
+  the last 3 soap for the washing machine; what is left over goes back to a towel rack or soap shelf. A guest coming calls it back from a trip. One
+  clerk works each counter: for other holders of the job it has no work until that clerk leaves, so they go on to their next jobs.
 - **Massage attendant** (massage station): stands at the station's work spot, 0.1 h at a time, while someone lies on a bed paired with it and it
   holds a Towel; otherwise it has no work and the next job in the list runs. Only the attendant running the job at that station counts for it
   (an attendant at the next station within reach does not).
@@ -339,6 +347,10 @@ machine work bar where the game has it (Meitou's Interface setting `Machine work
 Compatibility with [Fiefdom](https://github.com/teppuM/meitou-fiefdom) (0.3.1), which needs no reference to it: its residents are
 player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"` and gives their own purse (`OwnPurse`, `Squad.Money`).
 
+- **Porters**: Fiefdom gives its porters Hauling to on every storage in town, the counter, massage stations and tubs among them, and gives a missing
+  one again. Bathhouse before 0.6.0 turned those into staff jobs, and a clerk always has work, so the porter's other jobs never ran. The first
+  check after loading a sidecar older than version 14 takes the clerk, scrubber, massage and water jobs off everybody in a Fiefdom squad
+  (`StaffRoles.FreeTownsfolk`); Fiefdom gives its Work tab's own again.
 - **Work**: its Work tab lists the staff jobs from `AddJobOffer` and gives them with the game's job list, so a resident works them as a player
   character does. A resident holds its post's job only on shift (day 7:00, night 19:00). Tubs have no functionality and the massage bed is a
   Bed, not a machine, so neither is one of its work posts.
@@ -446,7 +458,7 @@ building panel buttons (priority 10), in its own order. Without it the lines kee
 `BathhouseSettings`, on the Settings screen's Mods page: seats per boiler (4), Water per boiler a day (2), soak length by tub (small 2 h,
 medium 3, large 4, oil and blood 3), Soothed buff (3 days), soaks clear debuffs (on), towels kept (80%), hours between customers (6), most bathers per group (3),
 relation lost per complaint (1), most relation lost a day (5), fight chance (5%). Prices and the open switch are on the counter, saved with the
-game (sidecar version 13, which saves a business per faction and each group's owner (older sidecars' one business goes to the host's faction at
+game (sidecar version 14, which holds what 13 did and says the Fiefdom porters are freed (Fiefdom); 13 saves a business per faction and each group's owner (older sidecars' one business goes to the host's faction at
 the first step); 10 saved each tea customer's seat; 9 saved each used tub's uses (older sidecars' dirty tubs come back with none left); 8 added the closed pieces and tea before the bath; 7 added the visits' tea; 6 added the guest book; version 2 reads with tea and massage at 100%, before 4 visits had a towel and soap).
 
 ## Tests
@@ -457,7 +469,9 @@ research, the goals' lists, the customer kinds' squads and factions and that eac
 `GuestBookTests` checks the record's pruning, summary and round trip; `LedgerTests` the ledger's tabs, pages and fit. `NetworkTests` checks every
 command's registration, round trip and server check, a clan's own business, old saves handing theirs to the host, and the view's round trip.
 `CustomerTests` checks price acceptance, the group size cap, the price steps, quality and pay, the complaints' cap, demand and the barks.
-`WorkSpotTests` checks every worked piece's front against its model. `StaffTests` checks tub clean uses (a party filling a fresh tub, the scrub, old saves), the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `FiefdomTests`
+`WorkSpotTests` checks every worked piece's front against its model, that each use node's marker points at its piece and the clerk's node. `StaffTests` checks tub clean uses (a party filling a fresh tub, the scrub, old saves), the massage skill, the dirty tub's quality part, tea and massage prices and the staff roles. `ClerkTests` runs a world with the
+game's own chooser, walking and hauling jobs: the clerk's spot and facing, its stocking, one clerk per counter, what a Shift + right click gives and
+the freed porters. `FiefdomTests`
 checks who is a resident, the evening, who is invited and the purse payment. `BathingTests`
 also reads a version 2 sidecar.
 
