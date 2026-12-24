@@ -70,15 +70,17 @@ public sealed class Residents
     public static Squad? SquadOf(World world, int slot) => world.Characters.Cold(slot) is { } cold ? world.Squads.Find(cold.SquadId) : null;
 
     /// <summary>
-    /// The first resident (by slot) free to come to the counter for <paramref name="price"/>: alive and up, holding no job (off shift), near,
-    /// with the price in its purse, not <paramref name="busy"/> and not in since <see cref="RestHours"/>. Null for none.
+    /// The first resident (by slot) of <paramref name="faction"/>, the counter owner's, free to come to the counter for <paramref name="price"/>:
+    /// alive and up, holding no job (off shift), near, with the price in its purse, not <paramref name="busy"/> and not in since
+    /// <see cref="RestHours"/>. Null for none.
     /// </summary>
-    public int? Pick(World world, Vector3 counter, long price, Func<CharacterId, bool> busy)
+    public int? Pick(World world, Vector3 counter, long price, int faction, Func<CharacterId, bool> busy)
     {
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: true, Animal: null, Medical.Incapacitated: false } cold) continue;
+            if (cold.Faction != faction) continue;
             if (cold.Jobs.Count > 0 || SquadOf(world, slot) is not { } squad || !IsHousehold(squad) || squad.Money < price) continue;
             if (Soaks.Flat(table.Next[slot].Position, counter) > InviteReach) continue;
 

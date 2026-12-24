@@ -355,7 +355,8 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
   character does. A resident holds its post's job only on shift (day 7:00, night 19:00). Tubs have no functionality and the massage bed is a
   Bed, not a machine, so neither is one of its work posts.
 - **Patrons** (`Residents`, `Clientele.Invite`): from 19:00 to 23:00, while the bathhouse is open, each check invites at most one resident to an
-  open counter that is staffed and has a warm free tub, while no other resident is still walking in. The resident must be alive and up, hold
+  open counter that is staffed and has a warm free tub, while no other resident is still walking in. The resident must be of the counter owner's
+  faction, alive and up, hold
   no job (off shift), stand within 3000 units of the counter, have that tub's visit price in its household's purse and not have come in the
   last 24 game hours (not saved). It says a "relax after a hard day's work" line, gets a visit in a group of its own (`bathhouse.residents.<n>`,
   kind `residents`, no platoon; outside the 2-group cap) and goes through the visit as any customer. It pays from its household's purse (as much

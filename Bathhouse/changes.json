@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.6.1",
+    "lines": [
+      "Multiplayer: Fiefdom townsfolk visit only the bathhouse of their own clan, and pay that clan."
+    ]
+  },
+  {
     "version": "0.6.0",
     "lines": [
       "Fiefdom porters no longer get stuck as bathhouse clerks, and loading an older save frees the ones already stuck.",
