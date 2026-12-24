@@ -406,7 +406,7 @@ public sealed class Clientele(Heating heating, Soaks soaks, TubCare care, Popula
         if (FreeTub(world, counter, tubs) is not { } tub) return;
 
         long price = business.Prices.Visit(tub.Kind).Price;
-        if (Residents.Pick(world, counter.Position, price, Visiting) is not { } slot) return;
+        if (Residents.Pick(world, counter.Position, price, counter.Owner, Visiting) is not { } slot) return;
 
         EnlistResident(world, slot, counter);
     }
