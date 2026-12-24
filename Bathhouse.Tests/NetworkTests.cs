@@ -98,6 +98,19 @@ public sealed class NetworkTests
     }
 
     [Fact]
+    public void A_server_refuses_a_service_or_staff_role_the_mod_does_not_have()
+    {
+        using var world = World(out int seat);
+        Site(world, "ours", Ids.SmallTub, Clan);
+        var types = Registered().ToDictionary(t => t.Type);
+
+        Assert.False(Allows(world, types, new PriceCommand((Service)99, 150) { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new PriceCommand((Service)(-1), 150) { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new AssignStaffCommand("ours", (StaffRole)99) { Tick = 1, Seat = seat }));
+        Assert.True(Allows(world, types, new AssignStaffCommand("ours", StaffRole.Water) { Tick = 1, Seat = seat }));
+    }
+
+    [Fact]
     public void A_clans_switches_change_its_own_business_and_leave_the_hosts_alone()
     {
         using var world = World(out int seat);

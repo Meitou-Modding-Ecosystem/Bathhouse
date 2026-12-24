@@ -442,7 +442,7 @@ In a shared game every clan runs its own bathhouse (`Played`, `Customers/Busines
 - **Commands** (`Network/Commands`): every command is registered with a codec and a server check. Bathe, open piece and assign staff need a
   piece the sender's faction owns, and send only the sender's selected characters of the piece owner's faction (the seat's selection on the
   server); open, price and group limit change the sender's own business; the debuff switches any seat (shared by all, like the settings); the
-  debug send-customers row only the host.
+  debug send-customers row only the host. A price or staff command naming a service or role the mod does not have is refused.
 - **View** (`Network/BathhouseView`, snapshot extra `view`): the system builds it once a game second (pieces, bars, check-ins, closed pieces,
   kept debuffs, waiting guests, each faction's counter, guest list and reviews), `ViewSource` publishes it and `ViewFeed` takes it from the
   shown snapshot. Every panel line, bar, ledger page and status box reads it, never the system, so they work on a joined player's game; the

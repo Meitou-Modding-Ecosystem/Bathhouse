@@ -9,7 +9,8 @@ namespace Bathhouse.Network;
 
 /// <summary>
 /// The bathhouse's commands across machines (docs/bathhouse.md "Multiplayer"): each command type's codec and the check a server runs on one a
-/// joined player sends. A player may switch, price or staff only their own faction's pieces, and change only their own faction's business.
+/// joined player sends. A player may switch, price or staff only their own faction's pieces, and change only their own faction's business; a
+/// service or staff role the mod does not have is refused (it would index past the price list or give another job type).
 /// </summary>
 public static class Commands
 {
@@ -43,7 +44,8 @@ public static class Commands
         sink.Add("bathe", Codec<BatheCommand>.Of(static (w, c) => w.Write(c.Tub), static (r, t) => new BatheCommand(r.ReadString()) { Tick = t }),
             static (world, c) => OwnsSite(world, c, c.Tub));
         sink.Add("open-piece", Codec<OpenPieceCommand>.Of(WriteOpenPiece, ReadOpenPiece), static (world, c) => OwnsSite(world, c, c.Site));
-        sink.Add("assign-staff", Codec<AssignStaffCommand>.Of(WriteAssign, ReadAssign), static (world, c) => OwnsSite(world, c, c.Site));
+        sink.Add("assign-staff", Codec<AssignStaffCommand>.Of(WriteAssign, ReadAssign),
+            static (world, c) => Enum.IsDefined(c.Role) && OwnsSite(world, c, c.Site));
         sink.Add("keep-debuff", Codec<KeepDebuffCommand>.Of(WriteKeep, ReadKeep), static (world, c) => Plays(world, c));
     }
 
@@ -84,7 +86,8 @@ public static class Commands
             static (world, c) => Plays(world, c));
         sink.Add("group-limit", Codec<GroupLimitCommand>.Of(static (w, c) => w.Write(c.Most),
             static (r, t) => new GroupLimitCommand(r.ReadInt32()) { Tick = t }), static (world, c) => Plays(world, c));
-        sink.Add("price", Codec<PriceCommand>.Of(WritePrice, ReadPrice), static (world, c) => Plays(world, c));
+        sink.Add("price", Codec<PriceCommand>.Of(WritePrice, ReadPrice),
+            static (world, c) => Enum.IsDefined(c.Service) && Plays(world, c));
     }
 
     static void WritePrice(BinaryWriter w, PriceCommand c)
