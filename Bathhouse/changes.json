@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.0",
+    "lines": [
+      "Fiefdom porters no longer get stuck as bathhouse clerks, and loading an older save frees the ones already stuck.",
+      "A Bathhouse clerk stocks the counter and the building's massage stations with towels and soap between guests, and goes back when a guest comes.",
+      "Shift + right click on a check-in counter or massage station now gives hauling. For a clerk or massage attendant, use the panel button or right click and pick Work as.",
+      "Each counter keeps one clerk at work. Anyone else with the job goes on to their next one.",
+      "The clerk has a spot of its own behind the counter, facing it, shown in green while you place the counter."
+    ]
+  },
+  {
     "version": "0.5.0",
     "lines": [
       "Multiplayer: every clan runs its own bathhouse, with its own prices, open switch, ledger, reviews and rank, and its customers pay that clan.",

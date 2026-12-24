@@ -9,6 +9,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Population;
+using Meitou.Simulation.Production;
 
 namespace Bathhouse.Bathing;
 
@@ -189,7 +190,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         _soaks = new Soaks(_heating, Finished, data);
         _teaWorks = new TeaWorks(_heating);
         _clientele = new Clientele(_heating, _soaks, _care, data, purpose);
-        _staff = new Staff(new Plans(_soaks, _care));
+        _staff = new Staff(new Plans(_soaks, _care, _clientele.Expects));
         _privateBeds = new PrivateBeds(data.Relations);
         _panelBars = new PanelBars(_heating, _care, _clientele, _teaWorks, _staff);
     }
@@ -208,7 +209,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
 
     /// <summary>
     /// One command: a business switch acts for the sender's faction (<see cref="Commands.FactionOf"/>), a bath or staff button sends the sender's
-    /// selection.
+    /// selection, and a Shift + right click's job, given by the game's own systems before this one, may become a staff job.
     /// </summary>
     void Input(World world, SimCommand command)
     {
@@ -222,6 +223,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
             case GroupLimitCommand limit: Business(Commands.FactionOf(world, limit)).Standing.GroupLimit = Math.Max(0, limit.Most); break;
             case SendCustomersCommand send: _sendKinds.Add((send.Kind, send.Tea, Commands.FactionOf(world, send))); break;
             case AssignStaffCommand assign: StaffRoles.Assign(world, assign.Site, assign.Role, Commands.SelectionOf(world, assign)); break;
+            case AddJob click: StaffRoles.TakeClick(world, click); break;
         }
     }
 
@@ -276,13 +278,24 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         SendCustomers(world, tubs);
         _soaks.Step(world, hours, tub => Length(tub.Kind, settings));
         _clientele.Step(world, tubs, settings, hours);
-        StaffRoles.TakeClickedJobs(world);
+        FreeTownsfolk(world);
         _staff.Step(world);
         _privateBeds.Step(world);
         PrivateBeds.Evict(world, _clientele.Visiting);
         _bedHealing.Step(world);
         _workBars.Show(world, _soaks.Bars(world, tub => Length(tub.Kind, settings)).Concat(_clientele.MassageBars()).Concat(_staff.Bars(world)));
         Publish(world, tubs, settings);
+    }
+
+    /// <summary>
+    /// The first check after loading a save older than layout 14 frees the townsfolk it kept stuck (<see cref="StaffRoles.FreeTownsfolk"/>).
+    /// </summary>
+    void FreeTownsfolk(World world)
+    {
+        if (!_stuckTownsfolk) return;
+
+        _stuckTownsfolk = false;
+        StaffRoles.FreeTownsfolk(world);
     }
 
     /// <summary>
@@ -562,12 +575,19 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
     /// <summary>
     /// The sidecar layout's version.
     /// </summary>
-    public const int SaveVersion = 13;
+    public const int SaveVersion = 14;
+
+    /// <summary>
+    /// Whether the loaded save is older than layout 14 and its Fiefdom townsfolk still wait for <see cref="StaffRoles.FreeTownsfolk"/>.
+    /// </summary>
+    bool _stuckTownsfolk;
 
     public void Write(Stream stream)
     {
         using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
-        w.Write(SaveVersion);
+
+        // Layout 14 holds what 13 did and says its townsfolk are free: one saved before the first check still has them to free.
+        w.Write(_stuckTownsfolk ? 13 : SaveVersion);
         w.Write(_kept.Count);
         foreach (string effect in _kept) w.Write(effect);
 
@@ -609,6 +629,7 @@ public sealed class BathhouseSystem : ITickSystem, IStateHashed, IModSaveData, I
         int version = r.ReadInt32();
         if (version is < 1 or > SaveVersion) return;
 
+        _stuckTownsfolk = version < 14;
         _kept.Clear();
         int kept = r.ReadInt32();
         for (int k = 0; k < kept; k++) _kept.Add(r.ReadString());
