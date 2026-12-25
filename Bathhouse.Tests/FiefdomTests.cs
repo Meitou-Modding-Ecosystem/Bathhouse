@@ -54,12 +54,25 @@ public sealed class FiefdomTests
         var guard = Put(world, Household("guards:d", money: 500), new Vector3(100, 0, 0));
         var resident = Put(world, Household("home:e", money: 500), new Vector3(100, 0, 0));
 
-        Assert.Equal(resident.Slot, residents.Pick(world, Vector3.Zero, 100, _ => false));
-        Assert.Null(residents.Pick(world, Vector3.Zero, 100, id => id == resident));
-        Assert.DoesNotContain(new[] { working, poor, far, guard }, c => c.Slot == residents.Pick(world, Vector3.Zero, 100, _ => false));
+        Assert.Equal(resident.Slot, residents.Pick(world, Vector3.Zero, 100, 0, _ => false));
+        Assert.Null(residents.Pick(world, Vector3.Zero, 100, 0, id => id == resident));
+        Assert.DoesNotContain(new[] { working, poor, far, guard }, c => c.Slot == residents.Pick(world, Vector3.Zero, 100, 0, _ => false));
 
         residents.Came(world, resident);
-        Assert.Null(residents.Pick(world, Vector3.Zero, 100, _ => false));
+        Assert.Null(residents.Pick(world, Vector3.Zero, 100, 0, _ => false));
+    }
+
+    [Fact]
+    public void Only_a_resident_of_the_counters_own_faction_is_invited()
+    {
+        var world = NewWorld();
+        var residents = new Residents();
+        var clans = Put(world, Household("home:a", money: 500), new Vector3(100, 0, 0), faction: 5);
+        var ours = Put(world, Household("home:b", money: 500), new Vector3(100, 0, 0), faction: 2);
+
+        Assert.Equal(ours.Slot, residents.Pick(world, Vector3.Zero, 100, 2, _ => false));
+        Assert.Equal(clans.Slot, residents.Pick(world, Vector3.Zero, 100, 5, _ => false));
+        Assert.Null(residents.Pick(world, Vector3.Zero, 100, 7, _ => false));
     }
 
     [Fact]
@@ -123,11 +136,11 @@ public sealed class FiefdomTests
     }
 
     /// <summary>
-    /// A player character in <paramref name="squad"/> at <paramref name="at"/>, holding a job when <paramref name="job"/>.
+    /// A player character of <paramref name="faction"/> in <paramref name="squad"/> at <paramref name="at"/>, holding a job when <paramref name="job"/>.
     /// </summary>
-    static CharacterId Put(World world, Squad squad, Vector3 at, bool job = false)
+    static CharacterId Put(World world, Squad squad, Vector3 at, bool job = false, int faction = 0)
     {
-        var cold = new CharacterCold { IsPlayer = true, Medical = new MedicalState([]), SquadId = squad.Id };
+        var cold = new CharacterCold { IsPlayer = true, Medical = new MedicalState([]), SquadId = squad.Id, Faction = faction };
         if (job) cold.Jobs.Add(new PermaJob(TaskType.JobMedic, "machine-1"));
 
         var id = world.Characters.Spawn(new CharacterHot { Position = at, Health = 100 }, cold, 0);

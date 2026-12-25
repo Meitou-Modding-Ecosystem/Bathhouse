@@ -87,6 +87,22 @@ public sealed class ClerkTests
         Assert.True(rig.Near(second, WorkSpots.Behind(counter)), $"the second clerk stands at {rig.Hot(second).Position}");
     }
 
+    [Fact]
+    public void A_clerk_whose_other_counter_is_moved_to_the_top_of_its_jobs_goes_there()
+    {
+        using var rig = new Rig();
+        var counter = rig.Build(Ids.Counter, At(100, 0));
+        var other = rig.Build(Ids.Counter, At(400, 0));
+        var clerk = rig.Person(At(90, 0), (Clerk, counter.Id), (Clerk, other.Id));
+        rig.Run(600);
+        Assert.True(rig.Near(clerk, WorkSpots.Behind(counter)));
+
+        rig.World.Commands.Enqueue(new MoveJob(clerk, 1, 0) { Tick = rig.World.Tick });
+        rig.Run(1200);
+
+        Assert.True(rig.Near(clerk, WorkSpots.Behind(other)), $"the clerk stands at {rig.Hot(clerk).Position}");
+    }
+
     #endregion
 
     #region Stocking

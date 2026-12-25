@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.6.3",
+    "lines": [
+      "Staff follow their job list when you move or remove jobs in it: a counter moved to the top gets its clerk, and work under way is no longer started over."
+    ]
+  },
+  {
+    "version": "0.6.2",
+    "lines": [
+      "Multiplayer: the host no longer breaks on a price or staff button from a joined player whose game knows a different list of them."
+    ]
+  },
+  {
+    "version": "0.6.1",
+    "lines": [
+      "Multiplayer: Fiefdom townsfolk visit only the bathhouse of their own clan, and pay that clan."
+    ]
+  },
+  {
     "version": "0.6.0",
     "lines": [
       "Fiefdom porters no longer get stuck as bathhouse clerks, and loading an older save frees the ones already stuck.",
