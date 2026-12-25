@@ -355,7 +355,8 @@ player-faction characters in squads it tags `ModTags["fiefdom"] = "home:<house>"
   character does. A resident holds its post's job only on shift (day 7:00, night 19:00). Tubs have no functionality and the massage bed is a
   Bed, not a machine, so neither is one of its work posts.
 - **Patrons** (`Residents`, `Clientele.Invite`): from 19:00 to 23:00, while the bathhouse is open, each check invites at most one resident to an
-  open counter that is staffed and has a warm free tub, while no other resident is still walking in. The resident must be alive and up, hold
+  open counter that is staffed and has a warm free tub, while no other resident is still walking in. The resident must be of the counter owner's
+  faction, alive and up, hold
   no job (off shift), stand within 3000 units of the counter, have that tub's visit price in its household's purse and not have come in the
   last 24 game hours (not saved). It says a "relax after a hard day's work" line, gets a visit in a group of its own (`bathhouse.residents.<n>`,
   kind `residents`, no platoon; outside the 2-group cap) and goes through the visit as any customer. It pays from its household's purse (as much
@@ -441,7 +442,7 @@ In a shared game every clan runs its own bathhouse (`Played`, `Customers/Busines
 - **Commands** (`Network/Commands`): every command is registered with a codec and a server check. Bathe, open piece and assign staff need a
   piece the sender's faction owns, and send only the sender's selected characters of the piece owner's faction (the seat's selection on the
   server); open, price and group limit change the sender's own business; the debuff switches any seat (shared by all, like the settings); the
-  debug send-customers row only the host.
+  debug send-customers row only the host. A price or staff command naming a service or role the mod does not have is refused.
 - **View** (`Network/BathhouseView`, snapshot extra `view`): the system builds it once a game second (pieces, bars, check-ins, closed pieces,
   kept debuffs, waiting guests, each faction's counter, guest list and reviews), `ViewSource` publishes it and `ViewFeed` takes it from the
   shown snapshot. Every panel line, bar, ledger page and status box reads it, never the system, so they work on a joined player's game; the
