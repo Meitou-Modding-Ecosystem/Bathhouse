@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.6.6",
+    "lines": [
+      "Bathhouse now speaks Ukrainian, the language Meitou adds to Kenshi's nine."
+    ]
+  },
+  {
     "version": "0.6.5",
     "lines": [
       "The Bathhouse ledger takes your clicks over the buttons of the HUD under it, and is drawn over the game's own windows."
