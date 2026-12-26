@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.6.5",
+    "lines": [
+      "The Bathhouse ledger takes your clicks over the buttons of the HUD under it, and is drawn over the game's own windows."
+    ]
+  },
+  {
     "version": "0.6.4",
     "lines": [
       "The clothing bench makes a Bathhouse Robe from 1 Fabrics again. It had asked for a Dirty Robe and Soap since Meitou 0.27.0.",

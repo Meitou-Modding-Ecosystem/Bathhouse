@@ -67,6 +67,18 @@ public sealed class LedgerTests
     }
 
     [Fact]
+    public void The_window_takes_clicks_over_the_hud()
+    {
+        var (host, ledger, _) = Host();
+        ledger.Toggle(LedgerPage.Counter, "counter");
+
+        var controls = Arrange(host);
+
+        Assert.NotEmpty(controls);
+        Assert.All(controls, c => Assert.Equal(UiOverlayLayer.Popup, UiHost.LayerOf(c)));
+    }
+
+    [Fact]
     public void The_close_button_hides_the_window()
     {
         var (host, ledger, _) = Host();
