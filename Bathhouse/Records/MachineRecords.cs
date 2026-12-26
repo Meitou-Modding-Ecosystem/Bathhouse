@@ -135,6 +135,11 @@ static class MachineRecords
     const float WashSpeed = 5;
 
     /// <summary>
+    /// How many of an item each of the washer's two input sections holds (what a bench without <c>consumes</c> gets).
+    /// </summary>
+    const int WashLoad = 5;
+
+    /// <summary>
     /// The tea bench's functionality: the cooking stove's, crafting only tea sets (from their ingredients, teaware and greenfruit tea).
     /// </summary>
     static FcsRecord TeaBenchWork(GameDatabase game)
@@ -148,15 +153,17 @@ static class MachineRecords
     }
 
     /// <summary>
-    /// The washing machine's functionality: the cooking stove's crafting, with a queue of towel and robe washes (each from its <c>ingredients</c>, a
-    /// dirty one and a quarter of a soap). The output holds 10 towels, and one robe (armour never stacks).
+    /// The washing machine's functionality: the cooking stove's crafting, with a queue of towel and robe washes, each from a dirty one and a quarter
+    /// of a soap: the towel's are its <c>ingredients</c>, the robe's this bench's <c>consumes</c>, which a craft without <c>ingredients</c> draws.
+    /// The output holds 10 towels, and one robe (armour never stacks).
     /// </summary>
-    static FcsRecord WasherWork(GameDatabase game)
+    public static FcsRecord WasherWork(GameDatabase game)
     {
         var model = RecordKit.Model(game, FcsRecordType.BuildingFunctionality, "43954-rebirth.mod", "cooking general");
         var record = RecordKit.Copy(model, Ids.WasherWork, "Washing Machine", "item crafts");
 
         RecordKit.Links(record, "item crafts", (Ids.Towel, 10, 0), (Ids.Robe, 1, 0));
+        RecordKit.Links(record, "consumes", (Ids.DirtyRobe, WashLoad, 100), (Ids.Soap, WashLoad, ItemRecords.WashSoap));
         record.Floats["production mult"] = WashSpeed;
         record.Floats["use range"] = WorkSpots.OperatorReach;
         return record;
