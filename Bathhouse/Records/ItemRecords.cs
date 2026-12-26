@@ -35,9 +35,9 @@ static class ItemRecords
     const int BodySlot = 5;
 
     /// <summary>
-    /// The soap a wash draws, in hundredths: a bar washes four towels or robes (the washing machine crafts them from their <c>ingredients</c>).
+    /// The soap a wash draws, in hundredths: a bar washes four towels or robes.
     /// </summary>
-    const int WashSoap = 25;
+    public const int WashSoap = 25;
 
     /// <summary>
     /// A wash's <c>production time</c> in game hours (an item craft's hours; the field's default 4 is a cooked meal's).
@@ -163,17 +163,19 @@ static class ItemRecords
     }
 
     /// <summary>
-    /// The bathhouse robe: a copy of the game's Monk Robe (its look and cover) under its own name, worn in the body slot.
+    /// The bathhouse robe: a copy of the game's Monk Robe (its look and cover) under its own name, worn in the body slot. It has no
+    /// <c>ingredients</c>: every bench that makes it would draw them, the clothing bench too, so the wash's are the washing machine's own
+    /// (<see cref="MachineRecords.WasherWork"/>).
     /// </summary>
     static FcsRecord Robe(GameDatabase game)
     {
         var model = RecordKit.Model(game, FcsRecordType.Armour, "2189-gamedata.base", "Monk Robe");
-        var record = RecordKit.Copy(model, Ids.Robe, ModText.Mark("Bathhouse Robe"));
+        var record = RecordKit.Copy(model, Ids.Robe, ModText.Mark("Bathhouse Robe"), "ingredients");
         record.Ints["slot"] = BodySlot;
         record.Floats["relative price mult"] = RobePriceMult;
+        record.Ints["production time"] = WashHours;
         var parts = model.GetReferences("part coverage").Select(p => (p.TargetStringId, Coverage(p.TargetStringId), 0));
         RecordKit.Links(record, "part coverage", [.. parts]);
-        Washed(record, Ids.DirtyRobe);
 
         record.Strings["description"] = ModText.Get("A plain cotton robe. Bathers change into one from the bathhouse lockers; staff who wear one give better"
             + " service.");

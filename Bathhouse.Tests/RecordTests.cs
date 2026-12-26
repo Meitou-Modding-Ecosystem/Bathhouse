@@ -55,8 +55,8 @@ public sealed class RecordTests
 
         Assert.True(data.IsCrafting);
         Assert.Equal([Ids.Towel, Ids.Robe], data.Craft!.Options.Select(o => o.Item));
-        Assert.Equal([Ids.DirtyTowel, Ids.Soap], game.Find(Ids.Towel)!.GetReferences("ingredients").Select(l => l.TargetStringId));
-        Assert.Equal([Ids.DirtyRobe, Ids.Soap], game.Find(Ids.Robe)!.GetReferences("ingredients").Select(l => l.TargetStringId));
+        Assert.Equal([(Ids.DirtyTowel, 1), (Ids.Soap, 0.25f)], Drawn(game, data, Ids.Towel));
+        Assert.Equal([(Ids.DirtyRobe, 1), (Ids.Soap, 0.25f)], Drawn(game, data, Ids.Robe));
     }
 
     [Theory]
@@ -319,6 +319,20 @@ public sealed class RecordTests
     }
 
     [Fact]
+    public void The_clothing_bench_makes_a_robe_from_one_fabrics_and_its_other_clothes_at_their_own_cost()
+    {
+        const string clothingBench = "2929-gamedata.base";
+        var game = Game();
+        var before = GameDatabase.Load(LoadOrder.BaseGame(GameInstall.Locate()!));
+        var without = MachineData.From(before, before.Find(clothingBench)!)!;
+
+        var bench = Machine(clothingBench);
+
+        Assert.Equal([(CraftBench.Fabrics, 1)], Drawn(game, bench, Ids.Robe));
+        Assert.All(without.Craft!.Options, o => Assert.Equal(Drawn(before, without, o.Item), Drawn(game, bench, o.Item)));
+    }
+
+    [Fact]
     public void Every_spawnable_customer_kind_names_a_squad_and_a_faction_of_the_game()
     {
         var game = Game();
@@ -358,6 +372,15 @@ public sealed class RecordTests
 
         Assert.NotEmpty(options);
         Assert.All(options, o => Assert.Contains((o.Kind, o.Item), enabled));
+    }
+
+    /// <summary>
+    /// The items and amounts a bench draws for one <paramref name="item"/>.
+    /// </summary>
+    static IEnumerable<(string Item, float Amount)> Drawn(GameDatabase game, MachineData bench, string item)
+    {
+        var option = bench.Craft!.Options.First(o => o.Item == item);
+        return bench.Craft.Recipe(game, GameConstants.FromDatabase(game), option, bench.Inputs).Inputs.Select(i => (i.Item, i.PerItem));
     }
 
     /// <summary>
