@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.6.4",
+    "lines": [
+      "The clothing bench makes a Bathhouse Robe from 1 Fabrics again. It had asked for a Dirty Robe and Soap since Meitou 0.27.0.",
+      "Other clothes at the clothing bench cost their full Fabrics again, not a fifth of it."
+    ]
+  },
+  {
     "version": "0.6.3",
     "lines": [
       "Staff follow their job list when you move or remove jobs in it: a counter moved to the top gets its clerk, and work under way is no longer started over."
