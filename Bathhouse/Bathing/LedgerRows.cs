@@ -211,7 +211,7 @@ public sealed class LedgerRows(LedgerKeys keys, float screenWidth)
     {
         float height = _top + Margin;
         var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: Top);
-        var window = new UiNode(keys.Window) { Placement = placement, Style = keys.WindowStyle };
+        var window = new UiNode(keys.Window) { Placement = placement, Style = keys.WindowStyle, Layer = UiOverlayLayer.Popup };
         window.Children.AddRange(_nodes);
         return window;
     }
