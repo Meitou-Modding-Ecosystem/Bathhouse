@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.6.7",
+    "lines": [
+      "A one time thank you window with links to the Workshop page and the Meitou Client Discord."
+    ]
+  },
+  {
     "version": "0.6.6",
     "lines": [
       "Bathhouse now speaks Ukrainian, the language Meitou adds to Kenshi's nine."
