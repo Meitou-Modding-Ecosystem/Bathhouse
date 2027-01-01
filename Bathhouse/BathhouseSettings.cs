@@ -123,7 +123,13 @@ public sealed class BathhouseSettings
     public string SeenVersion { get; set; } = "";
 
     /// <summary>
-    /// Always false: hides <see cref="SeenVersion"/> from the settings menu.
+    /// Whether the player closed the thank-you window (<see cref="ThanksWindow"/>). Never shown in the menu.
+    /// </summary>
+    [Setting("Thank you seen", VisibleWhen = nameof(Never))]
+    public bool ThanksSeen { get; set; }
+
+    /// <summary>
+    /// Always false: hides <see cref="SeenVersion"/> and <see cref="ThanksSeen"/> from the settings menu.
     /// </summary>
     public bool Never => false;
 

@@ -279,6 +279,10 @@ following the water's heat needs an engine hook.
 - **What's new** (GutenStructure docs/whats-new.md): once a world runs, when the mod is newer than the version the player last saw, a window
   lists each release since, from `Bathhouse/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps the version in
   the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
+- **Thank you** (`ThanksWindow`): once for each player, when a world runs and no mod's What's new window is open or waiting, a window thanks them
+  for trying the mod and asks for a review, with the Workshop page and the Discord as links that open in the browser. Its X or Esc closes it for
+  good (the hidden setting `ThanksSeen`); a click beside it does nothing, as it comes up while the player clicks in the world. It grows with the
+  player's text size and fits its rows to the measured text.
 - **Waiting status** (`GuestWaits`, `WaitingStatus`): selecting a waiting guest shows the character panel's status box "Waiting: check-in"
   (at the counter), "a seat at the tea table" (at the tea house door), "a massage bed" (beside a taken bed) or "the attendant" (lying, not yet
   rubbed), with the game hours left before it gives up (2 h at the counter and the tea door, 1 h for massage). It needs the engine's

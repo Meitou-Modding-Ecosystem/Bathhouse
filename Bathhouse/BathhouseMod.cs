@@ -98,7 +98,8 @@ public sealed class BathhouseMod : IMod, IModDataPhase
         context.Harmony.PatchAll(typeof(BathhouseMod).Assembly);
         if (FiefdomDraw.Patch(context.Harmony) is { } drawn) context.Log(drawn);
         context.AddUi(new BathhouseUi(feed, new CounterLedger(feed, context.Enqueue, () => context.Tick)));
-        WhatsNewWindow.Add(context, settings, () => feed.Running);
+        var whatsNew = WhatsNewWindow.Add(context, settings, () => feed.Running);
+        ThanksWindow.Add(context, settings, whatsNew, () => feed.Running);
         context.AddUi(new WaitingStatus(() => feed.Current));
         context.AddDebugCommand("Bathhouse: tubs and bathers", _ => Told(context, _latest?.View ?? "no world yet"));
         context.AddDebugCommand("Bathhouse: send customers (kind)", debug => SendCustomers(debug, tea: false), hasField: true);
